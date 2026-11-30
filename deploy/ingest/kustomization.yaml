@@ -1,0 +1,6 @@
+# Owner: B (Ingestion). Applied by deploy/ingest/install.sh (called from `make deploy`).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - producers.yaml
+  - pollers.yaml

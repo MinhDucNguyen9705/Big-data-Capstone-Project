@@ -1,0 +1,100 @@
+# Owner: B (Ingestion), task A3. Long-running WebSocket producers in namespace `ingest`.
+#   binance-producer:  Binance trades + closed 1m klines -> raw.trades, raw.klines (reconnect + REST gap backfill)
+#   coinbase-producer: Coinbase market_trades -> raw.trades
+# Invalid payloads go to dlq.ingest. Settings come from ConfigMap cryptopipe-env (deploy/common); the symbol list
+# is baked into the image (CRYPTO_SYMBOLS_FILE). Prometheus scrapes :8000 through the `cryptopipe-ingest` job in
+# deploy/monitoring/values.yaml (annotation prometheus.io/scrape).
+# One replica each on purpose: two copies would send every trade twice (silver dedupes, but it wastes Kafka space).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: binance-producer
+  namespace: ingest
+  labels: &labels
+    app.kubernetes.io/name: binance-producer
+    app.kubernetes.io/component: producer
+    app.kubernetes.io/part-of: crypto-pipeline
+spec:
+  replicas: 1
+  strategy: { type: Recreate }          # never two producers at once
+  selector:
+    matchLabels: { app.kubernetes.io/name: binance-producer }
+  template:
+    metadata:
+      labels: *labels
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8000"
+    spec:
+      containers:
+        - name: producer
+          image: cryptopipe-ingest:latest
+          imagePullPolicy: IfNotPresent
+          args: [ingest, binance]
+          envFrom:
+            - configMapRef: { name: cryptopipe-env }
+          ports:
+            - { name: metrics, containerPort: 8000 }
+          readinessProbe:
+            httpGet: { path: /metrics, port: metrics }
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          livenessProbe:
+            httpGet: { path: /metrics, port: metrics }
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            failureThreshold: 4
+          resources:
+            requests: { cpu: 50m, memory: 96Mi }
+            limits: { memory: 384Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            runAsUser: 10001             # uid of user `app` in docker/ingest/Dockerfile
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: coinbase-producer
+  namespace: ingest
+  labels: &labels
+    app.kubernetes.io/name: coinbase-producer
+    app.kubernetes.io/component: producer
+    app.kubernetes.io/part-of: crypto-pipeline
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app.kubernetes.io/name: coinbase-producer }
+  template:
+    metadata:
+      labels: *labels
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8000"
+    spec:
+      containers:
+        - name: producer
+          image: cryptopipe-ingest:latest
+          imagePullPolicy: IfNotPresent
+          args: [ingest, coinbase]
+          envFrom:
+            - configMapRef: { name: cryptopipe-env }
+          ports:
+            - { name: metrics, containerPort: 8000 }
+          readinessProbe:
+            httpGet: { path: /metrics, port: metrics }
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          livenessProbe:
+            httpGet: { path: /metrics, port: metrics }
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            failureThreshold: 4
+          resources:
+            requests: { cpu: 50m, memory: 96Mi }
+            limits: { memory: 384Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            runAsUser: 10001             # uid of user `app` in docker/ingest/Dockerfile

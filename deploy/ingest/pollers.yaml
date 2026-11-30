@@ -1,0 +1,83 @@
+# Owner: B (Ingestion), task A3. REST pollers as CronJobs in namespace `ingest` (schedules in UTC).
+#   coingecko-poller:  /coins/markets every 10 min -> ref.asset_meta (compacted; free tier allows < 10 calls/min)
+#   fear-greed-poller: daily index at 00:15 UTC -> ref.fear_greed (compacted; the API updates once a day)
+# install.sh also starts one Job from each CronJob so both topics have a value right after a deploy.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: coingecko-poller
+  namespace: ingest
+  labels: &labels
+    app.kubernetes.io/name: coingecko-poller
+    app.kubernetes.io/component: poller
+    app.kubernetes.io/part-of: crypto-pipeline
+spec:
+  schedule: "*/10 * * * *"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 300
+      ttlSecondsAfterFinished: 3600
+      template:
+        metadata:
+          labels: *labels
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: poller
+              image: cryptopipe-ingest:latest
+              imagePullPolicy: IfNotPresent
+              args: [ingest, coingecko]
+              envFrom:
+                - configMapRef: { name: cryptopipe-env }
+              resources:
+                requests: { cpu: 50m, memory: 96Mi }
+                limits: { memory: 256Mi }
+              securityContext:
+                allowPrivilegeEscalation: false
+                runAsNonRoot: true
+                runAsUser: 10001             # uid of user `app` in docker/ingest/Dockerfile
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: fear-greed-poller
+  namespace: ingest
+  labels: &labels
+    app.kubernetes.io/name: fear-greed-poller
+    app.kubernetes.io/component: poller
+    app.kubernetes.io/part-of: crypto-pipeline
+spec:
+  schedule: "15 0 * * *"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 3
+      activeDeadlineSeconds: 300
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata:
+          labels: *labels
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: poller
+              image: cryptopipe-ingest:latest
+              imagePullPolicy: IfNotPresent
+              args: [ingest, fear-greed]
+              envFrom:
+                - configMapRef: { name: cryptopipe-env }
+              resources:
+                requests: { cpu: 50m, memory: 96Mi }
+                limits: { memory: 256Mi }
+              securityContext:
+                allowPrivilegeEscalation: false
+                runAsNonRoot: true
+                runAsUser: 10001             # uid of user `app` in docker/ingest/Dockerfile
