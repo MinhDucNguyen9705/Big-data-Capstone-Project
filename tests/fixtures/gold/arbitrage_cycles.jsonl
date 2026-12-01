@@ -1,0 +1,10 @@
+{"ts":"2025-09-30T12:00:00Z","exchange":"binance","path":"USDT>BTC>ETH>USDT","gross_return_bps":11.5613,"net_return_bps":-18.4387,"date":"2025-09-30"}
+{"ts":"2025-09-30T12:01:00Z","exchange":"coinbase","path":"USDT>ETH>BTC>USDT","gross_return_bps":2.8208,"net_return_bps":-27.1792,"date":"2025-09-30"}
+{"ts":"2025-09-30T12:02:00Z","exchange":"cross","path":"USD>BTC>USDT>USD","gross_return_bps":2.15,"net_return_bps":-27.85,"date":"2025-09-30"}
+{"ts":"2025-09-30T12:03:00Z","exchange":"binance","path":"USDT>SOL>BTC>USDT","gross_return_bps":-7.548,"net_return_bps":-37.548,"date":"2025-09-30"}
+{"ts":"2025-09-30T12:04:00Z","exchange":"coinbase","path":"USDT>BTC>ETH>USDT","gross_return_bps":6.2391,"net_return_bps":-23.7609,"date":"2025-09-30"}
+{"ts":"2025-09-30T12:05:00Z","exchange":"cross","path":"USDT>ETH>BTC>USDT","gross_return_bps":-1.8617,"net_return_bps":-31.8617,"date":"2025-09-30"}
+{"ts":"2025-09-30T12:06:00Z","exchange":"binance","path":"USD>BTC>USDT>USD","gross_return_bps":-4.1503,"net_return_bps":-34.1503,"date":"2025-09-30"}
+{"ts":"2025-09-30T12:07:00Z","exchange":"coinbase","path":"USDT>SOL>BTC>USDT","gross_return_bps":-8.3476,"net_return_bps":-38.3476,"date":"2025-09-30"}
+{"ts":"2025-09-30T12:08:00Z","exchange":"cross","path":"USDT>BTC>ETH>USDT","gross_return_bps":3.4707,"net_return_bps":-26.5293,"date":"2025-09-30"}
+{"ts":"2025-09-30T12:09:00Z","exchange":"binance","path":"USDT>ETH>BTC>USDT","gross_return_bps":1.2015,"net_return_bps":-28.7985,"date":"2025-09-30"}

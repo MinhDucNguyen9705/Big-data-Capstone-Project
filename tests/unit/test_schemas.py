@@ -70,12 +70,17 @@ def test_other_models_parse():
     AssetMeta(coingecko_id="bitcoin", symbol="BTC-USDT", name="Bitcoin", snapshot_ts=TS)
     FearGreed(value=42, classification="Fear", ts=TS)
     Alert(
-        alert_id="a1", symbol="SOL-USDT", type="price_spike", severity="warning",
-        value=0.07, threshold=0.05, event_ts=TS, details={"window": "1m"},
+        alert_id="a1", symbol="SOL-USDT", type="pump_dump", severity="warning",
+        value=7.0, threshold=5.0, event_ts=TS, details={"window": "5m"},
     )  # fmt: skip
     DlqRecord(source="binance_ws", reason="bad json", raw="{", ingest_ts=TS)
     with pytest.raises(ValidationError):
         FearGreed(value=101, classification="?", ts=TS)
+    with pytest.raises(ValidationError):  # contract v2: only the listed alert types
+        Alert(
+            alert_id="a2", symbol="SOL-USDT", type="price_spike", severity="info",
+            value=1.0, threshold=1.0, event_ts=TS,
+        )  # fmt: skip
 
 
 @pytest.mark.parametrize("model", ALL_MODELS, ids=lambda m: m.__name__)

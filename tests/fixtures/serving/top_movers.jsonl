@@ -1,0 +1,6 @@
+{"board":"5m","rank":1,"symbol":"ETH-USDT","change_pct":2.0927,"close":4492.078834,"volume":137.2167,"window_start":"2025-09-30T11:55:00Z","window_end":"2025-09-30T12:00:00Z"}
+{"board":"5m","rank":2,"symbol":"SOL-USDT","change_pct":0.9876,"close":207.024529,"volume":286.6541,"window_start":"2025-09-30T11:55:00Z","window_end":"2025-09-30T12:00:00Z"}
+{"board":"5m","rank":3,"symbol":"BTC-USDT","change_pct":-0.5971,"close":108349.205653,"volume":358.2769,"window_start":"2025-09-30T11:55:00Z","window_end":"2025-09-30T12:00:00Z"}
+{"board":"1h","rank":1,"symbol":"SOL-USDT","change_pct":-0.5209,"close":203.932145,"volume":264.3882,"window_start":"2025-09-30T11:00:00Z","window_end":"2025-09-30T12:00:00Z"}
+{"board":"1h","rank":2,"symbol":"ETH-USDT","change_pct":-0.6719,"close":4370.437299,"volume":442.1254,"window_start":"2025-09-30T11:00:00Z","window_end":"2025-09-30T12:00:00Z"}
+{"board":"1h","rank":3,"symbol":"BTC-USDT","change_pct":-1.7514,"close":107090.95878,"volume":156.7585,"window_start":"2025-09-30T11:00:00Z","window_end":"2025-09-30T12:00:00Z"}

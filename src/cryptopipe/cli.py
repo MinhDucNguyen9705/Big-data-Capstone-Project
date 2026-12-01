@@ -229,12 +229,19 @@ def contracts_show() -> None:
         typer.echo(f"  {name:<24}{settings.lake_path(rel)}")
     typer.echo(f"  {'checkpoint_root':<24}{settings.checkpoint_root}")
     typer.echo(f"  partition columns       {contracts.PARTITION_DATE}, {contracts.PARTITION_HOUR}")
+    typer.echo(f"\nGold tables (contract v{contracts.CONTRACT_VERSION}; fixtures in tests/fixtures/gold/)")
+    for name, t in contracts.GOLD_TABLES.items():
+        typer.echo(f"  {name:<20}key ({', '.join(t.key)})  {t.producer} -> {t.consumers}")
+    typer.echo(f"Alert types: {', '.join(contracts.ALERT_TYPES)}")
     typer.echo(f"\nCassandra tables (keyspace {settings.cassandra_keyspace}, hosts {settings.cassandra_hosts})")
     for table, key in contracts.CASSANDRA_TABLES.items():
         typer.echo(f"  {table:<16}PRIMARY KEY {key}")
     symbols = load_symbols()
     typer.echo(f"\nSymbols ({settings.symbols_file}): {', '.join(symbols.canonicals)}")
-    typer.echo(f"Kafka bootstrap: {settings.kafka_bootstrap} ({settings.kafka_security_protocol})")
+    typer.echo(
+        f"Kafka bootstrap: {settings.kafka_bootstrap} ({settings.kafka_security_protocol}, "
+        f"values {settings.kafka_value_format})"
+    )
 
 
 if __name__ == "__main__":

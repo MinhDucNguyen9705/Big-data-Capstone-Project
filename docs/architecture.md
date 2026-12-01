@@ -217,8 +217,26 @@ Summary:
 | `dlq.ingest` | source | 3 | `DlqRecord` |
 
 Lake (`/lake`): `bronze/{trades,klines,archive_trades,archive_klines}`, `silver/{trades,klines}`, `gold/...`,
-`quarantine/{trades,klines}`, `_checkpoints/`, `_profile/`, partitioned by `date` (and `hour` in stream bronze).
-Cassandra (`crypto`): `ohlcv_1m`, `latest_price`, `alerts`, `daily_stats` ([cql/schema.cql](../cql/schema.cql)).
+`quarantine/{trades,klines}`, `_checkpoints/`, `_profile/`, partitioned by `date` (and `hour` in stream bronze);
+`_dev/<member>/` for experiments on the shared cluster, `models/` for MLlib pipelines, `warehouse/` for Hive tables.
+Cassandra (`crypto`): `ohlcv_1m`, `latest_price`, `alerts`, `daily_stats`, `indicators_1h`, `top_movers`,
+`predictions` ([cql/schema.cql](../cql/schema.cql)).
+
+**Contract v2 (final milestone).** `contracts.GOLD_TABLES` defines each gold table's Spark schema, key and owner;
+each has a fixture in `tests/fixtures/gold/` to build against until the real table exists.
+
+| Gold table | Producer → consumers | Built from |
+|---|---|---|
+| `indicators_1m`, `indicators_1h` (OHLCV, VWAP, log return, SMA 20/50, EMA 12/26, RSI 14, Bollinger 20, volatility 20) | D → B, E | `silver/klines` |
+| `spread_1m` (Binance vs Coinbase VWAP per minute, spread in bps) | D → B, E | live `bronze/trades` |
+| `correlations` (30-day Pearson of 1h returns per pair) | E → B, E | `gold/indicators_1h` |
+| `ml_predictions`, `coin_clusters` | B → E | `gold/indicators_1h`, Fear & Greed |
+| `graph_pagerank`, `graph_components`, `arbitrage_cycles` | B → E | pair rates, `gold/correlations` |
+
+Alert types (`Alert.type`): `whale_trade`, `volume_spike`, `pump_dump`. New settings: `CRYPTO_KAFKA_VALUE_FORMAT`
+(`json` until the Avro migration, then `avro` with `CRYPTO_SCHEMA_REGISTRY_URL`; subjects `<topic>-value`, BACKWARD),
+`CRYPTO_KAFKA_SASL_*` / `CRYPTO_KAFKA_SSL_CA_LOCATION` and `CRYPTO_CASSANDRA_USERNAME/PASSWORD` (from Secrets, A5),
+`CRYPTO_HIVE_METASTORE_URI` (A3).
 
 ## 7. Planned (not built yet)
 

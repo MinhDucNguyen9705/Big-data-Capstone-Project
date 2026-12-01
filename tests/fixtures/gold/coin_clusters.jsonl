@@ -1,0 +1,10 @@
+{"date":"2025-09-30","symbol":"BTC-USDT","cluster_id":0,"mean_log_return":-0.00025582,"volatility":0.006277,"distance":0.8268,"model_version":"kmeans-20250930-1"}
+{"date":"2025-09-30","symbol":"ETH-USDT","cluster_id":1,"mean_log_return":-0.00017875,"volatility":0.008578,"distance":0.2727,"model_version":"kmeans-20250930-1"}
+{"date":"2025-09-30","symbol":"BNB-USDT","cluster_id":2,"mean_log_return":0.0005222,"volatility":0.007016,"distance":1.0656,"model_version":"kmeans-20250930-1"}
+{"date":"2025-09-30","symbol":"SOL-USDT","cluster_id":0,"mean_log_return":0.00030104,"volatility":0.009557,"distance":1.0116,"model_version":"kmeans-20250930-1"}
+{"date":"2025-09-30","symbol":"XRP-USDT","cluster_id":1,"mean_log_return":0.00033005,"volatility":0.002557,"distance":1.0201,"model_version":"kmeans-20250930-1"}
+{"date":"2025-09-30","symbol":"ADA-USDT","cluster_id":2,"mean_log_return":-0.00045183,"volatility":0.010286,"distance":0.872,"model_version":"kmeans-20250930-1"}
+{"date":"2025-09-30","symbol":"DOGE-USDT","cluster_id":0,"mean_log_return":-0.00049672,"volatility":0.009578,"distance":1.1531,"model_version":"kmeans-20250930-1"}
+{"date":"2025-09-30","symbol":"AVAX-USDT","cluster_id":1,"mean_log_return":-0.00023866,"volatility":0.011207,"distance":0.8786,"model_version":"kmeans-20250930-1"}
+{"date":"2025-09-30","symbol":"LINK-USDT","cluster_id":2,"mean_log_return":0.00058361,"volatility":0.009636,"distance":1.1088,"model_version":"kmeans-20250930-1"}
+{"date":"2025-09-30","symbol":"LTC-USDT","cluster_id":0,"mean_log_return":0.00094048,"volatility":0.005818,"distance":1.3703,"model_version":"kmeans-20250930-1"}
