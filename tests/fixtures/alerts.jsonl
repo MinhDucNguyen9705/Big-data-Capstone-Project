@@ -1,0 +1,6 @@
+{"alert_id":"69149453f872e1ba","symbol":"BTC-USDT","type":"whale_trade","severity":"critical","value":4665274.756,"threshold":1000000.0,"event_ts":1759233600000,"details":{"window":"1m"},"schema_version":1}
+{"alert_id":"5b8bfd55ec435c82","symbol":"SOL-USDT","type":"whale_trade","severity":"critical","value":4584027.8392,"threshold":1000000.0,"event_ts":1759234020000,"details":{"window":"1m"},"schema_version":1}
+{"alert_id":"eb30f99256b92bc9","symbol":"BTC-USDT","type":"volume_spike","severity":"critical","value":6.6305,"threshold":3.0,"event_ts":1759234440000,"details":{"window":"1m"},"schema_version":1}
+{"alert_id":"99b6789b82d55f55","symbol":"SOL-USDT","type":"volume_spike","severity":"critical","value":8.4137,"threshold":3.0,"event_ts":1759234860000,"details":{"window":"1m"},"schema_version":1}
+{"alert_id":"346911f1531b485a","symbol":"BTC-USDT","type":"pump_dump","severity":"warning","value":6.0608,"threshold":5.0,"event_ts":1759235280000,"details":{"window":"5m"},"schema_version":1}
+{"alert_id":"e146b32d4a4947c6","symbol":"SOL-USDT","type":"pump_dump","severity":"warning","value":-5.3357,"threshold":5.0,"event_ts":1759235700000,"details":{"window":"5m"},"schema_version":1}

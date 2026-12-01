@@ -12,6 +12,7 @@ Outputs:
   included), computed with a pure-Python reference.
 * archive_trades_sample.csv: 1,000 BTCUSDT rows in Binance archive format (headerless:
   id, price, qty, quote_qty, time, is_buyer_maker, is_best_match) with microsecond timestamps.
+* contract v2 fixtures from make_gold_fixtures.py: gold/<table>.jsonl, alerts.jsonl, serving/top_movers.jsonl.
 """
 
 from __future__ import annotations
@@ -24,6 +25,9 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 HERE = Path(__file__).parent
+sys.path.insert(0, str(HERE))
+from make_gold_fixtures import build_gold  # noqa: E402  (sibling script, not a package)
+
 SEED = 20251009
 
 T0_MS = 1_760_054_100_000  # 2025-10-09T23:55:00Z
@@ -184,6 +188,7 @@ def build() -> dict[str, str]:
         "trades_normalized.jsonl": "".join(json.dumps(r, separators=(",", ":")) + "\n" for r in rows),
         "expected_ohlcv_1m.json": json.dumps(expected_ohlcv(trades), indent=1) + "\n",
         "archive_trades_sample.csv": make_archive(rng),
+        **build_gold(),
     }
 
 
@@ -208,7 +213,7 @@ def check(files: dict[str, str]) -> list[str]:
     for name in ("coingecko_markets.json", "fear_greed.json"):
         if not (HERE / name).exists():
             problems.append(f"missing {name} (run capture_live.py --only rest)")
-    total = sum(p.stat().st_size for p in HERE.iterdir() if p.is_file())
+    total = sum(p.stat().st_size for p in HERE.rglob("*") if p.is_file() and "__pycache__" not in p.parts)
     if total > 2_000_000:
         problems.append(f"fixtures total {total} bytes > 2 MB")
     return problems
@@ -227,6 +232,7 @@ def main() -> int:
             print(f"OK: {len(files)} generated and {len(CAPTURED) + 2} captured fixtures match")
         return 1 if problems else 0
     for name, content in files.items():
+        (HERE / name).parent.mkdir(parents=True, exist_ok=True)
         (HERE / name).write_bytes(content.encode("utf-8"))
         print(f"wrote {name}")
     return 0

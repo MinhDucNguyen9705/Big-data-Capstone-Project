@@ -6,6 +6,8 @@ On Kubernetes the values come from the pod environment (see `deploy/`).
 
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -20,7 +22,15 @@ class Settings(BaseSettings):
 
     # Kafka (B, C)
     kafka_bootstrap: str = "localhost:9092"
-    kafka_security_protocol: str = "PLAINTEXT"
+    kafka_security_protocol: str = "PLAINTEXT"  # SASL_SSL once A5 (security) is deployed
+    # A5: SCRAM credentials come from Secrets (secretKeyRef), never from the shared ConfigMap. Empty = no auth.
+    kafka_sasl_mechanism: str = ""  # "SCRAM-SHA-512"
+    kafka_sasl_username: str = ""
+    kafka_sasl_password: str = ""
+    kafka_ssl_ca_location: str = ""  # path of the mounted cluster CA certificate (ca.crt)
+    # B4: message format of the Kafka values. "json" until the Avro migration is merged.
+    kafka_value_format: Literal["json", "avro"] = "json"
+    schema_registry_url: str = ""  # required when kafka_value_format = "avro"
 
     # Data lake (C, D). Cluster: hdfs://hdfs-namenode.storage:8020/lake
     lake_root: str = "file:///tmp/crypto-lake"
@@ -30,6 +40,11 @@ class Settings(BaseSettings):
     # Cassandra serving layer (C, D, E)
     cassandra_hosts: str = "localhost"
     cassandra_keyspace: str = "crypto"
+    cassandra_username: str = ""  # A5: from a Secret; empty = no auth (local profile)
+    cassandra_password: str = ""
+
+    # Hive Metastore (A3). Jobs that need a persistent catalog opt in; empty = Spark's in-memory catalog.
+    hive_metastore_uri: str = ""  # cluster: thrift://hive-metastore.storage:9083
 
     # Shared
     symbols_file: str = "conf/symbols.yaml"
@@ -43,6 +58,8 @@ class Settings(BaseSettings):
         self.lake_root = self.lake_root.rstrip("/")
         if not self.checkpoint_root:
             self.checkpoint_root = f"{self.lake_root}/_checkpoints"
+        if self.kafka_value_format == "avro" and not self.schema_registry_url:
+            raise ValueError("CRYPTO_KAFKA_VALUE_FORMAT=avro needs CRYPTO_SCHEMA_REGISTRY_URL")
         return self
 
     @property
