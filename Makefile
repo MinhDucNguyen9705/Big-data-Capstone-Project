@@ -13,7 +13,7 @@ PY := $(BIN)/python
 
 .DEFAULT_GOAL := help
 .PHONY: help install lint fmt test test-integration demo fixtures fixtures-check \
-        build-images cluster-up cluster-down deploy smoke port-forward data-download clean
+        build-images cluster-up cluster-down deploy smoke port-forward batch-run data-download clean
 
 help:  ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-18s %s\n", $$1, $$2}'
@@ -77,6 +77,9 @@ smoke:  ## [owner A] Smoke test: pods ready, topic counts, HDFS usage, Spark job
 
 port-forward:  ## [owner A] Port-forward NameNode UI, Spark UI, History Server, Grafana
 	$(DEPLOY_BASH) deploy/scripts/port-forward.sh
+
+batch-run:  ## [owner A] One-off run of a scheduled batch job: JOB=<name> [ARGS="..."] [WAIT=1]
+	JOB="$(JOB)" ARGS="$(ARGS)" WAIT="$(WAIT)" $(DEPLOY_BASH) deploy/scripts/batch-run.sh
 
 # ---- owner D (Batch and data), task A8 -----------------------------------------------------------------------
 # Checkpoint dataset: 30 days of trades and 2 years of 1m klines for the tracked symbols (override on the command

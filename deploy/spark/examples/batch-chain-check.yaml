@@ -1,0 +1,59 @@
+# Batch orchestration check (owner A, A4). A suspended schedule (it never fires on its own) used as the template
+# for `make batch-run JOB=platform-batch-chain-check ARGS="--date ..." WAIT=1`; see batch-chain-check.py.
+# Applied by hand: kubectl apply -f deploy/spark/examples/batch-chain-check.yaml (plus its ConfigMap, below).
+#   kubectl -n spark create configmap platform-batch-chain-check \
+#     --from-file=batch-chain-check.py=deploy/spark/examples/batch-chain-check.py
+apiVersion: sparkoperator.k8s.io/v1beta2
+kind: ScheduledSparkApplication
+metadata:
+  name: platform-batch-chain-check
+  namespace: spark
+  labels:
+    app.kubernetes.io/part-of: crypto-pipeline
+    app.kubernetes.io/component: platform-check
+spec:
+  schedule: "40 * * * *"
+  suspend: true
+  concurrencyPolicy: Forbid
+  successfulRunHistoryLimit: 1
+  failedRunHistoryLimit: 3
+  template:
+    type: Python
+    pythonVersion: "3"
+    mode: cluster
+    sparkVersion: 3.5.9
+    image: cryptopipe-spark:latest
+    imagePullPolicy: IfNotPresent
+    mainApplicationFile: local:///opt/platform-check/batch-chain-check.py
+    arguments: ["--date", "2025-09-01"]
+    hadoopConfigMap: hadoop-conf
+    sparkConf:
+      spark.kubernetes.driver.service.deleteOnTermination: "true"
+    restartPolicy:
+      type: Never
+    timeToLiveSeconds: 3600
+    volumes:
+      - name: platform-check
+        configMap: { name: platform-batch-chain-check }
+    driver:
+      cores: 1
+      coreLimit: "1"
+      memory: 1g
+      memoryOverhead: 384m
+      serviceAccount: spark
+      envFrom:
+        - configMapRef: { name: cryptopipe-env }
+      volumeMounts:
+        - { name: platform-check, mountPath: /opt/platform-check }
+      labels:
+        app.kubernetes.io/part-of: crypto-pipeline
+    executor:
+      instances: 1
+      cores: 1
+      coreLimit: "1"
+      memory: 1g
+      memoryOverhead: 384m
+      envFrom:
+        - configMapRef: { name: cryptopipe-env }
+      labels:
+        app.kubernetes.io/part-of: crypto-pipeline

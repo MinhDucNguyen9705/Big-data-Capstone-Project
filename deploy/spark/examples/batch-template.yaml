@@ -1,0 +1,94 @@
+# Template for a scheduled batch job (owner A, task A4). Copy to deploy/spark/batch-<name>.yaml (owner D, E or B)
+# and change the lines marked CHANGE. `make deploy WITH_JOBS=1` applies every deploy/spark/batch-*.yaml; this
+# template lives in examples/ so it is never applied itself. Manual rerun or backfill of any schedule:
+#   make batch-run JOB=batch-<name> [ARGS="--date 2025-09-01"] [WAIT=1]
+#
+# Orchestration without Airflow: the chain is linear (silver -> gold -> stats -> ML), so it runs on STAGGERED
+# schedules, and each job checks its input first (cryptopipe.common.orchestration.check_inputs). A job whose
+# upstream output is not there yet logs `batch_skip` and exits 0: the application ends COMPLETED, and the next
+# scheduled run picks the input up. Schedules (UTC):
+#
+#   | Job          | Schedule     | Waits for (input check)                    |
+#   |--------------|--------------|--------------------------------------------|
+#   | batch-silver | 20 * * * *   | bronze (stream + archive)                  |
+#   | batch-gold   | 40 * * * *   | silver/klines, silver/trades for the date  |
+#   | batch-stats  | 10 1 * * *   | gold/indicators_1h for yesterday           |
+#   | batch-ml     | 30 1 * * *   | gold/indicators_1h, gold/correlations      |
+#
+# In the job (Python), before any heavy work:
+#   from cryptopipe.common.orchestration import check_inputs, partition_path
+#   if not check_inputs(spark, "batch_gold", {"silver_klines": partition_path(silver_klines, date=day)}):
+#       return 0
+apiVersion: sparkoperator.k8s.io/v1beta2
+kind: ScheduledSparkApplication
+metadata:
+  name: batch-example                  # CHANGE: batch-<name>, the same as the file name
+  namespace: spark
+  labels:
+    app.kubernetes.io/part-of: crypto-pipeline
+    app.kubernetes.io/component: batch
+spec:
+  schedule: "40 * * * *"               # CHANGE: from the table above (UTC); keep jobs at least 20 min apart
+  concurrencyPolicy: Forbid            # never two runs of the same job on the same partitions
+  successfulRunHistoryLimit: 1         # finished SparkApplication objects to keep (their logs stay in the
+  failedRunHistoryLimit: 3             # History Server; failed ones are kept longer for debugging)
+  # suspend: true                      # pause the schedule without deleting it
+  template:
+    type: Python
+    pythonVersion: "3"
+    mode: cluster
+    sparkVersion: 3.5.9
+    image: cryptopipe-spark:latest
+    imagePullPolicy: IfNotPresent
+    mainApplicationFile: local:///opt/cryptopipe/jobs/batch_example.py   # CHANGE: one per cryptopipe.jobs.JOBS entry
+    arguments: ["--recent-days", "2"]  # CHANGE: what a scheduled run processes; backfills pass ARGS to batch-run
+    hadoopConfigMap: hadoop-conf       # HDFS client config (deploy-all.sh syncs it from deploy/hdfs)
+    sparkConf:
+      spark.kubernetes.driver.service.deleteOnTermination: "true"
+      spark.sql.shuffle.partitions: "8"          # CHANGE: ~2-3 x total executor cores
+      # Event logs for the History Server (http://localhost:18080) come from conf/spark-defaults.conf: nothing here.
+      # Only if the job reads or writes Hive tables (saveAsTable, bucketBy, ANALYZE TABLE): deploy/hive/README.md
+      # spark.sql.catalogImplementation: hive
+      # spark.hadoop.hive.metastore.uris: thrift://hive-metastore.storage:9083
+      # spark.sql.warehouse.dir: hdfs://hdfs-namenode.storage:8020/lake/warehouse
+    restartPolicy:
+      type: OnFailure                  # a real failure is retried once; a skip (exit 0) is not a failure
+      onFailureRetries: 1
+      onFailureRetryInterval: 60
+      onSubmissionFailureRetries: 3
+      onSubmissionFailureRetryInterval: 30
+    timeToLiveSeconds: 3600            # delete the finished application object after 1 h
+    driver:
+      # Laptop kind profile only: lets the driver use the control-plane node when the workers are full.
+      tolerations:
+        - { key: node-role.kubernetes.io/control-plane, operator: Exists, effect: NoSchedule }
+      cores: 1
+      coreLimit: "1"
+      memory: 1g
+      memoryOverhead: 384m             # Spark's JVM default instead of PySpark's 0.4 factor (A2). Raise it if the
+                                       # job runs Python UDFs / pandas_udf: their workers use overhead memory.
+      serviceAccount: spark
+      envFrom:
+        - configMapRef: { name: cryptopipe-env }
+      labels:
+        app.kubernetes.io/part-of: crypto-pipeline
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "4040"
+        prometheus.io/path: /metrics/prometheus/
+    executor:
+      tolerations:
+        - { key: node-role.kubernetes.io/control-plane, operator: Exists, effect: NoSchedule }
+      instances: 1                     # CHANGE: resources
+      cores: 1
+      coreLimit: "1"
+      memory: 1500m
+      memoryOverhead: 384m             # see the driver; with Python UDFs and cores > 1 use ~1g or more
+      envFrom:
+        - configMapRef: { name: cryptopipe-env }
+      labels:
+        app.kubernetes.io/part-of: crypto-pipeline
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "4040"
+        prometheus.io/path: /metrics/executors/prometheus/

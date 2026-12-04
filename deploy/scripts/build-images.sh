@@ -10,7 +10,9 @@ LOAD=1
 
 cd "$REPO_ROOT"
 TAG="$(git rev-parse --short HEAD)"
-git diff --quiet HEAD -- src docker conf pyproject.toml || TAG="${TAG}-dirty"
+# Uncommitted or untracked changes in what goes into the images -> "<sha>-dirty", so two different builds never
+# share a tag (`git diff` alone ignores new, untracked files).
+[[ -z "$(git status --porcelain -- src docker conf pyproject.toml)" ]] || TAG="${TAG}-dirty"
 
 images=()
 for name in spark ingest; do
