@@ -1,0 +1,40 @@
+# Baseline for every application namespace (owner A, A5): deny all traffic, then allow DNS and traffic from the kind
+# nodes (172.18.0.0/16 = Docker network `kind`): kubelet probes, NodePorts (Grafana, HDFS UI, History Server) and the
+# API server calling admission webhooks. kindnet enforces NetworkPolicies (tested: deny-all blocked a pod-to-pod
+# connection). Applied by apply.sh with the namespace substituted; the namespace-specific flows are in <ns>.yaml.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: NAMESPACE
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-dns
+  namespace: NAMESPACE
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } }
+          podSelector: { matchLabels: { k8s-app: kube-dns } }
+      ports:
+        - { protocol: UDP, port: 53 }
+        - { protocol: TCP, port: 53 }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-from-nodes
+  namespace: NAMESPACE
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - ipBlock: { cidr: 172.18.0.0/16 }

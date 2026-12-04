@@ -31,10 +31,12 @@ done
 # Kafka: topics vs contracts, message counts (one throwaway pod for both)
 expected="$(PYTHONPATH="$REPO_ROOT/src" "$PY" -c \
   'from cryptopipe.contracts import TOPICS; print("\n".join(f"{t.name} {t.partitions}" for t in TOPICS))' | tr -d '\r')"
-kout="$(kafka_cli sh -c '/opt/kafka/bin/kafka-topics.sh --bootstrap-server crypto-kafka-bootstrap:9092 --describe;
-  echo "--offsets--"; /opt/kafka/bin/kafka-get-offsets.sh --bootstrap-server crypto-kafka-bootstrap:9092 --time -1' 2>/dev/null)"
+# kafka_cli/kafka_boot (lib.sh) use the PLAINTEXT listener, or with SECURE=1 the TLS + SCRAM one as platform-tools.
+KB="$(kafka_boot)"
+kout="$(kafka_cli sh -c "/opt/kafka/bin/kafka-topics.sh --bootstrap-server $KB --command-config /tmp/client.properties --describe;
+  echo --offsets--; /opt/kafka/bin/kafka-get-offsets.sh --bootstrap-server $KB --command-config /tmp/client.properties --time -1" 2>/dev/null)"
 if [[ -z "$kout" ]]; then
-  record FAIL "kafka topics" "Kafka CLI pod could not reach crypto-kafka-bootstrap:9092"
+  record FAIL "kafka topics" "Kafka CLI pod could not reach $KB"
 else
   actual="$(sed '/--offsets--/,$d' <<<"$kout" | awk '/PartitionCount/ {for (i=1;i<=NF;i++) {if ($i=="Topic:") t=$(i+1); if ($i=="PartitionCount:") p=$(i+1)}; print t, p}')"
   offsets="$(sed '1,/--offsets--/d' <<<"$kout")"
@@ -79,7 +81,7 @@ cpod="$(k -n storage get pods -o name 2>/dev/null | grep -m1 cassandra | sed 's|
 if [[ -z "$cpod" ]]; then
   record SKIP "cassandra ohlcv_1m rows" "Cassandra not deployed"
 else
-  rows="$(k -n storage exec "$cpod" -- cqlsh -e 'SELECT count(*) FROM crypto.ohlcv_1m;' 2>/dev/null | tr -d '\r' | awk 'f && NF {print $1; exit} /^-+$/ {f=1}')"
+  rows="$(cql 'SELECT count(*) FROM crypto.ohlcv_1m;' 2>/dev/null | tr -d '\r' | awk 'f && NF {print $1; exit} /^-+$/ {f=1}')"
   if [[ "$rows" =~ ^[0-9]+$ ]]; then record PASS "cassandra ohlcv_1m rows" "$rows"
   else record FAIL "cassandra ohlcv_1m rows" "query failed on $cpod"; fi
 fi

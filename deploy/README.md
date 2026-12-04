@@ -76,6 +76,9 @@ Desktop's IPv6 forwarding to kind hangs (librdkafka reports `Broker transport fa
   config through ConfigMap `hadoop-conf` (`spec.hadoopConfigMap`).
 * **Your own image:** `docker build ...` then `bash -c '. deploy/scripts/lib.sh; kind_load <image>'`
   (`kind load docker-image` fails on Docker Desktop's containerd image store, see Troubleshooting).
+* **Security (A5, opt-in):** `make deploy SECURE=1` switches Kafka to TLS + SCRAM-SHA-512 with ACLs, gives each
+  component its own Kafka/HDFS/Cassandra identity and adds NetworkPolicies; see [security/README.md](security/README.md).
+  Clients build their options with `settings.kafka_client_config()` / `spark_kafka_options()` / `spark_cassandra_conf()`.
 * **Batch schedules (A4):** copy [spark/examples/batch-template.yaml](spark/examples/batch-template.yaml); start each job
   with `cryptopipe.common.orchestration.check_inputs` (missing input = logged skip, exit 0); rerun or backfill any
   schedule with `make batch-run JOB=<name> [ARGS="..."] [WAIT=1]`.

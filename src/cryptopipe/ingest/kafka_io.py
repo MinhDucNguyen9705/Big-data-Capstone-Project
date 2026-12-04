@@ -32,14 +32,14 @@ EVENT_LAG = Gauge("crypto_ingest_event_lag_seconds", "ingest_ts - event_ts of th
 def make_producer(settings: Settings) -> Producer:
     """Idempotent producer: `enable.idempotence=true`, `acks=all`, `compression.type=zstd`, `linger.ms=50`.
 
-    Bootstrap servers and security protocol come from `settings`; delivery errors are logged and counted.
+    Connection and security options come from `settings.kafka_client_config()` (A5: SASL_SSL + SCRAM when
+    configured, PLAINTEXT otherwise); delivery errors are logged and counted.
     """
     from confluent_kafka import Producer
 
     return Producer(
         {
-            "bootstrap.servers": settings.kafka_bootstrap,
-            "security.protocol": settings.kafka_security_protocol,
+            **settings.kafka_client_config(),
             "enable.idempotence": True,
             "acks": "all",
             "compression.type": "zstd",

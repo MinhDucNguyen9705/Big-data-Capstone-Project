@@ -26,6 +26,7 @@ spec:
         prometheus.io/scrape: "true"
         prometheus.io/port: "8000"
     spec:
+      automountServiceAccountToken: false   # A5: the producers never call the Kubernetes API
       containers:
         - name: producer
           image: cryptopipe-ingest:latest
@@ -73,6 +74,7 @@ spec:
         prometheus.io/scrape: "true"
         prometheus.io/port: "8000"
     spec:
+      automountServiceAccountToken: false   # A5: the producers never call the Kubernetes API
       containers:
         - name: producer
           image: cryptopipe-ingest:latest

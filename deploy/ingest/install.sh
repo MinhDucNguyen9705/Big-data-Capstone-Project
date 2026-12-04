@@ -10,7 +10,9 @@ k get namespace ingest >/dev/null 2>&1 || k create namespace ingest
 k -n ingest get configmap cryptopipe-env >/dev/null 2>&1 \
   || k apply -n ingest -f "$DEPLOY_DIR/common/cryptopipe-env.yaml"
 
-k apply -k "$DEPLOY_DIR/ingest"
+# k_apply_workloads (lib.sh) = kubectl apply; with SECURE=1 (A5) it adds each workload's Kafka credentials.
+k_apply_workloads -k "$DEPLOY_DIR/ingest" \
+  --map binance-producer=binance-producer,coinbase-producer=coinbase-producer,coingecko-poller=pollers,fear-greed-poller=pollers
 wait_for_rollout ingest deployment/binance-producer 300s
 wait_for_rollout ingest deployment/coinbase-producer 300s
 

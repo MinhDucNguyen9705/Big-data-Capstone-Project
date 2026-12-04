@@ -58,8 +58,7 @@ def read_source(spark: SparkSession, settings: Settings, topic: str, args: argpa
         )
     return (
         spark.readStream.format("kafka")
-        .option("kafka.bootstrap.servers", settings.kafka_bootstrap)
-        .option("kafka.security.protocol", settings.kafka_security_protocol)
+        .options(**settings.spark_kafka_options())  # bootstrap + security (A5), one helper for every job
         .option("subscribe", topic)
         .option("startingOffsets", args.starting_offsets)
         .option("failOnDataLoss", "true")

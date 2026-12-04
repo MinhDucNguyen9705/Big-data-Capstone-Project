@@ -1,0 +1,29 @@
+# Kafka security layer (owner A, A5), a kustomize Component used by overlays/<profile>-secure (deploy-all.sh picks
+# those when SECURE=1). Without it the cluster stays PLAINTEXT, as before.
+#   * one internal listener `tls` on 9093: TLS (cluster CA) + SCRAM-SHA-512. The PLAINTEXT `plain` (9092) and the
+#     NodePort `external` (laptop) listeners are removed: no unauthenticated way in. Laptop/VM access for tools
+#     goes through kubectl port-forward or the kafka_cli helper (deploy/scripts/lib.sh), which authenticates.
+#   * authorization `simple` (Kafka ACLs). Strimzi's own components (operators, kafka-exporter, cruise control)
+#     are super users automatically; no other super users.
+#   * one KafkaUser per component (users.yaml) with least-privilege ACLs; Strimzi writes each password to a
+#     Secret <user> in `kafka`, which deploy/scripts/sync-kafka-secrets.sh copies to the client namespaces.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - users.yaml
+patches:
+  - target: { group: kafka.strimzi.io, kind: Kafka, name: crypto }
+    patch: |-
+      - op: replace
+        path: /spec/kafka/listeners
+        value:
+          - name: tls
+            port: 9093
+            type: internal
+            tls: true
+            authentication:
+              type: scram-sha-512
+      - op: add
+        path: /spec/kafka/authorization
+        value:
+          type: simple

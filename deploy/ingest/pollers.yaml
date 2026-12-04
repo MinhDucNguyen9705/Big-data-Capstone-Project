@@ -26,6 +26,7 @@ spec:
         metadata:
           labels: *labels
         spec:
+          automountServiceAccountToken: false   # A5: the pollers never call the Kubernetes API
           restartPolicy: Never
           containers:
             - name: poller
@@ -66,6 +67,7 @@ spec:
         metadata:
           labels: *labels
         spec:
+          automountServiceAccountToken: false   # A5: the pollers never call the Kubernetes API
           restartPolicy: Never
           containers:
             - name: poller

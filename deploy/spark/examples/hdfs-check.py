@@ -31,7 +31,7 @@ def main() -> int:
 
     kafka = (
         spark.read.format("kafka")
-        .option("kafka.bootstrap.servers", settings.kafka_bootstrap)
+        .options(**settings.spark_kafka_options())  # bootstrap + security (TLS + SCRAM with SECURE=1)
         .option("subscribe", TOPIC_RAW_TRADES.name)
         .option("startingOffsets", "earliest")
         .option("endingOffsets", "latest")

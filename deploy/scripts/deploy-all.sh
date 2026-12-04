@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Deploy everything onto the cluster created by cluster-up.sh, in dependency order, waiting at each step.
 # Owner: A (Platform). Idempotent; never deletes data (only the finished hdfs-init-lake Job, to rerun it).
-# Usage: PROFILE=local|lite|cloud WITH_JOBS=0|1 deploy/scripts/deploy-all.sh
+# Usage: PROFILE=local|lite|cloud WITH_JOBS=0|1 SECURE=0|1 deploy/scripts/deploy-all.sh
 #   WITH_JOBS=1 also applies C's deploy/spark/stream-*.yaml and D's deploy/spark/batch-*.yaml.
+#   SECURE=1 adds the A5 security layer (deploy/security/README.md): Kafka TLS + SCRAM + ACLs, per-component
+#   credentials, HDFS permissions per user, Cassandra auth, NetworkPolicies. Unset = keep what the cluster runs.
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 
@@ -17,8 +19,10 @@ for ns in ingest spark serving; do k -n "$ns" apply -f "$DEPLOY_DIR/common/crypt
 ok "namespaces and cryptopipe-env applied"
 
 # 2. Kafka + topics generated from contracts.py
-log "Kafka (overlay $PROFILE)"
-k apply -k "$DEPLOY_DIR/kafka/overlays/$PROFILE" >/dev/null
+KAFKA_OVERLAY="$PROFILE"
+if secure_mode; then KAFKA_OVERLAY="$PROFILE-secure"; fi
+log "Kafka (overlay $KAFKA_OVERLAY)"
+k apply -k "$DEPLOY_DIR/kafka/overlays/$KAFKA_OVERLAY" >/dev/null
 "$PY" "$DEPLOY_DIR/kafka/gen_topics.py" --check >/dev/null \
   || die "deploy/kafka/topics.generated.yaml is out of date: run python deploy/kafka/gen_topics.py"
 if [[ "$PROFILE" == cloud ]]; then
@@ -29,6 +33,10 @@ fi
 k -n kafka wait kafka/crypto --for=condition=Ready --timeout=900s >/dev/null
 k -n kafka wait kafkatopic --all --for=condition=Ready --timeout=300s >/dev/null
 ok "Kafka crypto Ready, $(k -n kafka get kafkatopic --no-headers | wc -l | tr -d ' ') topics Ready"
+if secure_mode; then
+  k -n kafka wait kafkauser --all --for=condition=Ready --timeout=300s >/dev/null
+  bash "$DEPLOY_DIR/scripts/sync-kafka-secrets.sh"
+fi
 
 # 3. HDFS + lake folders
 log "HDFS (overlay $PROFILE)"
@@ -40,6 +48,20 @@ wait_for_rollout storage statefulset/hdfs-namenode 600s
 wait_for_rollout storage statefulset/hdfs-datanode 600s
 k -n storage wait job/hdfs-init-lake --for=condition=Complete --timeout=600s >/dev/null
 ok "HDFS ready, lake folders created"
+if secure_mode; then
+  # The NameNode reads the users' groups (core-site static mapping) at start: restart it once if it predates that.
+  if ! k -n storage exec hdfs-namenode-0 -c namenode -- hdfs groups stream 2>/dev/null | grep -qw lake; then
+    log "restarting the NameNode to load the HDFS group mapping (core-site.xml)"
+    k -n storage rollout restart statefulset/hdfs-namenode >/dev/null
+    wait_for_rollout storage statefulset/hdfs-namenode 600s
+    k -n storage exec hdfs-namenode-0 -c namenode -- hdfs dfsadmin -safemode wait >/dev/null
+  fi
+  k -n storage delete job hdfs-permissions --ignore-not-found --wait=true >/dev/null
+  k apply -f "$DEPLOY_DIR/security/hdfs-permissions-job.yaml" >/dev/null
+  k -n storage wait job/hdfs-permissions --for=condition=Complete --timeout=900s >/dev/null \
+    || die "HDFS permissions Job failed: kubectl -n storage logs job/hdfs-permissions"
+  ok "HDFS permissions per component (stream, batch; deploy/security/hdfs-permissions-job.yaml)"
+fi
 
 # 4. Spark: HDFS client config for jobs, History Server (operator + ServiceAccount come from cluster-up)
 sync_hadoop_conf
@@ -48,6 +70,7 @@ wait_for_rollout spark deployment/spark-history-server 600s
 
 # 5. Other members' components, only if present
 run_if_exists deploy/cassandra/install.sh
+if secure_mode && [[ -f "$DEPLOY_DIR/cassandra/install.sh" ]]; then bash "$DEPLOY_DIR/security/cassandra-auth.sh"; fi
 run_if_exists deploy/monitoring/install.sh
 run_if_exists deploy/ingest/install.sh
 
@@ -56,7 +79,15 @@ if [[ "$WITH_JOBS" == 1 ]]; then
   jobs=("$DEPLOY_DIR"/spark/stream-*.yaml "$DEPLOY_DIR"/spark/batch-*.yaml)
   shopt -u nullglob
   if ((${#jobs[@]})); then
-    for f in "${jobs[@]}"; do k apply -f "$f"; done
+    for f in "${jobs[@]}"; do
+      # Identity per job with SECURE=1 (KafkaUser, HDFS user, Cassandra role); plain kubectl apply otherwise.
+      case "$(basename "$f")" in
+        stream-bronze.yaml) k_apply_workloads -f "$f" --kafka-user stream-bronze --hadoop-user stream ;;
+        stream-ohlcv.yaml) k_apply_workloads -f "$f" --kafka-user stream-ohlcv --hadoop-user stream --cassandra-role writer ;;
+        batch-*.yaml) k_apply_workloads -f "$f" --kafka-user batch --hadoop-user batch --cassandra-role writer ;;
+        *) k apply -f "$f" ;;
+      esac
+    done
   else
     SKIPPED+=("deploy/spark/stream-*.yaml, batch-*.yaml (none yet)")
   fi
@@ -64,5 +95,8 @@ else
   log "skipped Spark pipeline jobs (WITH_JOBS=1 to apply deploy/spark/stream-*.yaml and batch-*.yaml)"
 fi
 
+# 6. NetworkPolicies last (SECURE=1): default deny + the allowed flows, once every component is in place.
+if secure_mode; then bash "$DEPLOY_DIR/security/networkpolicies/apply.sh"; fi
+
 ((${#SKIPPED[@]} == 0)) || warn "skipped (not present yet): ${SKIPPED[*]}"
-ok "deploy done in $(( $(date +%s) - start_all )) s (PROFILE=$PROFILE). Next: make smoke"
+ok "deploy done in $(( $(date +%s) - start_all )) s (PROFILE=$PROFILE$(secure_mode && echo ", SECURE=1")). Next: make smoke"

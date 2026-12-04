@@ -53,7 +53,8 @@ fixtures-check:  ## Verify committed fixtures match the seed
 # explicitly (plain `bash` there may be WSL's) and PROFILE / WITH_JOBS reach them as exported variables.
 PROFILE ?= local
 WITH_JOBS ?= 0
-export PROFILE WITH_JOBS
+SECURE ?=
+export PROFILE WITH_JOBS SECURE   # SECURE=1: A5 security layer; empty = follow the cluster (deploy/security)
 ifeq ($(OS),Windows_NT)
   DEPLOY_BASH ?= "C:/Program Files/Git/bin/bash.exe"
 else
@@ -69,7 +70,7 @@ cluster-up:  ## [owner A] Create the kind cluster, namespaces, shared ConfigMap,
 cluster-down:  ## [owner A] Delete the local kind cluster (asks first; YES=1 to skip)
 	$(DEPLOY_BASH) deploy/scripts/cluster-down.sh $(if $(YES),--yes)
 
-deploy:  ## [owner A] Kafka, HDFS, Spark, History Server + others' install scripts if present (WITH_JOBS=1)
+deploy:  ## [owner A] Kafka, HDFS, Spark, History Server + others' install scripts (WITH_JOBS=1, SECURE=1)
 	$(DEPLOY_BASH) deploy/scripts/deploy-all.sh
 
 smoke:  ## [owner A] Smoke test: pods ready, topic counts, HDFS usage, Spark job, Cassandra rows

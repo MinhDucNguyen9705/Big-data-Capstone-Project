@@ -14,7 +14,8 @@ k -n spark create configmap platform-hdfs-check --from-file="hdfs-check.py=$EXAM
 k -n spark delete sparkapplication "$APP" --ignore-not-found --wait=true >/dev/null
 # Earlier runs' output: /lake/_platform_check is scratch space of this check only (not a contract path)
 k -n storage exec hdfs-namenode-0 -c namenode -- hdfs dfs -rm -r -f -skipTrash /lake/_platform_check >/dev/null 2>&1 || true
-k apply -f "$EXAMPLES/hdfs-check.yaml" >/dev/null
+# k_apply_workloads (lib.sh): with SECURE=1 the sample job reads Kafka as KafkaUser platform-tools.
+k_apply_workloads -f "$EXAMPLES/hdfs-check.yaml" --kafka-user platform-tools >/dev/null
 log "submitted SparkApplication $APP, waiting for it to finish (timeout 10 min)"
 
 start=$(date +%s); state=""
