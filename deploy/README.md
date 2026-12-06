@@ -6,14 +6,17 @@ Kubernetes manifests, Helm values and scripts for the whole platform. Owner: **A
 
 ```bash
 make cluster-up        # kind cluster + namespaces + shared ConfigMap + Strimzi and spark-operator
-make build-images      # cryptopipe-spark and cryptopipe-ingest images, loaded into kind
-make deploy            # Kafka + topics, HDFS + lake folders, Spark History Server (+ others' install scripts)
+make build-images      # cryptopipe-spark, cryptopipe-ingest and cryptopipe-hive images, loaded into kind
+make deploy            # Kafka + topics, HDFS + lake folders, Hive Metastore, Spark History Server (+ others')
 make smoke             # PASS/FAIL/SKIP table: nodes, pods, topics, HDFS, Spark sample job, Cassandra
 make port-forward      # NameNode UI, History Server, Spark driver UI, Grafana
 make cluster-down      # delete the local kind cluster (asks first; YES=1 to skip)
 ```
 
-All targets take `PROFILE=local|lite|cloud` (default `local`). The scripts are plain bash in `deploy/scripts/`
+The team runs all of this on one cloud VM: create it, bootstrap it, start/stop it and tunnel to it with
+[vm/README.md](vm/README.md) (`deploy/scripts/vm-bootstrap.sh`, `make vm-start`, `make vm-tunnel`).
+
+All targets take `PROFILE=local|local-ha|lite|cloud` (default `local`; the VM runs `local-ha`). The scripts are plain bash in `deploy/scripts/`
 and run on Linux, macOS, WSL and Git Bash on Windows.
 
 ## Prerequisites
@@ -45,6 +48,7 @@ Windows: `winget install Kubernetes.kind Helm.Helm ezwinports.make`. Run `make` 
 | Kafka bootstrap | `crypto-kafka-bootstrap.kafka:9092` | `127.0.0.1:9092` (NodePort 30092; broker 0 is advertised as `127.0.0.1:9093`) |
 | HDFS | `hdfs://hdfs-namenode.storage:8020` | NameNode UI `http://localhost:9870` (NodePort 30870) |
 | Lake root | `hdfs://hdfs-namenode.storage:8020/lake` | n/a |
+| Hive Metastore (A3) | `thrift://hive-metastore.storage:9083`, warehouse `hdfs:///lake/warehouse` | n/a ([hive/README.md](hive/README.md)) |
 | Spark event logs | `hdfs://hdfs-namenode.storage:8020/spark-events` | History Server `http://localhost:18080` (NodePort 31808) |
 | Grafana (E) | | `http://localhost:3000` (NodePort 30300) |
 | Spark images | `cryptopipe-spark:<git-sha>` and `:latest` | |
@@ -76,6 +80,14 @@ Desktop's IPv6 forwarding to kind hangs (librdkafka reports `Broker transport fa
   config through ConfigMap `hadoop-conf` (`spec.hadoopConfigMap`).
 * **Your own image:** `docker build ...` then `bash -c '. deploy/scripts/lib.sh; kind_load <image>'`
   (`kind load docker-image` fails on Docker Desktop's containerd image store, see Troubleshooting).
+* **Security (A5, opt-in):** `make deploy SECURE=1` switches Kafka to TLS + SCRAM-SHA-512 with ACLs, gives each
+  component its own Kafka/HDFS/Cassandra identity and adds NetworkPolicies; see [security/README.md](security/README.md).
+  Clients build their options with `settings.kafka_client_config()` / `spark_kafka_options()` / `spark_cassandra_conf()`.
+* **Batch schedules (A4):** copy [spark/examples/batch-template.yaml](spark/examples/batch-template.yaml); start each job
+  with `cryptopipe.common.orchestration.check_inputs` (missing input = logged skip, exit 0); rerun or backfill any
+  schedule with `make batch-run JOB=<name> [ARGS="..."] [WAIT=1]`.
+* **Persistent catalog (D):** jobs that need Hive tables (`saveAsTable`, `bucketBy`, `ANALYZE TABLE` for CBO) add
+  the three sparkConf lines from [hive/README.md](hive/README.md); everything else keeps Spark's in-memory catalog.
 * **Install scripts:** `deploy/cassandra/install.sh`, `deploy/monitoring/install.sh` and `deploy/ingest/install.sh`
   are called by `make cluster-up` / `make deploy` when they exist, and skipped otherwise.
 
@@ -88,6 +100,7 @@ Desktop's IPv6 forwarding to kind hangs (librdkafka reports `Broker transport fa
 | kubeflow spark-operator chart | 2.5.2 | `scripts/lib.sh` |
 | Hadoop (HDFS) | `apache/hadoop:3.3.6` | `scripts/lib.sh`, `hdfs/base/*.yaml` |
 | Spark | 3.5.9, Scala 2.12, Java 17, Python 3.11 | `docker/spark/Dockerfile` |
+| Hive Metastore | `apache/hive:3.1.3` + PostgreSQL JDBC 42.7.4 (`cryptopipe-hive`), catalog in `postgres:16-alpine` | `docker/hive/Dockerfile`, `hive/*.yaml` |
 
 ## Troubleshooting
 

@@ -1,0 +1,25 @@
+# PROFILE=local-ha (A6): two broker-only nodes next to the dual-role node 0 -> 3 brokers. The KRaft controller
+# quorum stays the single voter on node 0 (a static quorum; adding voters is not needed for the broker drills).
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaNodePool
+metadata:
+  name: brokers
+  namespace: kafka
+  labels:
+    strimzi.io/cluster: crypto
+    app.kubernetes.io/part-of: crypto-pipeline
+  annotations:
+    strimzi.io/next-node-ids: "[1-2]"   # broker ids 1 and 2: they match the NodePorts below
+spec:
+  replicas: 2
+  roles: [broker]
+  storage:
+    type: jbod
+    volumes:
+      - { id: 0, type: persistent-claim, size: 10Gi, deleteClaim: false }
+  jvmOptions:
+    -Xms: 512m
+    -Xmx: 1g
+  resources:
+    requests: { cpu: 250m, memory: 1Gi }
+    limits: { memory: 1536Mi }

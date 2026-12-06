@@ -17,8 +17,23 @@ kubeadmConfigPatches:
       extraArgs:
         - name: leader-elect
           value: "false"
+    # A5: API audit log (policy in deploy/kind/audit-policy.yaml, mounted below). Read it with
+    #   docker exec crypto-control-plane tail /var/log/kubernetes/audit.log
+    apiServer:
+      extraArgs:
+        - { name: audit-policy-file, value: /etc/kubernetes/audit/audit-policy.yaml }
+        - { name: audit-log-path, value: /var/log/kubernetes/audit.log }
+        - { name: audit-log-maxage, value: "7" }
+        - { name: audit-log-maxbackup, value: "3" }
+        - { name: audit-log-maxsize, value: "100" }
+      extraVolumes:
+        - { name: audit-policy, hostPath: /etc/kubernetes/audit, mountPath: /etc/kubernetes/audit, readOnly: true, pathType: DirectoryOrCreate }
+        - { name: audit-logs, hostPath: /var/log/kubernetes, mountPath: /var/log/kubernetes, readOnly: false, pathType: DirectoryOrCreate }
 nodes:
   - role: control-plane
+    extraMounts:
+      # Relative to the directory kind runs in: cluster-up.sh runs kind from the repo root.
+      - { hostPath: deploy/kind/audit-policy.yaml, containerPath: /etc/kubernetes/audit/audit-policy.yaml, readOnly: true }
     extraPortMappings:
       - { containerPort: 30092, hostPort: 9092, protocol: TCP }   # Kafka external bootstrap
       - { containerPort: 30093, hostPort: 9093, protocol: TCP }   # Kafka broker 0

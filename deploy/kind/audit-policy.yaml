@@ -1,0 +1,43 @@
+# Kubernetes API audit policy (owner A, A5). Mounted into the kind control plane (extraMounts in cluster.yaml /
+# cluster-lite.yaml) and passed to kube-apiserver (--audit-policy-file); the log is /var/log/kubernetes/audit.log
+# inside the control-plane node container:
+#   docker exec crypto-control-plane tail -f /var/log/kubernetes/audit.log
+# Rules are matched in order; the first match wins.
+apiVersion: audit.k8s.io/v1
+kind: Policy
+omitStages: [RequestReceived]          # one event per request (ResponseComplete), not two
+rules:
+  # Noise: health checks, the API server's own discovery, leader-election leases, events.
+  - level: None
+    nonResourceURLs: ["/healthz*", "/livez*", "/readyz*", "/version", "/openapi*", "/api", "/apis*"]
+  - level: None
+    resources:
+      - group: coordination.k8s.io
+        resources: [leases]
+      - group: ""
+        resources: [events]
+      - group: events.k8s.io
+        resources: [events]
+  - level: None
+    users: ["system:kube-proxy", "system:apiserver"]
+    verbs: [watch]
+  # Secrets and ConfigMaps: who touched which object, never the content (Metadata level has no request/response
+  # body, so passwords do not end up in the audit log).
+  - level: Metadata
+    resources:
+      - group: ""
+        resources: [secrets, configmaps, serviceaccounts/token]
+  # RBAC changes: full request and response, to see exactly which rights were granted.
+  - level: RequestResponse
+    resources:
+      - group: rbac.authorization.k8s.io
+        resources: [roles, rolebindings, clusterroles, clusterrolebindings]
+  # Exec/attach/port-forward into pods (e.g. kubectl exec into a NameNode or Cassandra pod).
+  - level: Metadata
+    resources:
+      - group: ""
+        resources: [pods/exec, pods/attach, pods/portforward]
+  # Other writes (create/update/patch/delete): metadata only. Reads (get/list/watch) of everything else: none.
+  - level: Metadata
+    verbs: [create, update, patch, delete, deletecollection]
+  - level: None

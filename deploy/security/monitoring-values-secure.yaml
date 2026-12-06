@@ -1,0 +1,23 @@
+# Extra Helm values for kube-prometheus-stack with SECURE=1 (owner A with E, A5), added by
+# deploy/monitoring/install.sh after values.yaml. Grafana's Cassandra datasource logs in as role `reader`
+# (SELECT on keyspace crypto, deploy/security/cassandra-auth.sh). The password reaches Grafana as an environment
+# variable from Secret monitoring/cassandra-reader and is interpolated into the provisioned datasource, so it is in
+# no values file or ConfigMap. Keep the datasource fields in sync with values.yaml (a list replaces, not merges).
+grafana:
+  envValueFrom:
+    CASSANDRA_READER_PASSWORD:
+      secretKeyRef: { name: cassandra-reader, key: password }
+  additionalDataSources:
+    - name: Cassandra
+      uid: cassandra
+      type: hadesarchitect-cassandra-datasource
+      access: proxy
+      url: cassandra.storage:9042
+      editable: false
+      jsonData:
+        keyspace: crypto
+        consistency: ONE
+        timeout: 10
+        user: reader
+      secureJsonData:
+        password: $CASSANDRA_READER_PASSWORD

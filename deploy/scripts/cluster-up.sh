@@ -20,7 +20,8 @@ else
   config="$DEPLOY_DIR/kind/cluster.yaml"
   [[ "$PROFILE" == lite ]] && config="$DEPLOY_DIR/kind/cluster-lite.yaml"
   log "creating kind cluster '$CLUSTER_NAME' from ${config#"$REPO_ROOT/"}"
-  kind create cluster --name "$CLUSTER_NAME" --config "$config" --wait 180s
+  # From the repo root: extraMounts in the config use repo-relative paths (deploy/kind/audit-policy.yaml).
+  (cd "$REPO_ROOT" && kind create cluster --name "$CLUSTER_NAME" --config "$config" --wait 180s)
 fi
 k wait --for=condition=Ready nodes --all --timeout=180s >/dev/null
 ok "nodes ready: $(k get nodes --no-headers | wc -l | tr -d ' ')"

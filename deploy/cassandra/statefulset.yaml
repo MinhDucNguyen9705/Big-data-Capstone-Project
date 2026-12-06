@@ -27,6 +27,19 @@ spec:
         - name: cassandra
           image: cassandra:5.0.6
           imagePullPolicy: IfNotPresent
+          # A5 (SECURE=1): when the optional Secret cassandra-admin exists (deploy/security/cassandra-auth.sh),
+          # switch on PasswordAuthenticator + CassandraAuthorizer before the image's entrypoint starts Cassandra.
+          # Without the Secret nothing changes (AllowAll, as before).
+          command: [bash, -ec]
+          args:
+            - |
+              if [ -n "${CASSANDRA_ADMIN_PASSWORD:-}" ]; then
+                sed -e 's/^authenticator:.*/authenticator: PasswordAuthenticator/' \
+                    -e 's/^authorizer:.*/authorizer: CassandraAuthorizer/' /etc/cassandra/cassandra.yaml > /tmp/cassandra.yaml
+                cat /tmp/cassandra.yaml > /etc/cassandra/cassandra.yaml
+                echo "A5: PasswordAuthenticator + CassandraAuthorizer enabled"
+              fi
+              exec docker-entrypoint.sh cassandra -f
           securityContext:
             runAsUser: 999
             runAsGroup: 999
@@ -49,6 +62,9 @@ spec:
               value: 1G
             - name: HEAP_NEWSIZE
               value: 256M
+            - name: CASSANDRA_ADMIN_PASSWORD   # A5: only set when Secret cassandra-admin exists
+              valueFrom:
+                secretKeyRef: { name: cassandra-admin, key: password, optional: true }
           ports:
             - name: cql
               containerPort: 9042
@@ -63,13 +79,29 @@ spec:
               memory: 2560Mi
           startupProbe:
             exec:
-              command: [cqlsh, 127.0.0.1, "9042", -e, "SELECT release_version FROM system.local;"]
+              # With A5 auth: as admin, or as the default superuser until cassandra-auth.sh has created admin.
+              command:
+                - bash
+                - -c
+                - >-
+                  q='SELECT release_version FROM system.local;';
+                  if [ -z "${CASSANDRA_ADMIN_PASSWORD:-}" ]; then cqlsh 127.0.0.1 9042 -e "$q";
+                  else cqlsh -u admin -p "$CASSANDRA_ADMIN_PASSWORD" 127.0.0.1 9042 -e "$q"
+                  || cqlsh -u cassandra -p cassandra 127.0.0.1 9042 -e "$q"; fi
             periodSeconds: 10
             timeoutSeconds: 8
             failureThreshold: 90
           readinessProbe:
             exec:
-              command: [cqlsh, 127.0.0.1, "9042", -e, "SELECT release_version FROM system.local;"]
+              # With A5 auth: as admin, or as the default superuser until cassandra-auth.sh has created admin.
+              command:
+                - bash
+                - -c
+                - >-
+                  q='SELECT release_version FROM system.local;';
+                  if [ -z "${CASSANDRA_ADMIN_PASSWORD:-}" ]; then cqlsh 127.0.0.1 9042 -e "$q";
+                  else cqlsh -u admin -p "$CASSANDRA_ADMIN_PASSWORD" 127.0.0.1 9042 -e "$q"
+                  || cqlsh -u cassandra -p cassandra 127.0.0.1 9042 -e "$q"; fi
             periodSeconds: 30
             timeoutSeconds: 8
             failureThreshold: 3

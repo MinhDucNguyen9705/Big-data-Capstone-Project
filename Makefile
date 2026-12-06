@@ -13,7 +13,7 @@ PY := $(BIN)/python
 
 .DEFAULT_GOAL := help
 .PHONY: help install lint fmt test test-integration demo fixtures fixtures-check \
-        build-images cluster-up cluster-down deploy smoke port-forward data-download clean
+        build-images cluster-up cluster-down deploy smoke port-forward batch-run vm-start vm-tunnel data-download clean
 
 help:  ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-18s %s\n", $$1, $$2}'
@@ -53,14 +53,15 @@ fixtures-check:  ## Verify committed fixtures match the seed
 # explicitly (plain `bash` there may be WSL's) and PROFILE / WITH_JOBS reach them as exported variables.
 PROFILE ?= local
 WITH_JOBS ?= 0
-export PROFILE WITH_JOBS
+SECURE ?=
+export PROFILE WITH_JOBS SECURE   # SECURE=1: A5 security layer; empty = follow the cluster (deploy/security)
 ifeq ($(OS),Windows_NT)
   DEPLOY_BASH ?= "C:/Program Files/Git/bin/bash.exe"
 else
   DEPLOY_BASH ?= bash
 endif
 
-build-images:  ## [owner A] Build cryptopipe-spark and cryptopipe-ingest images, load into kind
+build-images:  ## [owner A] Build cryptopipe-spark, -ingest and -hive images, load into kind
 	$(DEPLOY_BASH) deploy/scripts/build-images.sh
 
 cluster-up:  ## [owner A] Create the kind cluster, namespaces, shared ConfigMap, operators (PROFILE=local|lite)
@@ -69,7 +70,7 @@ cluster-up:  ## [owner A] Create the kind cluster, namespaces, shared ConfigMap,
 cluster-down:  ## [owner A] Delete the local kind cluster (asks first; YES=1 to skip)
 	$(DEPLOY_BASH) deploy/scripts/cluster-down.sh $(if $(YES),--yes)
 
-deploy:  ## [owner A] Kafka, HDFS, Spark, History Server + others' install scripts if present (WITH_JOBS=1)
+deploy:  ## [owner A] Kafka, HDFS, Spark, History Server + others' install scripts (WITH_JOBS=1, SECURE=1)
 	$(DEPLOY_BASH) deploy/scripts/deploy-all.sh
 
 smoke:  ## [owner A] Smoke test: pods ready, topic counts, HDFS usage, Spark job, Cassandra rows
@@ -77,6 +78,15 @@ smoke:  ## [owner A] Smoke test: pods ready, topic counts, HDFS usage, Spark job
 
 port-forward:  ## [owner A] Port-forward NameNode UI, Spark UI, History Server, Grafana
 	$(DEPLOY_BASH) deploy/scripts/port-forward.sh
+
+batch-run:  ## [owner A] One-off run of a scheduled batch job: JOB=<name> [ARGS="..."] [WAIT=1]
+	JOB="$(JOB)" ARGS="$(ARGS)" WAIT="$(WAIT)" $(DEPLOY_BASH) deploy/scripts/batch-run.sh
+
+vm-start:  ## [owner A] On the VM after a start: wait for the cluster, clean leftovers, smoke test (deploy/vm)
+	$(DEPLOY_BASH) deploy/scripts/vm-start.sh
+
+vm-tunnel:  ## [owner A] On the laptop: SSH tunnel to the VM's UIs and Kafka [VM=crypto-vm ZONE=... | VM=user@host]
+	VM="$(VM)" ZONE="$(ZONE)" $(DEPLOY_BASH) deploy/scripts/vm-tunnel.sh
 
 # ---- owner D (Batch and data), task A8 -----------------------------------------------------------------------
 # Checkpoint dataset: 30 days of trades and 2 years of 1m klines for the tracked symbols (override on the command

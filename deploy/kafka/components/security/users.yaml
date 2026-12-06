@@ -1,0 +1,154 @@
+# One KafkaUser per component (owner A, A5), SCRAM-SHA-512, least-privilege ACLs. Topic names = contracts.TOPICS.
+# Spark sources name their consumer groups `<user>-...` (settings.spark_kafka_options() sets groupIdPrefix to the
+# SASL user), so each Spark user only gets its own group prefix.
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaUser
+metadata:
+  name: binance-producer
+  namespace: kafka
+  labels: { strimzi.io/cluster: crypto, app.kubernetes.io/component: ingest }
+spec:
+  authentication: { type: scram-sha-512 }
+  authorization:
+    type: simple
+    acls:
+      - resource: { type: topic, name: raw.trades, patternType: literal }
+        operations: [Write, Describe]
+      - resource: { type: topic, name: raw.klines, patternType: literal }
+        operations: [Write, Describe]
+      - resource: { type: topic, name: dlq.ingest, patternType: literal }
+        operations: [Write, Describe]
+      - resource: { type: cluster }
+        operations: [IdempotentWrite]          # enable.idempotence=true (kafka_io.make_producer)
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaUser
+metadata:
+  name: coinbase-producer
+  namespace: kafka
+  labels: { strimzi.io/cluster: crypto, app.kubernetes.io/component: ingest }
+spec:
+  authentication: { type: scram-sha-512 }
+  authorization:
+    type: simple
+    acls:
+      - resource: { type: topic, name: raw.trades, patternType: literal }
+        operations: [Write, Describe]
+      - resource: { type: topic, name: raw.klines, patternType: literal }
+        operations: [Write, Describe]
+      - resource: { type: topic, name: dlq.ingest, patternType: literal }
+        operations: [Write, Describe]
+      - resource: { type: cluster }
+        operations: [IdempotentWrite]
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaUser
+metadata:
+  name: pollers                                 # coingecko-poller, fear-greed-poller (CronJobs)
+  namespace: kafka
+  labels: { strimzi.io/cluster: crypto, app.kubernetes.io/component: ingest }
+spec:
+  authentication: { type: scram-sha-512 }
+  authorization:
+    type: simple
+    acls:
+      - resource: { type: topic, name: ref., patternType: prefix }
+        operations: [Write, Describe]
+      - resource: { type: topic, name: dlq.ingest, patternType: literal }
+        operations: [Write, Describe]
+      - resource: { type: cluster }
+        operations: [IdempotentWrite]
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaUser
+metadata:
+  name: stream-bronze
+  namespace: kafka
+  labels: { strimzi.io/cluster: crypto, app.kubernetes.io/component: spark }
+spec:
+  authentication: { type: scram-sha-512 }
+  authorization:
+    type: simple
+    acls:
+      - resource: { type: topic, name: raw., patternType: prefix }
+        operations: [Read, Describe]
+      - resource: { type: topic, name: ref., patternType: prefix }
+        operations: [Read, Describe]
+      - resource: { type: group, name: stream-bronze, patternType: prefix }
+        operations: [Read]
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaUser
+metadata:
+  name: stream-ohlcv
+  namespace: kafka
+  labels: { strimzi.io/cluster: crypto, app.kubernetes.io/component: spark }
+spec:
+  authentication: { type: scram-sha-512 }
+  authorization:
+    type: simple
+    acls:
+      - resource: { type: topic, name: raw.trades, patternType: literal }
+        operations: [Read, Describe]
+      - resource: { type: topic, name: raw.klines, patternType: literal }
+        operations: [Read, Describe]
+      - resource: { type: topic, name: alerts, patternType: literal }
+        operations: [Write, Describe]          # C2 stateful alerts
+      - resource: { type: group, name: stream-ohlcv, patternType: prefix }
+        operations: [Read]
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaUser
+metadata:
+  name: batch                                   # D's / E's / B's batch jobs that read reference data
+  namespace: kafka
+  labels: { strimzi.io/cluster: crypto, app.kubernetes.io/component: spark }
+spec:
+  authentication: { type: scram-sha-512 }
+  authorization:
+    type: simple
+    acls:
+      - resource: { type: topic, name: ref., patternType: prefix }
+        operations: [Read, Describe]
+      - resource: { type: group, name: batch, patternType: prefix }
+        operations: [Read]
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaUser
+metadata:
+  name: serving                                 # E: alert feed
+  namespace: kafka
+  labels: { strimzi.io/cluster: crypto, app.kubernetes.io/component: serving }
+spec:
+  authentication: { type: scram-sha-512 }
+  authorization:
+    type: simple
+    acls:
+      - resource: { type: topic, name: alerts, patternType: literal }
+        operations: [Read, Describe]
+      - resource: { type: group, name: serving, patternType: prefix }
+        operations: [Read]
+---
+# Platform tooling (A): smoke test, kafka/check.sh, drills. Describe everything and read offsets; full rights only
+# on its own scratch topics tmp.* (tmp.healthcheck, the drills' tmp.drill-*) and group prefix platform-.
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaUser
+metadata:
+  name: platform-tools
+  namespace: kafka
+  labels: { strimzi.io/cluster: crypto, app.kubernetes.io/component: platform }
+spec:
+  authentication: { type: scram-sha-512 }
+  authorization:
+    type: simple
+    acls:
+      - resource: { type: topic, name: "*", patternType: literal }
+        operations: [Describe, DescribeConfigs]
+      - resource: { type: cluster }
+        operations: [Describe]
+      - resource: { type: topic, name: tmp., patternType: prefix }
+        operations: [All]
+      - resource: { type: topic, name: raw.trades, patternType: literal }
+        operations: [Read]                     # the Spark sample job of make smoke (deploy/spark/check.sh)
+      - resource: { type: group, name: platform-, patternType: prefix }
+        operations: [Read, Describe]

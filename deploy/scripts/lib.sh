@@ -34,9 +34,10 @@ ok()   { echo "${_C_GREEN}ok${_C_RESET}  $*"; }
 warn() { echo "${_C_YELLOW}warn${_C_RESET} $*" >&2; }
 die()  { echo "${_C_RED}error${_C_RESET} $*" >&2; exit 1; }
 
+# local-ha (A6): the local kind cluster with the cloud overlays' replication (3 brokers RF 3, 3 DataNodes).
 case "$PROFILE" in
-  local|lite|cloud) ;;
-  *) die "PROFILE must be local, lite or cloud (got '$PROFILE')" ;;
+  local|local-ha|lite|cloud) ;;
+  *) die "PROFILE must be local, local-ha, lite or cloud (got '$PROFILE')" ;;
 esac
 
 require_tools() {
@@ -123,8 +124,87 @@ confirm() {
   [[ "$reply" == y || "$reply" == Y ]]
 }
 
+# cql "<CQL>": run a query with cqlsh inside cassandra-0; as `admin` when Cassandra auth is on (A5: the pod has
+# CASSANDRA_ADMIN_PASSWORD from Secret cassandra-admin), plain cqlsh otherwise. The password never leaves the pod.
+cql() {
+  k -n storage exec cassandra-0 -c cassandra -- bash -c \
+    'if [ -n "${CASSANDRA_ADMIN_PASSWORD:-}" ]; then cqlsh -u admin -p "$CASSANDRA_ADMIN_PASSWORD" -e "$1"; else cqlsh -e "$1"; fi' \
+    _ "$1"
+}
+
+# kafka_secure: true when the cluster runs the A5 security layer (SECURE=1: TLS + SCRAM listener, ACLs).
+kafka_secure() {
+  [[ "$(k -n kafka get kafka crypto -o jsonpath='{.spec.kafka.authorization.type}' 2>/dev/null)" == simple ]]
+}
+
+# secure_mode: SECURE=1 forces the A5 layer on, SECURE=0 off; unset = follow the cluster (on when Kafka already
+# runs with ACLs), so a plain `make deploy` on a secured cluster never re-applies PLAINTEXT clients.
+secure_mode() {
+  case "${SECURE:-}" in 1) return 0 ;; 0) return 1 ;; *) kafka_secure ;; esac
+}
+
+# k_apply_workloads <-f file | -k dir> [secure_workload.py args...]: kubectl apply. In secure mode the manifests
+# first get the client wiring (Kafka SASL_SSL env + CA mount, optional HADOOP_USER_NAME / Cassandra role) from
+# deploy/security/secure_workload.py; the files in the repo stay PLAINTEXT.
+k_apply_workloads() {
+  local flag=$1 src=$2; shift 2
+  if secure_mode; then
+    k apply --dry-run=client -o json "$flag" "$src" | python3 "$DEPLOY_DIR/security/secure_workload.py" "$@" | k apply -f -
+  else
+    k apply "$flag" "$src"
+  fi
+}
+
+# apply_pipeline_job <deploy/spark/stream-*.yaml | batch-*.yaml>: kubectl apply with the job's identity in secure
+# mode (KafkaUser, HDFS user, Cassandra role); plain apply otherwise. Used by deploy-all.sh and vm-start.sh.
+apply_pipeline_job() {
+  case "$(basename "$1")" in
+    stream-bronze.yaml) k_apply_workloads -f "$1" --kafka-user stream-bronze --hadoop-user stream ;;
+    stream-ohlcv.yaml) k_apply_workloads -f "$1" --kafka-user stream-ohlcv --hadoop-user stream --cassandra-role writer ;;
+    batch-*.yaml) k_apply_workloads -f "$1" --kafka-user batch --hadoop-user batch --cassandra-role writer ;;
+    *) k apply -f "$1" ;;
+  esac
+}
+
+# kafka_boot: bootstrap address for kafka_cli commands (the PLAINTEXT listener, or the TLS + SCRAM one).
+kafka_boot() { if kafka_secure; then echo crypto-kafka-bootstrap:9093; else echo crypto-kafka-bootstrap:9092; fi; }
+
 # kafka_cli <command...>: run a Kafka CLI command in a throwaway pod (Strimzi image) inside the kafka namespace.
+# The pod always has /tmp/client.properties, so callers pass `--command-config /tmp/client.properties` (or
+# --consumer.config / --producer.config) and `--bootstrap-server "$(kafka_boot)"` in both modes. With SECURE=1 it
+# authenticates as KafkaUser platform-tools (password and cluster CA mounted from Secrets, never printed);
+# KAFKA_CLI_USER=<user> picks another KafkaUser (ACL tests), KAFKA_CLI_USER=none = TLS without credentials.
 kafka_cli() {
-  k -n kafka run "kafka-cli-$RANDOM" --rm -i --restart=Never --quiet --pod-running-timeout=5m --image="$KAFKA_IMAGE" \
-    --image-pull-policy=IfNotPresent --command -- "$@" </dev/null
+  local props secure_vols="[]" secure_mounts="[]" user="${KAFKA_CLI_USER:-platform-tools}"
+  if kafka_secure; then
+    if [[ "$user" == none ]]; then
+      props='security.protocol=SSL
+ssl.truststore.type=PEM
+ssl.truststore.location=/etc/kafka-ca/ca.crt'
+      secure_vols='[{"name":"ca","secret":{"secretName":"crypto-cluster-ca-cert","items":[{"key":"ca.crt","path":"ca.crt"}]}}]'
+      secure_mounts='[{"name":"ca","mountPath":"/etc/kafka-ca","readOnly":true}]'
+    else
+      props="security.protocol=SASL_SSL
+sasl.mechanism=SCRAM-SHA-512
+sasl.jaas.config=org.apache.kafka.common.security.scram.ScramLoginModule required username=\"$user\" password=\"\$(cat /etc/kafka-user/password)\";
+ssl.truststore.type=PEM
+ssl.truststore.location=/etc/kafka-ca/ca.crt"
+      secure_vols="$(jq -nc --arg u "$user" '[{name:"user",secret:{secretName:$u}},
+        {name:"ca",secret:{secretName:"crypto-cluster-ca-cert",items:[{key:"ca.crt",path:"ca.crt"}]}}]')"
+      secure_mounts='[{"name":"user","mountPath":"/etc/kafka-user","readOnly":true},
+                      {"name":"ca","mountPath":"/etc/kafka-ca","readOnly":true}]'
+    fi
+  else
+    props='security.protocol=PLAINTEXT'
+  fi
+  local name="kafka-cli-$RANDOM" overrides
+  overrides="$(jq -n --arg name "$name" --arg image "$KAFKA_IMAGE" --arg props "$props" \
+    --argjson vols "$secure_vols" --argjson mounts "$secure_mounts" --args '{spec: {
+      volumes: $vols,
+      containers: [{name: $name, image: $image, imagePullPolicy: "IfNotPresent", stdin: true, stdinOnce: true,
+        volumeMounts: $mounts,
+        command: (["sh", "-c", "cat > /tmp/client.properties <<PROPS\n\($props)\nPROPS\nexec \"$@\"", "sh"] + $ARGS.positional)}]}}' \
+    -- "$@")"
+  k -n kafka run "$name" --rm -i --restart=Never --quiet --pod-running-timeout=5m --image="$KAFKA_IMAGE" \
+    --overrides="$overrides" </dev/null
 }

@@ -1,0 +1,7 @@
+# PROFILE=local-ha with SECURE=1 (A5 + A6): the local-ha overlay plus the security component.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../local-ha
+components:
+  - ../../components/security

@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<!-- Hive Metastore 3.1.3 server config (owner A, A3). Mounted as HIVE_CONF_DIR together with core-site.xml and
+     hdfs-site.xml from ConfigMap hdfs-config, so the warehouse lives on HDFS.
+     The DB password is not here: ${env.HIVE_DB_PASSWORD} is resolved by Hadoop's Configuration from the
+     environment, which comes from Secret hive-metastore-db (created by install.sh, never committed). -->
+<configuration>
+  <property><name>javax.jdo.option.ConnectionURL</name><value>jdbc:postgresql://hive-postgres.storage:5432/metastore</value></property>
+  <property><name>javax.jdo.option.ConnectionDriverName</name><value>org.postgresql.Driver</value></property>
+  <property><name>javax.jdo.option.ConnectionUserName</name><value>hive</value></property>
+  <property><name>javax.jdo.option.ConnectionPassword</name><value>${env.HIVE_DB_PASSWORD}</value></property>
+
+  <!-- contracts.LAKE_WAREHOUSE. Managed tables (e.g. silver.trades_bucketed) go to /lake/warehouse/<db>.db/<table> -->
+  <property><name>hive.metastore.warehouse.dir</name><value>hdfs://hdfs-namenode.storage:8020/lake/warehouse</value></property>
+  <property><name>metastore.thrift.port</name><value>9083</value></property>
+
+  <!-- The schema is created once by the init container (schematool); never auto-created or silently changed. -->
+  <property><name>datanucleus.schema.autoCreateAll</name><value>false</value></property>
+  <property><name>hive.metastore.schema.verification</name><value>true</value></property>
+
+  <!-- Spark's Hive 2.3.9 client calls the notification API without a Hive user; HMS 3 would reject it. -->
+  <property><name>hive.metastore.event.db.notification.api.auth</name><value>false</value></property>
+  <!-- No Kerberos (simple auth, see A5): the metastore acts on HDFS as HADOOP_USER_NAME. -->
+  <property><name>hive.metastore.execute.setugi</name><value>true</value></property>
+  <property><name>hive.metastore.disallow.incompatible.col.type.changes</name><value>false</value></property>
+</configuration>

@@ -70,5 +70,59 @@ class Settings(BaseSettings):
         """Join `lake_root` with relative lake paths, e.g. `lake_path(contracts.LAKE_SILVER_TRADES)`."""
         return "/".join([self.lake_root, *(p.strip("/") for p in parts)])
 
+    # ---- Kafka client options (A5). The one place that maps the CRYPTO_KAFKA_* settings to client options, so
+    # jobs and producers never build security options themselves. With the local defaults (PLAINTEXT, no SASL,
+    # no CA) both return only bootstrap servers + security protocol, i.e. exactly the pre-A5 behaviour.
+
+    def kafka_client_config(self) -> dict[str, str]:
+        """librdkafka / confluent_kafka connection settings (B's producers and pollers)."""
+        conf = {"bootstrap.servers": self.kafka_bootstrap, "security.protocol": self.kafka_security_protocol}
+        if self.kafka_sasl_mechanism:
+            conf |= {
+                "sasl.mechanisms": self.kafka_sasl_mechanism,
+                "sasl.username": self.kafka_sasl_username,
+                "sasl.password": self.kafka_sasl_password,
+            }
+        if self.kafka_ssl_ca_location:
+            conf["ssl.ca.location"] = self.kafka_ssl_ca_location
+        return conf
+
+    def spark_kafka_options(self, source: bool = True) -> dict[str, str]:
+        """Options for Spark's Kafka source/sink (`.options(**settings.spark_kafka_options())`), C's and D's jobs.
+
+        `source=True` also sets `groupIdPrefix` to the SASL user, so consumer groups are named `<user>-...` and the
+        user's ACL can be limited to its own group prefix (Spark's default prefix is `spark-kafka-source`).
+        """
+        opts = {
+            "kafka.bootstrap.servers": self.kafka_bootstrap,
+            "kafka.security.protocol": self.kafka_security_protocol,
+        }
+        if self.kafka_sasl_mechanism:
+            module = {
+                "PLAIN": "org.apache.kafka.common.security.plain.PlainLoginModule",
+            }.get(self.kafka_sasl_mechanism.upper(), "org.apache.kafka.common.security.scram.ScramLoginModule")
+            opts |= {
+                "kafka.sasl.mechanism": self.kafka_sasl_mechanism,
+                "kafka.sasl.jaas.config": (
+                    f'{module} required username="{self.kafka_sasl_username}" password="{self.kafka_sasl_password}";'
+                ),
+            }
+            if source and self.kafka_sasl_username:
+                opts["groupIdPrefix"] = self.kafka_sasl_username
+        if self.kafka_ssl_ca_location:
+            # kafka-clients reads a PEM CA file directly (no JKS truststore to build).
+            opts |= {"kafka.ssl.truststore.type": "PEM", "kafka.ssl.truststore.location": self.kafka_ssl_ca_location}
+        return opts
+
+    def spark_cassandra_conf(self) -> dict[str, str]:
+        """Spark Cassandra Connector settings: hosts, plus auth when CRYPTO_CASSANDRA_USERNAME is set (A5)."""
+        conf = {"spark.cassandra.connection.host": self.cassandra_hosts}
+        if self.cassandra_username:
+            conf |= {
+                "spark.cassandra.auth.username": self.cassandra_username,
+                "spark.cassandra.auth.password": self.cassandra_password,
+            }
+        return conf
+
 
 settings = Settings()

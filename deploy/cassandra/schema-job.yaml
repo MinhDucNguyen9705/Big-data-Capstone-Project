@@ -19,12 +19,18 @@ spec:
       containers:
         - name: schema
           image: cassandra:5.0.6
+          env:
+            - name: CASSANDRA_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: cassandra-admin, key: password, optional: true }
           command: [bash, -ec]
           args:
             - |
+              # A5: authenticate as admin when Secret cassandra-admin exists (SECURE=1), else as before.
+              auth=(); [ -n "${CASSANDRA_ADMIN_PASSWORD:-}" ] && auth=(-u admin -p "$CASSANDRA_ADMIN_PASSWORD")
               for attempt in $(seq 1 60); do
-                if cqlsh cassandra.storage 9042 -e 'SELECT release_version FROM system.local;'; then
-                  exec cqlsh cassandra.storage 9042 -f /schema/schema.cql
+                if cqlsh "${auth[@]}" cassandra.storage 9042 -e 'SELECT release_version FROM system.local;'; then
+                  exec cqlsh "${auth[@]}" cassandra.storage 9042 -f /schema/schema.cql
                 fi
                 sleep 5
               done

@@ -18,6 +18,7 @@ h upgrade --install crypto-monitoring kube-prometheus-stack \
   --repo https://prometheus-community.github.io/helm-charts \
   --version "$CHART_VERSION" --namespace monitoring \
   --values "$DEPLOY_DIR/monitoring/values.yaml" \
+  $(secure_mode && echo --values "$DEPLOY_DIR/security/monitoring-values-secure.yaml") \
   --wait --timeout 15m --history-max 5
 k apply -f "$DEPLOY_DIR/monitoring/kafka-podmonitor.yaml"
 ok "Monitoring deployed. Grafana: http://localhost:3000 (or bash deploy/monitoring/port-forward.sh)"

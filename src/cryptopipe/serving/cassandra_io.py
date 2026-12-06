@@ -19,7 +19,12 @@ def get_session(settings: Settings) -> Session:
     """Driver session; callers own both session.shutdown() and session.cluster.shutdown()."""
     from cassandra.cluster import Cluster
 
-    cluster = Cluster(settings.cassandra_host_list)
+    auth = None
+    if settings.cassandra_username:  # A5: PasswordAuthenticator; credentials from a Secret
+        from cassandra.auth import PlainTextAuthProvider
+
+        auth = PlainTextAuthProvider(username=settings.cassandra_username, password=settings.cassandra_password)
+    cluster = Cluster(settings.cassandra_host_list, auth_provider=auth)
     try:
         return cluster.connect(settings.cassandra_keyspace)
     except Exception:
@@ -57,7 +62,7 @@ def _write(df: DataFrame, table: str, settings: Settings, **options: str) -> Non
     df.write.format("org.apache.spark.sql.cassandra").mode("append").options(
         table=table,
         keyspace=settings.cassandra_keyspace,
-        **{"spark.cassandra.connection.host": settings.cassandra_hosts, **options},
+        **{**settings.spark_cassandra_conf(), **options},
     ).save()
 
 
