@@ -3,6 +3,14 @@
      DataNodes append dfs.datanode.hostname=<pod>.hdfs-datanode.storage.svc.cluster.local at startup. -->
 <configuration>
   <property><name>dfs.replication</name><value>3</value></property>
+  <!-- Re-replication throttles (defaults 2 / 4 / 2). The lake is many small files (stream micro-batches, KB-sized
+       blocks), but the NameNode reserves a full block size (128 MB) on the target for every scheduled transfer. With
+       the defaults, a backlog (a DataNode back after an outage, or setrep 3) drains at ~85 blocks/min, the only target
+       DataNode accumulates ~800 scheduled transfers = 107 GB > its free space, and new blocks are written with 2
+       replicas instead of 3 until the backlog is gone (A6, 2026-12-02). -->
+  <property><name>dfs.namenode.replication.max-streams</name><value>20</value></property>
+  <property><name>dfs.namenode.replication.max-streams-hard-limit</name><value>40</value></property>
+  <property><name>dfs.namenode.replication.work.multiplier.per.iteration</name><value>10</value></property>
   <property><name>dfs.namenode.name.dir</name><value>/data/namenode</value></property>
   <property><name>dfs.datanode.data.dir</name><value>/data/datanode</value></property>
   <property><name>dfs.namenode.rpc-bind-host</name><value>0.0.0.0</value></property>

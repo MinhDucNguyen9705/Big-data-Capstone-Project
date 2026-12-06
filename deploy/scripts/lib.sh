@@ -34,9 +34,10 @@ ok()   { echo "${_C_GREEN}ok${_C_RESET}  $*"; }
 warn() { echo "${_C_YELLOW}warn${_C_RESET} $*" >&2; }
 die()  { echo "${_C_RED}error${_C_RESET} $*" >&2; exit 1; }
 
+# local-ha (A6): the local kind cluster with the cloud overlays' replication (3 brokers RF 3, 3 DataNodes).
 case "$PROFILE" in
-  local|lite|cloud) ;;
-  *) die "PROFILE must be local, lite or cloud (got '$PROFILE')" ;;
+  local|local-ha|lite|cloud) ;;
+  *) die "PROFILE must be local, local-ha, lite or cloud (got '$PROFILE')" ;;
 esac
 
 require_tools() {

@@ -25,8 +25,8 @@ log "Kafka (overlay $KAFKA_OVERLAY)"
 k apply -k "$DEPLOY_DIR/kafka/overlays/$KAFKA_OVERLAY" >/dev/null
 "$PY" "$DEPLOY_DIR/kafka/gen_topics.py" --check >/dev/null \
   || die "deploy/kafka/topics.generated.yaml is out of date: run python deploy/kafka/gen_topics.py"
-if [[ "$PROFILE" == cloud ]]; then
-  "$PY" "$DEPLOY_DIR/kafka/gen_topics.py" --profile cloud -o - | k apply -f - >/dev/null
+if [[ "$PROFILE" == cloud || "$PROFILE" == local-ha ]]; then
+  "$PY" "$DEPLOY_DIR/kafka/gen_topics.py" --profile "$PROFILE" -o - | k apply -f - >/dev/null
 else
   k apply -f "$DEPLOY_DIR/kafka/topics.generated.yaml" >/dev/null
 fi
