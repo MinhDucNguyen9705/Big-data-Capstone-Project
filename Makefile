@@ -13,7 +13,7 @@ PY := $(BIN)/python
 
 .DEFAULT_GOAL := help
 .PHONY: help install lint fmt test test-integration demo fixtures fixtures-check \
-        build-images cluster-up cluster-down deploy smoke port-forward batch-run data-download clean
+        build-images cluster-up cluster-down deploy smoke port-forward batch-run vm-start vm-tunnel data-download clean
 
 help:  ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-18s %s\n", $$1, $$2}'
@@ -81,6 +81,12 @@ port-forward:  ## [owner A] Port-forward NameNode UI, Spark UI, History Server, 
 
 batch-run:  ## [owner A] One-off run of a scheduled batch job: JOB=<name> [ARGS="..."] [WAIT=1]
 	JOB="$(JOB)" ARGS="$(ARGS)" WAIT="$(WAIT)" $(DEPLOY_BASH) deploy/scripts/batch-run.sh
+
+vm-start:  ## [owner A] On the VM after a start: wait for the cluster, clean leftovers, smoke test (deploy/vm)
+	$(DEPLOY_BASH) deploy/scripts/vm-start.sh
+
+vm-tunnel:  ## [owner A] On the laptop: SSH tunnel to the VM's UIs and Kafka [VM=crypto-vm ZONE=... | VM=user@host]
+	VM="$(VM)" ZONE="$(ZONE)" $(DEPLOY_BASH) deploy/scripts/vm-tunnel.sh
 
 # ---- owner D (Batch and data), task A8 -----------------------------------------------------------------------
 # Checkpoint dataset: 30 days of trades and 2 years of 1m klines for the tracked symbols (override on the command

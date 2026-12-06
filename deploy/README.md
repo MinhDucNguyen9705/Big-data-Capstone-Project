@@ -13,7 +13,10 @@ make port-forward      # NameNode UI, History Server, Spark driver UI, Grafana
 make cluster-down      # delete the local kind cluster (asks first; YES=1 to skip)
 ```
 
-All targets take `PROFILE=local|lite|cloud` (default `local`). The scripts are plain bash in `deploy/scripts/`
+The team runs all of this on one cloud VM: create it, bootstrap it, start/stop it and tunnel to it with
+[vm/README.md](vm/README.md) (`deploy/scripts/vm-bootstrap.sh`, `make vm-start`, `make vm-tunnel`).
+
+All targets take `PROFILE=local|local-ha|lite|cloud` (default `local`; the VM runs `local-ha`). The scripts are plain bash in `deploy/scripts/`
 and run on Linux, macOS, WSL and Git Bash on Windows.
 
 ## Prerequisites

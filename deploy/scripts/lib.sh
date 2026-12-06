@@ -155,6 +155,17 @@ k_apply_workloads() {
   fi
 }
 
+# apply_pipeline_job <deploy/spark/stream-*.yaml | batch-*.yaml>: kubectl apply with the job's identity in secure
+# mode (KafkaUser, HDFS user, Cassandra role); plain apply otherwise. Used by deploy-all.sh and vm-start.sh.
+apply_pipeline_job() {
+  case "$(basename "$1")" in
+    stream-bronze.yaml) k_apply_workloads -f "$1" --kafka-user stream-bronze --hadoop-user stream ;;
+    stream-ohlcv.yaml) k_apply_workloads -f "$1" --kafka-user stream-ohlcv --hadoop-user stream --cassandra-role writer ;;
+    batch-*.yaml) k_apply_workloads -f "$1" --kafka-user batch --hadoop-user batch --cassandra-role writer ;;
+    *) k apply -f "$1" ;;
+  esac
+}
+
 # kafka_boot: bootstrap address for kafka_cli commands (the PLAINTEXT listener, or the TLS + SCRAM one).
 kafka_boot() { if kafka_secure; then echo crypto-kafka-bootstrap:9093; else echo crypto-kafka-bootstrap:9092; fi; }
 

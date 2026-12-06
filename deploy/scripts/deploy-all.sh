@@ -82,15 +82,7 @@ if [[ "$WITH_JOBS" == 1 ]]; then
   jobs=("$DEPLOY_DIR"/spark/stream-*.yaml "$DEPLOY_DIR"/spark/batch-*.yaml)
   shopt -u nullglob
   if ((${#jobs[@]})); then
-    for f in "${jobs[@]}"; do
-      # Identity per job with SECURE=1 (KafkaUser, HDFS user, Cassandra role); plain kubectl apply otherwise.
-      case "$(basename "$f")" in
-        stream-bronze.yaml) k_apply_workloads -f "$f" --kafka-user stream-bronze --hadoop-user stream ;;
-        stream-ohlcv.yaml) k_apply_workloads -f "$f" --kafka-user stream-ohlcv --hadoop-user stream --cassandra-role writer ;;
-        batch-*.yaml) k_apply_workloads -f "$f" --kafka-user batch --hadoop-user batch --cassandra-role writer ;;
-        *) k apply -f "$f" ;;
-      esac
-    done
+    for f in "${jobs[@]}"; do apply_pipeline_job "$f"; done
   else
     SKIPPED+=("deploy/spark/stream-*.yaml, batch-*.yaml (none yet)")
   fi
