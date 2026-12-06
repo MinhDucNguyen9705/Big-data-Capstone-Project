@@ -29,8 +29,9 @@ Notes:
   use `kubectl -n kafka port-forward` plus SASL_SSL settings; the NodePort listener is gone in this profile.
 * **Turning it off again** (tested on the VM, 2026-12-02), in this order:
   1. `bash deploy/security/networkpolicies/apply.sh --delete`
-  2. `kubectl -n storage exec hdfs-namenode-0 -c namenode -- hdfs dfs -chown -R spark:spark /lake` (PLAINTEXT jobs
-     write as `spark`; `batch`/`stream`-owned folders would refuse them)
+  2. `kubectl -n storage exec hdfs-namenode-0 -c namenode -- hdfs dfs -chown -R spark:spark /lake /user/spark /spark-events`
+     (PLAINTEXT jobs write as `spark`; `batch`/`stream`-owned folders would refuse them; `/user/spark` is D's
+     current warehouse path, so forgetting it fails batch-silver's `insertInto`)
   3. `kubectl -n storage delete secret cassandra-admin && kubectl -n storage delete pod cassandra-0` (back to
      AllowAllAuthenticator; the roles stay in `system_auth`, unused)
   4. `make deploy SECURE=0 WITH_JOBS=1` (Kafka listeners, clients and Grafana back to PLAINTEXT)
