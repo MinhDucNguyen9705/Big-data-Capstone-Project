@@ -1,0 +1,13 @@
+# Hive Metastore + its Postgres (owner A, A3). Applied by install.sh (needs Secret hive-metastore-db first).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: storage
+labels:
+  - pairs: { app.kubernetes.io/part-of: crypto-pipeline }
+resources:
+  - postgres.yaml
+  - metastore.yaml
+configMapGenerator:
+  - name: hive-config
+    files:
+      - hive-site.xml

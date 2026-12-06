@@ -1,0 +1,53 @@
+# Hive Metastore check (owner A, A3). Submitted twice by deploy/hive/check.sh: arguments [write], then [verify]
+# as a separate application. The three sparkConf lines marked HIVE are what a job adds to use the metastore.
+apiVersion: sparkoperator.k8s.io/v1beta2
+kind: SparkApplication
+metadata:
+  name: platform-hive-check
+  namespace: spark
+  labels:
+    app.kubernetes.io/part-of: crypto-pipeline
+    app.kubernetes.io/component: platform-check
+spec:
+  type: Python
+  pythonVersion: "3"
+  mode: cluster
+  sparkVersion: 3.5.9
+  image: cryptopipe-spark:latest
+  imagePullPolicy: IfNotPresent
+  mainApplicationFile: local:///opt/platform-check/hive-check.py
+  arguments: [write]                   # check.sh patches this to [verify] for the second run
+  hadoopConfigMap: hadoop-conf
+  sparkConf:
+    spark.kubernetes.driver.service.deleteOnTermination: "true"
+    spark.sql.catalogImplementation: hive                                       # HIVE
+    spark.hadoop.hive.metastore.uris: thrift://hive-metastore.storage:9083      # HIVE
+    spark.sql.warehouse.dir: hdfs://hdfs-namenode.storage:8020/lake/warehouse   # HIVE (= contracts.LAKE_WAREHOUSE)
+  restartPolicy:
+    type: Never
+  timeToLiveSeconds: 3600
+  volumes:
+    - name: platform-check
+      configMap: { name: platform-hive-check }
+  driver:
+    cores: 1
+    coreLimit: "1"
+    memory: 1g
+    memoryOverhead: 384m
+    serviceAccount: spark
+    envFrom:
+      - configMapRef: { name: cryptopipe-env }
+    volumeMounts:
+      - { name: platform-check, mountPath: /opt/platform-check }
+    labels:
+      app.kubernetes.io/part-of: crypto-pipeline
+  executor:
+    instances: 1
+    cores: 1
+    coreLimit: "1"
+    memory: 1g
+    memoryOverhead: 384m
+    envFrom:
+      - configMapRef: { name: cryptopipe-env }
+    labels:
+      app.kubernetes.io/part-of: crypto-pipeline

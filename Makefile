@@ -61,7 +61,7 @@ else
   DEPLOY_BASH ?= bash
 endif
 
-build-images:  ## [owner A] Build cryptopipe-spark and cryptopipe-ingest images, load into kind
+build-images:  ## [owner A] Build cryptopipe-spark, -ingest and -hive images, load into kind
 	$(DEPLOY_BASH) deploy/scripts/build-images.sh
 
 cluster-up:  ## [owner A] Create the kind cluster, namespaces, shared ConfigMap, operators (PROFILE=local|lite)

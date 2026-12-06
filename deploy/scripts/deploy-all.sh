@@ -63,6 +63,9 @@ if secure_mode; then
   ok "HDFS permissions per component (stream, batch; deploy/security/hdfs-permissions-job.yaml)"
 fi
 
+# 3b. Hive Metastore (A3): catalog for jobs that opt in (sparkConf in deploy/hive/README.md); needs HDFS
+run_if_exists deploy/hive/install.sh
+
 # 4. Spark: HDFS client config for jobs, History Server (operator + ServiceAccount come from cluster-up)
 sync_hadoop_conf
 k apply -f "$DEPLOY_DIR/spark/history-server.yaml" >/dev/null
