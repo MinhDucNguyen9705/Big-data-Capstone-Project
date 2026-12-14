@@ -132,3 +132,44 @@ class Detector:
         if self.history:
             return max(self.history) + 6 * MINUTE
         return None
+
+
+def detect_alerts(trades, watermark: str = "30 seconds", rules: Rules = Rules()):
+    """Consume the deduped handoff from stream_ohlcv, with an independent state checkpoint."""
+    import json
+
+    import pandas as pd
+    from pyspark.sql.streaming.state import GroupStateTimeout
+
+    from cryptopipe.schemas import to_spark_schema
+
+    def update(key, frames, state):
+        saved = json.loads(state.get[0]) if state.exists else None
+        detector = Detector(str(key[0]), rules, saved)
+        clock = state.getCurrentWatermarkMs()
+        for pdf in frames:
+            for row in pdf.itertuples(index=False):
+                if row.event_ts > clock:
+                    detector.add(row.event_ts, row.exchange, row.trade_id, row.price, row.qty)
+        alerts = detector.advance(clock)
+        wake = detector.next_timeout()
+        if wake is None:
+            state.remove()
+        else:
+            state.update((json.dumps(detector.save(), separators=(",", ":")),))
+            state.setTimeoutTimestamp(wake)
+        if alerts:
+            yield pd.DataFrame.from_records([a.model_dump() for a in alerts])
+
+    return (
+        trades.select("symbol", "exchange", "trade_id", "event_ts", "event_time", "price", "qty")
+        .withWatermark("event_time", watermark)
+        .groupBy("symbol")
+        .applyInPandasWithState(
+            update,
+            outputStructType=to_spark_schema(Alert),
+            stateStructType="summaries string",
+            outputMode="append",
+            timeoutConf=GroupStateTimeout.EventTimeTimeout,
+        )
+    )
