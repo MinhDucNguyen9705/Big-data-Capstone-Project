@@ -125,6 +125,7 @@ def wait_queries(queries: list[StreamingQuery]) -> None:
                     "query": query.name,
                     "batch_id": batch["batchId"],
                     "input_rows": batch["numInputRows"],
+                    "rejects": batch.get("observedMetrics", {}).get("rejects", {}),
                     "watermark": batch.get("eventTime", {}).get("watermark"),
                     "rows_dropped_by_watermark": sum(op.get("numRowsDroppedByWatermark", 0) for op in state),
                     "state_bytes": sum(op.get("memoryUsedBytes", 0) for op in state),

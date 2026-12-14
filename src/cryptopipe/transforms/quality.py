@@ -49,7 +49,9 @@ def trade_rules(symbols: list[str]) -> list[tuple[str, Column]]:
     ]
 
 
-def validate_trades(df: DataFrame, symbols: list[str] | None = None) -> tuple[DataFrame, DataFrame]:
+def validate_trades(
+    df: DataFrame, symbols: list[str] | None = None, *, observe_rejects: bool = False
+) -> tuple[DataFrame, DataFrame]:
     """Split parsed trades into (good, bad).
 
     Rules: required fields present, known exchange and symbol, price > 0, qty > 0, side buy/sell, `event_ts` at
@@ -58,9 +60,16 @@ def validate_trades(df: DataFrame, symbols: list[str] | None = None) -> tuple[Da
     """
     symbols = symbols if symbols is not None else load_symbols().canonicals
     reason = F.lit(None).cast("string")
-    for name, failed in reversed(trade_rules(symbols)):
+    rules = trade_rules(symbols)
+    for name, failed in reversed(rules):
         reason = F.when(failed, F.lit(name)).otherwise(reason)
     flagged = df.withColumn(QUARANTINE_REASON, reason)
     good = flagged.filter(F.col(QUARANTINE_REASON).isNull()).drop(QUARANTINE_REASON, RAW_COLUMN)
     bad = flagged.filter(F.col(QUARANTINE_REASON).isNotNull())
+    if observe_rejects:
+        # Attach the counts to the existing quarantine write. No second action or extra query.
+        bad = bad.observe(
+            "rejects",
+            *(F.count(F.when(F.col(QUARANTINE_REASON) == name, 1)).alias(name) for name, _ in rules),
+        )
     return good, bad

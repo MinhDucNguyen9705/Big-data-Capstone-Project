@@ -37,7 +37,9 @@ from cryptopipe.transforms.quality import validate_trades
 
 def run(spark: SparkSession, settings: Settings, args: argparse.Namespace) -> None:
     raw = read_source(spark, settings, contracts.TOPIC_RAW_TRADES.name, args)
-    good, bad = validate_trades(parse_trades(raw), symbols=load_symbols(settings.symbols_file).canonicals)
+    good, bad = validate_trades(
+        parse_trades(raw), symbols=load_symbols(settings.symbols_file).canonicals, observe_rejects=True
+    )
     unique = dedupe_trades(good, streaming=True, watermark=args.dedupe_watermark)
     handoff = checkpoint(settings, "stream_ohlcv", "trades")
     # Create only the directory. Explicit schema lets downstream readers start before the first batch.
