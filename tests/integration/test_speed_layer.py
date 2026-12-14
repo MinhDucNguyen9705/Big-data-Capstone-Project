@@ -49,13 +49,7 @@ def test_kafka_hdfs_cassandra_and_recovery(spark):
         candle_watermark="30 seconds",
     )
     session = get_session(settings)
-    producer = Producer(
-        {
-            "bootstrap.servers": settings.kafka_bootstrap,
-            "security.protocol": settings.kafka_security_protocol,
-            "acks": "all",
-        }
-    )
+    producer = Producer({**settings.kafka_client_config(), "acks": "all"})
     # Initialize offsets BEFORE publishing: historical contents of a topic must not affect the oracle.
     stream_bronze.run(spark, settings, source)
     stream_ohlcv.run(spark, settings, source)
