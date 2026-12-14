@@ -61,3 +61,24 @@ crypto job run stream_alerts --local --once --sink parquet
 - Local previews use `_preview/top_movers` and `_preview/alerts`. Idle sources do not advance
   watermarks. Short inputs may yield no full volatility window or no alerts. The streaming
   progress logs include state rows and bytes. Keep input files and matching checkpoints together.
+
+## Driver metrics (C4)
+
+The four manifests enable `--metrics`. Once the Prometheus Operator is installed, apply
+`kubectl apply -f deploy/spark/speed/metrics.yaml`. Only on a cluster already using the platform's
+SECURE=1 network policies, also apply `kubectl apply -f deploy/spark/speed/metrics-secure.yaml`.
+Remove these extra policies before switching back to the plain profile. Port 8000 must match
+CRYPTO_METRICS_PORT. For a local scrape, enable the flag and open /metrics on that port.
+
+Grafana queries for E (select one Kafka-reading query so the same topic is not counted twice) include
+
+```promql
+sum by (topic) (crypto_stream_offset_lag{query="stream_ohlcv_dedupe"})
+sum by (reason) (increase(crypto_stream_rejects_total[5m]))
+max by (query) (crypto_stream_state_bytes)
+max by (query) (crypto_stream_batch_duration_seconds)
+```
+
+Lag is the sum of latest minus end offsets for matching Kafka partitions in Spark progress.
+An absent series means unknown. The last rejection counts are in `crypto_stream_batch_rejects`.
+Inspect JSON `streaming_batch` logs for individual batches between Prometheus scrapes.

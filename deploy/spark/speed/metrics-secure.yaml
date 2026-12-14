@@ -1,0 +1,27 @@
+# Only with SECURE=1, in addition to the platform's default-deny and allowed flows.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: allow-stream-metrics, namespace: spark }
+spec:
+  podSelector:
+    matchLabels: { cryptopipe.io/stream-metrics: "true" }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: monitoring }
+      ports: [{ protocol: TCP, port: 8000 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: allow-stream-metrics, namespace: monitoring }
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: spark }
+          podSelector:
+            matchLabels: { cryptopipe.io/stream-metrics: "true" }
+      ports: [{ protocol: TCP, port: 8000 }]

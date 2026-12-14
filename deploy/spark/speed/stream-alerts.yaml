@@ -12,7 +12,7 @@ spec:
   imagePullPolicy: IfNotPresent
   mainApplicationFile: local:///opt/cryptopipe/run_job.py
   sparkVersion: 3.5.9
-  arguments: [stream_alerts]
+  arguments: [stream_alerts, --metrics]
   restartPolicy:
     type: Always
     onFailureRetryInterval: 10
@@ -26,6 +26,7 @@ spec:
     spark.ui.prometheus.enabled: "true"
     spark.sql.streaming.metricsEnabled: "true"
   driver:
+    labels: { cryptopipe.io/stream-metrics: "true" }
     cores: 1
     memory: 1g
     memoryOverhead: 512m

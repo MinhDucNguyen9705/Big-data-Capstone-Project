@@ -1,0 +1,24 @@
+# Owner C. Apply after the Prometheus Operator is installed.
+apiVersion: v1
+kind: Service
+metadata:
+  name: stream-metrics
+  namespace: spark
+  labels: { cryptopipe.io/stream-metrics: "true" }
+spec:
+  clusterIP: None
+  selector: { cryptopipe.io/stream-metrics: "true" }
+  ports:
+    - { name: metrics, port: 8000, targetPort: 8000 }
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: stream-metrics
+  namespace: spark
+  labels: { cryptopipe.io/monitoring: "true" }
+spec:
+  selector:
+    matchLabels: { cryptopipe.io/stream-metrics: "true" }
+  endpoints:
+    - { port: metrics, path: /metrics, interval: 15s }

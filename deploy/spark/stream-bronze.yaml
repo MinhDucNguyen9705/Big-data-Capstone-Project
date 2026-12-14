@@ -12,7 +12,7 @@ spec:
   imagePullPolicy: IfNotPresent
   mainApplicationFile: local:///opt/cryptopipe/run_job.py
   sparkVersion: 3.5.9
-  arguments: [stream_bronze, --trigger, "1 minute", --starting-offsets, earliest, --max-offsets-per-trigger, "100000"]
+  arguments: [stream_bronze, --metrics, --trigger, "1 minute", --starting-offsets, earliest, --max-offsets-per-trigger, "100000"]
   restartPolicy:
     type: Always
     onFailureRetryInterval: 10
@@ -31,6 +31,7 @@ spec:
   # drives the query), and smaller heaps: measured working set on the laptop was driver 532 Mi, executor 696 Mi.
   # Pod requests fall from 1434 + 2100 Mi to 1152 + 1408 Mi.
   driver:
+    labels: { cryptopipe.io/stream-metrics: "true" }
     cores: 1
     memory: 768m
     memoryOverhead: 384m
