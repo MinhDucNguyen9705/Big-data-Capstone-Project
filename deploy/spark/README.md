@@ -24,3 +24,40 @@ Connector jars come from `docker/spark/Dockerfile`, never runtime downloads in j
 The JSON batch progress log includes query, batch id, input rows, watermark, rows dropped by watermark,
 state rows and duration. Spark metrics are available through the driver's Prometheus servlet; platform A/E
 must configure scraping. Local file-stream runs: [docs/getting-started.md](../../docs/getting-started.md), step A7.
+
+## Market views and alerts (C1 and C2)
+
+Build the updated Spark image with the speed extra. Start these optional applications after
+`stream-ohlcv` has written both the deduplicated trades and finalized Gold bars. They run separately
+so a laptop can run just one additional application. From the repository root in Bash, use the
+existing deployment helpers with the same SECURE setting as the base installation.
+
+```bash
+. deploy/scripts/lib.sh
+k_apply_workloads -f deploy/spark/speed/stream-market.yaml --hadoop-user stream --cassandra-role writer
+k_apply_workloads -f deploy/spark/speed/stream-alerts.yaml --kafka-user stream-ohlcv --hadoop-user stream --cassandra-role writer
+```
+
+For local Spark, set a fresh CRYPTO_LAKE_ROOT shared by all three jobs.
+
+```bash
+crypto job run stream_ohlcv --local --once --sink parquet --source tests/fixtures/trades_normalized.jsonl
+crypto job run stream_market --local --once --sink parquet
+crypto job run stream_alerts --local --once --sink parquet
+```
+
+- Market reads finalized Gold candles. Binance is the default board venue. Only one writer
+  may own both boards. Each update replaces the 5m and 1h rankings, sorted by signed change
+  from the first available open to the last close. Volatility uses the sample deviation of five
+  consecutive 1m log(close/open) returns per venue and symbol, sliding by one minute.
+  Its Parquet path defaults to `_preview/volatility_5m`. Use `--volatility-path` to specify a
+  different destination before the first run. Use `--view movers` or `--view volatility` for a single view.
+- Alerts read the deduplicated Parquet handoff, keyed by symbol. After the event-time watermark
+  closes each minute, report the largest trade of at least USD 1M and count qualifying trades
+  (two or more form a burst), volume at least 3 times the previous five complete minutes' mean,
+  and signed moves of at least 5% from the current open or an earlier close within five minutes.
+  Use `--whale-usd`, `--volume-ratio` and `--move-pct` to tune them. Cassandra upserts by key.
+  Kafka delivery is at least once. Deduplicate by `alert_id` downstream.
+- Local previews use `_preview/top_movers` and `_preview/alerts`. Idle sources do not advance
+  watermarks. Short inputs may yield no full volatility window or no alerts. The streaming
+  progress logs include state rows and bytes. Keep input files and matching checkpoints together.
