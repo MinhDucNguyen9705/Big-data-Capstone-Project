@@ -1,0 +1,134 @@
+# Owner: C | C2
+"""Per-symbol event-time alerts on validated, deduplicated trades."""
+
+from __future__ import annotations
+
+import hashlib
+from dataclasses import asdict, dataclass
+from statistics import mean
+
+from cryptopipe.schemas import Alert
+
+MINUTE = 60_000
+
+
+@dataclass(frozen=True)
+class Rules:
+    # Contract v2 fixture thresholds. Volume uses five complete preceding minutes.
+    whale_usd: float = 1_000_000
+    volume_ratio: float = 3.0
+    move_pct: float = 5.0
+
+
+@dataclass
+class Minute:
+    volume: float = 0.0
+    first: tuple = ()
+    last: tuple = ()
+    largest: tuple = ()
+    whales: int = 0
+
+    def add(self, ts: int, venue: str, trade_id: str, price: float, qty: float, rules: Rules) -> None:
+        tick = (ts, venue, trade_id, price)
+        self.first = min(tuple(self.first), tick) if self.first else tick
+        self.last = max(tuple(self.last), tick)
+        self.volume += qty
+        value = price * qty
+        if value >= rules.whale_usd:
+            self.whales += 1
+            self.largest = max(tuple(self.largest), (value, ts, venue, trade_id))
+
+
+class Detector:
+    """Keep summaries, never raw trades. Finalize only after the watermark closes a minute."""
+
+    def __init__(self, symbol: str, rules: Rules, saved: dict | None = None):
+        self.symbol, self.rules = symbol, rules
+        data = saved or {}
+        self.pending = {int(t): Minute(**m) for t, m in data.get("pending", {}).items()}
+        self.history = {int(t): values for t, values in data.get("history", {}).items()}
+
+    def save(self) -> dict:
+        return {"pending": {t: asdict(m) for t, m in self.pending.items()}, "history": self.history}
+
+    def add(self, ts: int, venue: str, trade_id: str, price: float, qty: float) -> None:
+        minute = ts // MINUTE * MINUTE
+        if minute not in self.pending:
+            self.pending[minute] = Minute()
+        self.pending[minute].add(ts, venue, trade_id, price, qty, self.rules)
+
+    def _alert(self, kind, ts, value, threshold, window, **details):
+        digest = hashlib.sha256(f"{kind}|{self.symbol}|{ts}".encode()).hexdigest()[:24]
+        return Alert(
+            alert_id=digest,
+            symbol=self.symbol,
+            type=kind,
+            event_ts=ts,
+            value=value,
+            threshold=threshold,
+            severity="critical" if abs(value) >= 2 * threshold else "warning",
+            details={"window": window, **details},
+        )
+
+    def _finalize(self, start: int, bar: Minute) -> list[Alert]:
+        alerts = []
+        if bar.whales:
+            # One summary per minute. The value remains a single trade's notional.
+            amount, ts, venue, trade_id = bar.largest
+            alerts.append(
+                self._alert(
+                    "whale_trade",
+                    ts,
+                    amount,
+                    self.rules.whale_usd,
+                    "1m",
+                    exchange=venue,
+                    trade_id=trade_id,
+                    whales=str(bar.whales),
+                    burst=str(bar.whales >= 2).lower(),
+                )
+            )
+        prior = [self.history[t] for t in sorted(self.history) if start - 5 * MINUTE <= t < start]
+        if len(prior) == 5:
+            baseline = mean(v for v, _ in prior)
+            ratio = bar.volume / baseline
+            if ratio >= self.rules.volume_ratio:
+                alerts.append(
+                    self._alert("volume_spike", bar.last[0], ratio, self.rules.volume_ratio, "1m", baseline_minutes="5")
+                )
+        # Largest signed move to the current close from a previous close within
+        # five minutes (or this minute's open). Includes a reversal after a pump.
+        close = bar.last[-1]
+        reference = max([bar.first[-1], *(p for _, p in prior)], key=lambda p: abs(close / p - 1))
+        change = 100 * (close - reference) / reference
+        if abs(change) >= self.rules.move_pct:
+            alerts.append(
+                self._alert(
+                    "pump_dump",
+                    bar.last[0],
+                    change,
+                    self.rules.move_pct,
+                    "5m",
+                    direction="up" if change > 0 else "down",
+                    reference=str(reference),
+                )
+            )
+        self.history[start] = (bar.volume, close)
+        return alerts
+
+    def advance(self, watermark: int) -> list[Alert]:
+        alerts = []
+        for start in sorted(self.pending):
+            if start + MINUTE > watermark:
+                break
+            alerts.extend(self._finalize(start, self.pending.pop(start)))
+            self.history = {t: v for t, v in self.history.items() if t > start - 5 * MINUTE}
+        self.history = {t: v for t, v in self.history.items() if t + 6 * MINUTE > watermark}
+        return alerts
+
+    def next_timeout(self) -> int | None:
+        if self.pending:
+            return min(self.pending) + MINUTE
+        if self.history:
+            return max(self.history) + 6 * MINUTE
+        return None
