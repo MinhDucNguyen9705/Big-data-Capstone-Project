@@ -49,3 +49,32 @@ def test_stateful_alerts_recover_timeout_and_drop_late_rows(spark, tmp_path):
     assert len(alerts) == 3
     assert {a.type for a in alerts} == {"whale_trade", "volume_spike", "pump_dump"}
     assert {a.event_ts for a in alerts} == {T + 5 * MINUTE}
+
+
+def test_alert_job_outputs_follow_contract_and_recover(spark, tmp_path):
+    from argparse import Namespace
+
+    from pyspark.sql import functions as F
+
+    from cryptopipe.config import Settings
+    from cryptopipe.jobs import stream_alerts
+    from cryptopipe.jobs.streaming import checkpoint
+    from tests.unit.transforms.test_pipeline_transforms import kafka_df
+
+    settings = Settings(lake_root=tmp_path.as_uri())
+    args = Namespace(once=True, watermark="30 seconds", sink="parquet", whale_usd=1_000_000, volume_ratio=3, move_pct=5)
+    handoff = checkpoint(settings, "stream_ohlcv", "trades")
+    trades = [trade(trade_id="1", qty=10000.0), trade(trade_id="2", event_ts=T + 180000)]
+    parse_trades(kafka_df(spark, trades)).write.parquet(handoff)
+    for _ in range(2):
+        stream_alerts.run(spark, settings, args)
+    alerts = spark.read.parquet(settings.lake_path("_preview", "alerts"))
+    assert alerts.count() == 1
+    message = stream_alerts.kafka_rows(alerts).first()
+    parsed = Alert.model_validate_json(message.value)
+    assert message.key == parsed.symbol == "BTC-USDT"
+    assert parsed.type == "whale_trade" and parsed.value == 1_000_000
+    rows = stream_alerts.cassandra_rows(alerts)
+    assert "schema_version" not in rows.columns
+    record = rows.withColumn("ms", F.unix_millis("event_ts")).first()
+    assert str(record.day) == "2025-10-09" and record.ms == T and record.alert_id == parsed.alert_id
