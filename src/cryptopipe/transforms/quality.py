@@ -17,14 +17,18 @@ REQUIRED = TRADE_COLUMNS
 _EPOCH = Trade.model_json_schema()["properties"]["event_ts"]
 
 
-def trade_rules(symbols: list[str]) -> list[tuple[str, Column]]:
+def trade_rules(symbols: list[str], has_unknown_fields: bool = False) -> list[tuple[str, Column]]:
     """Ordered (reason, condition-that-fails) pairs; the first failing rule is the row's reason."""
     now_ms = F.expr("unix_millis(current_timestamp())")
     return [
         ("malformed", F.greatest(*(F.col(c).isNull() for c in REQUIRED))),
         (
             "unknown_fields",
-            F.size(F.array_except(F.json_object_keys(RAW_COLUMN), F.array(*(F.lit(c) for c in TRADE_COLUMNS)))) > 0,
+            (
+                F.size(F.array_except(F.json_object_keys(RAW_COLUMN), F.array(*(F.lit(c) for c in TRADE_COLUMNS)))) > 0
+                if not has_unknown_fields
+                else F.col("_unknown_fields")
+            ),
         ),
         ("unsupported_schema_version", F.col("schema_version") != SCHEMA_VERSION),
         ("unknown_exchange", ~F.col("exchange").isin(*EXCHANGES)),
@@ -58,9 +62,9 @@ def validate_trades(df: DataFrame, symbols: list[str] | None = None) -> tuple[Da
     """
     symbols = symbols if symbols is not None else load_symbols().canonicals
     reason = F.lit(None).cast("string")
-    for name, failed in reversed(trade_rules(symbols)):
+    for name, failed in reversed(trade_rules(symbols, "_unknown_fields" in df.columns)):
         reason = F.when(failed, F.lit(name)).otherwise(reason)
     flagged = df.withColumn(QUARANTINE_REASON, reason)
-    good = flagged.filter(F.col(QUARANTINE_REASON).isNull()).drop(QUARANTINE_REASON, RAW_COLUMN)
-    bad = flagged.filter(F.col(QUARANTINE_REASON).isNotNull())
+    good = flagged.filter(F.col(QUARANTINE_REASON).isNull()).drop(QUARANTINE_REASON, RAW_COLUMN, "_unknown_fields")
+    bad = flagged.filter(F.col(QUARANTINE_REASON).isNotNull()).drop("_unknown_fields")
     return good, bad

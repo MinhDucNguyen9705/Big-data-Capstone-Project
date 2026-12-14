@@ -28,6 +28,7 @@ from functools import reduce
 
 from pyspark.sql import DataFrame, SparkSession
 from pyspark.sql import functions as F
+from pyspark.sql.types import MapType, StringType
 
 from cryptopipe import contracts
 from cryptopipe.common.spark import to_spark_path
@@ -44,7 +45,7 @@ from cryptopipe.jobs._batch import (
 from cryptopipe.transforms.archive import ARCHIVE_TOPIC
 from cryptopipe.transforms.dedupe import dedupe_trades
 from cryptopipe.transforms.klines import KLINE_COLUMNS, dedupe_klines, parse_klines, validate_klines
-from cryptopipe.transforms.normalize import TRADE_COLUMNS, parse_trades
+from cryptopipe.transforms.normalize import RAW_COLUMN, TRADE_COLUMNS, TRADE_SCHEMA, add_time_columns
 from cryptopipe.transforms.quality import validate_trades
 
 BUCKETED_TABLE = "silver.trades_bucketed"
@@ -125,7 +126,21 @@ def write_bucketed(spark: SparkSession, df: DataFrame, table: str = BUCKETED_TAB
 
 def silver_trades(raw: DataFrame, dates: list[str]) -> tuple[DataFrame, DataFrame, DataFrame]:
     """Bronze `value`s -> (all parsed, quarantine, silver), limited to event `dates` if given."""
-    trades = parse_trades(raw)
+    # Parse each archive/live JSON value once as a map. Casting the known flat Trade fields and deriving unknown
+    # keys from that same parsed map avoids a second JSON parse in the quality rule.
+    value = F.col("value").cast("string")
+    metadata = [c for c in ("topic", "partition", "offset", "timestamp", "kafka_ts") if c in raw.columns]
+    parsed = raw.select(
+        value.alias(RAW_COLUMN), F.from_json(value, MapType(StringType(), StringType())).alias("_trade"), *metadata
+    )
+    unknown = F.size(F.array_except(F.map_keys("_trade"), F.array(*(F.lit(c) for c in TRADE_COLUMNS)))) > 0
+    trades = parsed.select(
+        *(F.col("_trade").getItem(field.name).cast(field.dataType).alias(field.name) for field in TRADE_SCHEMA.fields),
+        RAW_COLUMN,
+        unknown.alias("_unknown_fields"),
+        *metadata,
+    )
+    trades = add_time_columns(trades)
     if dates:
         trades = trades.filter(F.col(contracts.PARTITION_DATE).isin(*dates) | F.col(contracts.PARTITION_DATE).isNull())
     good, bad = validate_trades(trades)
