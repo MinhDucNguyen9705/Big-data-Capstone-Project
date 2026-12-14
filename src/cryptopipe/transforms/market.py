@@ -57,3 +57,27 @@ def top_movers(snapshot: DataFrame) -> DataFrame:
         F.col("since").alias("window_start"),
         F.col("as_of").alias("window_end"),
     )
+
+
+def volatility_5m(bars: DataFrame) -> DataFrame:
+    """Sample deviation of the five 1m intrabar log returns, sliding every minute.
+
+    Require all five bars for a comparable result. Missing minutes are not zero returns.
+    A streaming caller sets a watermark on the finalized bars' window_start.
+    """
+    w = F.window("window_start", "5 minutes", "1 minute")
+    return (
+        bars.groupBy("exchange", "symbol", w.alias("w"))
+        .agg(
+            F.count("*").alias("bars"),
+            F.stddev_samp(F.log(F.col("close") / F.col("open"))).alias("volatility"),
+        )
+        .filter("bars = 5")
+        .select(
+            "exchange",
+            "symbol",
+            F.col("w.start").alias("window_start"),
+            F.col("w.end").alias("window_end"),
+            "volatility",
+        )
+    )

@@ -37,3 +37,21 @@ def test_complete_mode_ring_is_bounded_and_ranked(spark):
     assert [r.change_pct for r in short] == pytest.approx([10, 10, -10])
     assert short[0].volume == 10 and short[0].start == T + 116 * 60000
     assert ranked[1].volume == 120
+
+
+def test_sliding_volatility_only_for_five_consecutive_bars(spark):
+    from math import log
+    from statistics import stdev
+
+    from cryptopipe.transforms.market import volatility_5m
+
+    values = [100.0, 110.0, 105.0, 90.0, 120.0, 101.0]
+    rows = [("binance", "BTC-USDT", i, 100.0, close, 1.0) for i, close in enumerate(values)]
+    rows += [("coinbase", "BTC-USDT", i, 100.0, 105.0, 1.0) for i in (0, 1, 3, 4, 5)]
+    out = volatility_5m(bars(spark, rows)).orderBy("window_start").collect()
+    assert len(out) == 2
+    assert [r.volatility for r in out] == pytest.approx(
+        [stdev(log(c / 100) for c in values[i : i + 5]) for i in (0, 1)]
+    )
+    assert (out[1].window_start - out[0].window_start).total_seconds() == 60
+    assert (out[0].window_end - out[0].window_start).total_seconds() == 300
