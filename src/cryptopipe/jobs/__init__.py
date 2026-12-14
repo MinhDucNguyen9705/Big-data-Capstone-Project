@@ -6,5 +6,6 @@ JOBS: dict[str, tuple[str, str, str]] = {
     "stream_ohlcv": ("cryptopipe.jobs.stream_ohlcv", "C", "A6"),
     "batch_load_archive": ("cryptopipe.jobs.batch_load_archive", "D", "A6"),
     "batch_silver": ("cryptopipe.jobs.batch_silver", "D", "A6"),
+    "batch_analytics": ("cryptopipe.jobs.batch_analytics", "D", "D2-D4"),
     "profile": ("cryptopipe.jobs.profile", "D", "A8"),
 }
