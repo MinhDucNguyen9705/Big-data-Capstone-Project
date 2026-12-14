@@ -11,6 +11,7 @@ from cryptopipe import contracts
 from cryptopipe.common.logging import setup_logging
 from cryptopipe.common.spark import get_spark
 from cryptopipe.config import Settings
+from cryptopipe.jobs.stream_metrics import metrics
 from cryptopipe.jobs.streaming import parquet_writer, preview_sink, start_query, stop_queries, wait_queries
 from cryptopipe.schemas.common import EXCHANGES
 from cryptopipe.serving.cassandra_io import get_session
@@ -95,11 +96,14 @@ def main(argv: list[str] | None = None) -> int:
     cli.add_argument("--exchange", choices=EXCHANGES, default="binance", help="Single exchange for both boards")
     cli.add_argument("--sink", choices=["cassandra", "parquet"], default="cassandra", help="Leaderboard destination")
     cli.add_argument("--volatility-path", help="Parquet output, defaults to <lake>/_preview/volatility_5m")
+    cli.add_argument("--metrics", action="store_true", help="Serve Prometheus metrics on CRYPTO_METRICS_PORT")
     args = cli.parse_args(argv)
     setup_logging()
     spark = get_spark("crypto-stream-market", local=args.local)
     try:
-        run(spark, Settings(), args)
+        settings = Settings()
+        with metrics.serve(settings, args.metrics):
+            run(spark, settings, args)
     finally:
         spark.stop()
     return 0

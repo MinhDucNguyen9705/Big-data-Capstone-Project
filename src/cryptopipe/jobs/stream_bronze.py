@@ -11,6 +11,7 @@ from cryptopipe import contracts
 from cryptopipe.common.logging import setup_logging
 from cryptopipe.common.spark import get_spark
 from cryptopipe.config import Settings
+from cryptopipe.jobs.stream_metrics import metrics
 from cryptopipe.jobs.streaming import (
     bronze_records,
     parquet_writer,
@@ -46,13 +47,16 @@ def run(spark: SparkSession, settings: Settings, args: argparse.Namespace) -> No
 def main(argv: list[str] | None = None) -> int:
     cli = parser("stream_bronze", "1 minute")
     cli.add_argument("--topic", choices=[contracts.TOPIC_RAW_TRADES.name, contracts.TOPIC_RAW_KLINES.name])
+    cli.add_argument("--metrics", action="store_true", help="Serve Prometheus metrics on CRYPTO_METRICS_PORT")
     args = cli.parse_args(argv)
     if args.source and not args.topic:
         cli.error("--source requires --topic to identify the records in the file stream")
     setup_logging()
     spark = get_spark("crypto-stream-bronze", local=args.local)
     try:
-        run(spark, Settings(), args)
+        settings = Settings()
+        with metrics.serve(settings, args.metrics):
+            run(spark, settings, args)
         return 0
     finally:
         spark.stop()

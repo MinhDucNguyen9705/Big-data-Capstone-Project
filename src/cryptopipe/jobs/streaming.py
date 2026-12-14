@@ -14,6 +14,7 @@ from cryptopipe import contracts
 from cryptopipe.common.logging import get_logger
 from cryptopipe.common.spark import to_spark_path
 from cryptopipe.config import Settings
+from cryptopipe.jobs.stream_metrics import metrics
 from cryptopipe.schemas import Trade
 
 LOG = get_logger(__name__)
@@ -117,7 +118,11 @@ def wait_queries(queries: list[StreamingQuery]) -> None:
             key = str(query.id)
             if batch["batchId"] <= logged.get(key, -1):
                 continue
+            # Idle notifications may reuse the ID of the next actual micro-batch.
+            if not batch["numInputRows"] and "addBatch" not in batch.get("durationMs", {}):
+                continue
             logged[key] = batch["batchId"]
+            metrics.record(query.name, batch)
             state = batch.get("stateOperators", [])
             LOG.info(
                 "streaming_batch",

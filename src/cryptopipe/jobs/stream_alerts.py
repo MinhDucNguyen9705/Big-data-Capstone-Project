@@ -11,6 +11,7 @@ from cryptopipe import contracts
 from cryptopipe.common.logging import setup_logging
 from cryptopipe.common.spark import get_spark
 from cryptopipe.config import Settings
+from cryptopipe.jobs.stream_metrics import metrics
 from cryptopipe.jobs.streaming import checkpoint, parquet_writer, start_query, stop_queries, wait_queries
 from cryptopipe.schemas import Alert, to_spark_schema
 from cryptopipe.transforms.alerts import Rules, detect_alerts
@@ -71,13 +72,16 @@ def main(argv: list[str] | None = None) -> int:
     cli.add_argument(
         "--sink", choices=["live", "parquet"], default="live", help="Kafka and Cassandra, or local preview"
     )
+    cli.add_argument("--metrics", action="store_true", help="Serve Prometheus metrics on CRYPTO_METRICS_PORT")
     args = cli.parse_args(argv)
     if not all(0 < value < float("inf") for value in (args.whale_usd, args.volume_ratio, args.move_pct)):
         cli.error("alert thresholds must be positive finite numbers")
     setup_logging()
     spark = get_spark("crypto-stream-alerts", local=args.local)
     try:
-        run(spark, Settings(), args)
+        settings = Settings()
+        with metrics.serve(settings, args.metrics):
+            run(spark, settings, args)
     finally:
         spark.stop()
     return 0

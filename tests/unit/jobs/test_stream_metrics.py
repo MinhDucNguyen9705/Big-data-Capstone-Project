@@ -47,3 +47,24 @@ def test_live_endpoint_reject_counters_and_stale_partition_cleanup():
         assert "crypto_stream_offset_lag{" not in data
         assert 'crypto_stream_batch_rejects{query="quarantine",reason="malformed"} 0.0' in data
         assert 'crypto_stream_rejects_total{query="quarantine",reason="malformed"} 3.0' in data
+
+
+def test_progress_polling_counts_each_committed_batch_once(monkeypatch):
+    from unittest.mock import Mock
+
+    from cryptopipe.jobs import streaming
+
+    exporter = StreamMetrics()
+    monkeypatch.setattr(streaming, "metrics", exporter)
+    idle = {"batchId": 1, "numInputRows": 0, "durationMs": {}}
+    data = {"batchId": 1, "numInputRows": 3, "observedMetrics": {"rejects": {"malformed": 2}}}
+    query = Mock(isActive=False, recentProgress=[idle, data, data])
+    query.name = "quarantine"
+    query.exception.return_value = None
+    streaming.wait_queries([query])
+    assert (
+        exporter.registry.get_sample_value(
+            "crypto_stream_rejects_total", {"query": "quarantine", "reason": "malformed"}
+        )
+        == 2
+    )
