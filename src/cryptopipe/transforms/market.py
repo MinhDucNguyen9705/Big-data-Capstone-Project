@@ -31,13 +31,16 @@ def top_movers(snapshot: DataFrame) -> DataFrame:
     trades in that interval drops out. Resolve ties by symbol for repeatable retries.
     """
     horizons = {"5m": 5, "1h": 60}
-    boards = F.array(*(F.lit(board) for board in TOP_MOVERS_BOARDS))
-    end = snapshot.agg(F.max("window_end").alias("as_of"))
-    intervals = end.select("as_of", F.explode(boards).alias("board"))
-    lengths = F.create_map(*(v for k, m in horizons.items() for v in (F.lit(k), F.lit(m))))
-    intervals = intervals.withColumn("since", F.col("as_of") - F.make_interval(mins=lengths[F.col("board")]))
+    # The complete batch contains at most 60 rows per tracked symbol. A window
+    # reads it once, avoiding a self-join on Spark's state store in foreachBatch.
+    clock = Window.partitionBy(F.lit(1))
+    spans = F.array(*(F.struct(F.lit(k).alias("board"), F.lit(horizons[k]).alias("mins")) for k in TOP_MOVERS_BOARDS))
     moves = (
-        snapshot.join(F.broadcast(intervals), F.col("window_start") >= F.col("since"))
+        snapshot.withColumn("as_of", F.max("window_end").over(clock))
+        .select("*", F.explode(spans).alias("span"))
+        .withColumn("board", F.col("span.board"))
+        .withColumn("since", F.col("as_of") - F.make_interval(mins=F.col("span.mins")))
+        .filter(F.col("window_start") >= F.col("since"))
         .groupBy("board", "symbol", "since", "as_of")
         .agg(
             F.min_by("open", "window_start").alias("first"),
