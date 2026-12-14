@@ -48,7 +48,8 @@ COPY --from=jars /jars/ /opt/spark/jars/
 
 # Runtime dependencies come from the wheel; pyspark itself is provided by /opt/spark/python (see spark.pth).
 COPY --from=wheel /wheels /tmp/wheels
-RUN pip install --no-cache-dir /tmp/wheels/*.whl && pip uninstall -y pyspark && rm -rf /tmp/wheels /root/.cache
+RUN wheel=$(echo /tmp/wheels/cryptopipe-*.whl) && pip install --no-cache-dir "${wheel}[speed]" \
+    && pip uninstall -y pyspark && rm -rf /tmp/wheels /root/.cache
 
 # Image-level Spark defaults (event log, Prometheus, UTC). Job-specific settings live in the SparkApplication YAMLs.
 COPY conf/spark-defaults.conf /opt/spark/conf/spark-defaults.conf
