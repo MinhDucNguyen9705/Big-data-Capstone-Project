@@ -33,7 +33,8 @@ def test_manifests_exist():
     names = {n for n, _ in SPARK_APPS}
     assert any(n.startswith("batch-silver.yaml") for n in names)  # the scheduled refresh applied by make deploy
     assert any(n.startswith("batch-ml.yaml") for n in names)  # B2: daily MLlib run
-    assert len(SPARK_APPS) == 6
+    assert any(n.startswith("batch-graph.yaml") for n in names)  # B3: daily GraphFrames run
+    assert len(SPARK_APPS) == 7
 
 
 @pytest.mark.parametrize(("name", "spec"), SPARK_APPS, ids=[n for n, _ in SPARK_APPS])
@@ -41,7 +42,7 @@ def test_spark_app_runs_a_registered_job_with_valid_arguments(name, spec):
     assert spec["mainApplicationFile"].startswith(ENTRYPOINT)
     job = spec["mainApplicationFile"].removeprefix(ENTRYPOINT).removesuffix(".py")
     module, owner, _task = JOBS[job]
-    assert owner in ("D", "B")  # batch layer (D) and the MLlib job (B2)
+    assert owner in ("D", "B")  # batch layer (D), the MLlib (B2) and GraphFrames (B3) jobs
     args = importlib.import_module(module).build_parser().parse_args(spec["arguments"])
     assert not args.local  # cluster runs never use a local SparkSession
     assert not getattr(args, "lake_root", None)  # lake root comes from cryptopipe-env
