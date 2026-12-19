@@ -29,14 +29,25 @@ def offset_lag(sources: list[dict]) -> int | None:
         latest, end = source.get("latestOffset"), source.get("endOffset")
         if latest is None or end is None:
             return None
-        latest = json.loads(latest) if isinstance(latest, str) else latest
-        end = json.loads(end) if isinstance(end, str) else end
+        try:
+            latest = json.loads(latest) if isinstance(latest, str) else latest
+            end = json.loads(end) if isinstance(end, str) else end
+        except (TypeError, ValueError):
+            return None
+        if not isinstance(latest, dict) or not isinstance(end, dict) or set(latest) != set(end):
+            return None
         for topic, partitions in latest.items():
+            if (
+                not isinstance(partitions, dict)
+                or not isinstance(end[topic], dict)
+                or set(partitions) != set(end[topic])
+            ):
+                return None
             for part, offset in partitions.items():
                 processed = end.get(topic, {}).get(part)
-                if processed is None or offset < 0 or processed < 0:
+                if not isinstance(offset, int) or not isinstance(processed, int) or not 0 <= processed <= offset:
                     return None
-                total += max(0, offset - processed)
+                total += offset - processed
     return total
 
 

@@ -48,7 +48,7 @@ def merge_daily(history: pd.DataFrame, candles: pd.DataFrame, cutover) -> pd.Dat
         old = history.copy()
         old["date"] = pd.to_datetime(old["date"], utc=True).dt.strftime("%Y-%m-%d")
         old = old[old["date"] < boundary.strftime("%Y-%m-%d")]
-        old["preliminary"] = False
+        old["preliminary"] = old["n_bars"].lt(1440) if "n_bars" in old else True
         parts.append(old)
     if not candles.empty:
         current = candles.copy()
@@ -64,6 +64,7 @@ def merge_daily(history: pd.DataFrame, candles: pd.DataFrame, cutover) -> pd.Dat
             volume=("volume", "sum"),
             quote_volume=("quote_volume", "sum"),
             trades=("trades", "sum"),
+            n_bars=("ts", "size"),
         )
         daily["vwap"] = daily["quote_volume"] / daily["volume"].where(daily["volume"] > 0)
         daily["preliminary"] = True
@@ -82,3 +83,28 @@ def correlation_matrix(rows: pd.DataFrame) -> pd.DataFrame:
     for symbol in symbols:
         matrix.loc[symbol, symbol] = 1.0
     return matrix
+
+
+def cutover_example(reference: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """Tiny teaching scenario, isolated from market/statistical datasets; duplicate boundary records are intentional."""
+    boundary = pd.to_datetime(reference["ts"], utc=True).max().normalize() + pd.Timedelta(days=1)
+    last = reference.iloc[-1]
+    rows = [
+        dict(
+            symbol=last["symbol"],
+            ts=ts,
+            open=last["close"],
+            high=last["close"],
+            low=last["close"],
+            close=last["close"],
+            volume=1.0,
+            quote_volume=last["close"],
+            trades=1,
+        )
+        for ts in (boundary - pd.Timedelta(minutes=1), boundary)
+    ]
+    history = pd.DataFrame(rows)
+    live = history.copy()
+    live["exchange"] = "binance"
+    live["volume"], live["quote_volume"], live["trades"] = 2.0, live["close"] * 2, 2
+    return history, live, merge_candles(history, live, boundary)

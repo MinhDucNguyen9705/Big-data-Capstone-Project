@@ -48,3 +48,16 @@ def test_batch_metrics_outage_does_not_break_data_job(monkeypatch, caplog):
 @pytest.mark.parametrize("sources", [[], [{"description": "Kafka", "latestOffset": None}]])
 def test_unavailable_progress_does_not_invent_zero(sources):
     assert t.offset_lag(sources) is None
+
+
+@pytest.mark.parametrize(
+    ("latest", "end"),
+    [
+        ("invalid", {}),
+        ({"t": {"0": 2}}, {"t": {"0": 3}}),
+        ({"t": []}, {"t": {}}),
+        ({"t": {"0": 2}}, {"other": {"0": 1}}),
+    ],
+)
+def test_invalid_offset_snapshots_are_unknown(latest, end):
+    assert t.offset_lag([{"description": "Kafka", "latestOffset": latest, "endOffset": end}]) is None

@@ -13,7 +13,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from cryptopipe.serving.data import default_fixture_dir, load_fixtures, load_snapshots, read_realtime
-from cryptopipe.serving.views import correlation_matrix, merge_candles, merge_daily
+from cryptopipe.serving.views import correlation_matrix, cutover_example, merge_candles, merge_daily
 
 st.set_page_config(page_title="Crypto market lab", page_icon="📈", layout="wide")
 st.title("Crypto market lab")
@@ -22,6 +22,17 @@ if mode not in ("fixtures", "live"):
     st.error("SERVING_MODE must be fixtures or live")
     st.stop()
 st.caption("UTC · Binance batch history · Binance and Coinbase realtime")
+st.write(
+    "Explore how a market-data pipeline turns trade events and historical bars into consistent views and analytics."
+)
+with st.expander("Data flow and demo guide"):
+    st.markdown(
+        "**Speed:** exchanges → Kafka → Spark streaming → Cassandra → minute candles.\n\n"
+        "**Batch:** HDFS bronze → silver → Spark indicators/statistics → gold snapshots → historical analytics.\n\n"
+        "Start with data availability and the UTC cutover, then inspect statistics and exchange spread. "
+        "Predictions and graph results are downstream analytics. Use Grafana/Spark UI for throughput, "
+        "watermarks, state, lag and recovery evidence."
+    )
 if mode == "fixtures":
     st.warning("DEMO — synthetic fixtures. These are not current market prices or live pipeline evidence.")
 
@@ -55,15 +66,21 @@ if mode == "live":
     st.caption(f"Batch snapshot published {built.isoformat()}; individual data dates are listed below.")
     if pd.Timestamp.now(tz="UTC") - built > pd.Timedelta(hours=26):
         st.warning("Batch snapshot is older than 26 hours. Historical panels may be stale.")
-    with st.expander("Dataset availability and freshness"):
-        st.dataframe(pd.DataFrame(manifest["tables"]).T, use_container_width=True)
     if any(x.get("truncated") for x in manifest["tables"].values()):
         st.warning("Some snapshot tables are limited to their newest rows; charts show a bounded sample.")
+with st.expander("Dataset availability and freshness"):
+    st.dataframe(pd.DataFrame(manifest["tables"]).T, use_container_width=True)
+    if mode == "fixtures":
+        st.caption(
+            "Fixture panels are examples of contracts, not evidence of one live pipeline run. "
+            "Statistics/correlations are computed from the hourly fixture series; model and market-graph "
+            "outputs are independent producer examples."
+        )
 
 indicators = tables["indicators_1h"]
 symbols = sorted(indicators["symbol"].unique()) if not indicators.empty else ["BTC-USDT"]
 symbol = st.sidebar.selectbox("Symbol", symbols)
-exchange = st.sidebar.selectbox("Exchange", ["binance", "coinbase"])
+exchange = st.sidebar.selectbox("Candle exchange", ["binance", "coinbase"])
 live = {"ohlcv_1m": pd.DataFrame(), "alerts": pd.DataFrame(), "top_movers": pd.DataFrame()}
 cutover = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
 if mode == "live":
@@ -118,7 +135,10 @@ with market:
                     low=merged["low"],
                     close=merged["close"],
                 )
-            ).update_layout(xaxis_rangeslider_visible=False, yaxis_title="Price"),
+            ).update_layout(
+                xaxis_rangeslider_visible=False,
+                yaxis_title=f"Price ({'USDT' if exchange == 'binance' else 'USD'})",
+            ),
             use_container_width=True,
         )
     hourly = selected("indicators_1h")
@@ -127,10 +147,26 @@ with market:
         st.line_chart(
             hourly.sort_values("ts").set_index("ts")[["close", "sma_20", "ema_12", "bb_upper_20", "bb_lower_20"]]
         )
-        st.line_chart(hourly.sort_values("ts").set_index("ts")[["rsi_14"]])
+        st.plotly_chart(
+            px.line(hourly.sort_values("ts"), x="ts", y="rsi_14").update_yaxes(range=[0, 100], title="RSI (14)"),
+            use_container_width=True,
+        )
+        st.caption("Indicators use their stated bar interval; warm-up rows remain null until enough bars exist.")
     st.subheader("Daily view · Binance")
     show(merge_daily(selected("daily_stats"), live["ohlcv_1m"], cutover))
     st.caption("Batch history ends before UTC midnight. Intraday rows are preliminary and replace today's batch view.")
+    if mode == "fixtures" and not history.empty:
+        with st.expander("Batch/realtime cutover example · synthetic"):
+            batch_example, realtime_example, combined = cutover_example(history)
+            st.caption(
+                "A separate four-record scenario: both inputs include the boundary. "
+                "The merged view keeps yesterday from batch and the new day from realtime, without adding them."
+            )
+            st.write(
+                f"Input rows: {len(batch_example)} batch + {len(realtime_example)} realtime "
+                f"→ {len(combined)} output rows."
+            )
+            show(combined[["ts", "layer", "volume", "trades"]])
 with stats:
     matrix = correlation_matrix(tables["correlations"])
     if not matrix.empty:
@@ -149,22 +185,36 @@ with stats:
             use_container_width=True,
         )
         st.caption(
-            f"30-day hourly-return correlations ending {tables['correlations']['date'].max()}; pairwise observations."
+            f"Up to 30 days of hourly returns ending {tables['correlations']['date'].max()}; "
+            "actual pairwise coverage is shown in n_obs. Correlation does not establish causation."
         )
+        show(tables["correlations"])
     else:
         st.info("Correlation statistics have not been published.")
     for name in ("return_distribution", "autocorrelation", "rolling_beta"):
         st.subheader(name.replace("_", " ").title())
         show(selected(name))
+    st.caption(
+        "Autocorrelation is pairwise Pearson correlation at exact 1/6/24-hour lags, with gaps omitted. "
+        "Beta is the slope of hourly log returns against BTC; BTC's own beta is 1 when variance is positive."
+    )
 with spreads:
     frame = selected("spread_1m")
     if not frame.empty:
         st.plotly_chart(px.line(frame.sort_values("minute"), x="minute", y="spread_bps"), use_container_width=True)
     show(frame)
     st.caption("Spread uses minute VWAPs; USD/USDT basis is included. It is not an executable arbitrage quote.")
+    st.caption(
+        "1 basis point = 0.01%. Positive spread means Coinbase's minute VWAP is higher "
+        "under the USD≈USDT normalization."
+    )
 with models:
     st.subheader("Next-hour predictions")
     show(selected("ml_predictions"))
+    st.caption(
+        "Read ts, target_ts and model_version together. Historical predictions are not current forecasts; "
+        "a known label is an observed outcome, not an input feature. Cluster IDs are arbitrary group labels."
+    )
     clusters = tables["coin_clusters"]
     if not clusters.empty:
         clusters = clusters[clusters["date"] == clusters["date"].max()]
@@ -190,15 +240,26 @@ with graph:
         st.graphviz_chart(
             "digraph market { " + " ".join(f"{json.dumps(a)} -> {json.dumps(b)};" for a, b in sorted(legs)) + " }"
         )
+        st.caption(
+            "This graph combines paths from the displayed sample; edges need not be simultaneous. "
+            "Cycle returns use minute VWAPs and assumed fees/FX conversion, not executable bid/ask orders."
+        )
     st.subheader("Correlation graph")
     correlations = tables["correlations"]
     if not correlations.empty:
         edges = correlations[(correlations["date"] == correlations["date"].max()) & (correlations["corr"] > 0.8)]
-        lines = [f'"{r.symbol_a}" -- "{r.symbol_b}" [label="{r.corr:.2f}"];' for r in edges.itertuples()]
-        st.graphviz_chart("graph correlations { " + " ".join(lines) + " }")
+        if edges.empty:
+            st.info("No pair exceeds correlation 0.8 in this sample; the threshold graph has no edges.")
+        else:
+            lines = [f'"{r.symbol_a}" -- "{r.symbol_b}" [label="{r.corr:.2f}"];' for r in edges.itertuples()]
+            st.graphviz_chart("graph correlations { " + " ".join(lines) + " }")
     for name in ("graph_pagerank", "graph_components", "arbitrage_cycles"):
         st.subheader(name.replace("_", " ").title())
         show(tables[name])
+    st.caption(
+        "PageRank describes graph connectivity, not expected return or asset quality. "
+        "Correlation components depend on the chosen 0.8 threshold."
+    )
 with alerts:
     st.subheader("Alerts feed")
     feed = live["alerts"]

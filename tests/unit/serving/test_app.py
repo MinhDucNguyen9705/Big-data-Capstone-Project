@@ -14,6 +14,7 @@ def test_fixture_app_renders_every_tab_and_exchange_switch(monkeypatch):
     assert not app.exception
     assert len(app.tabs) == 6
     assert any("synthetic" in w.value for w in app.warning)
+    assert any("cutover example" in item.label for item in app.expander)
     app.sidebar.selectbox[1].select("coinbase").run()
     assert not app.exception
 

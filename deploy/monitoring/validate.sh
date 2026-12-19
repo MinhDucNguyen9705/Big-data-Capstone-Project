@@ -14,12 +14,19 @@ else
     --version 69.8.2 --destination "$tmp" --untar
   chart="$tmp/kube-prometheus-stack"
 fi
+if [[ -n "${SPARK_OPERATOR_CHART_DIR:-}" ]]; then
+  spark_chart="$SPARK_OPERATOR_CHART_DIR"
+else
+  helm pull spark-operator --repo https://kubeflow.github.io/spark-operator \
+    --version "$SPARK_OPERATOR_CHART_VERSION" --destination "$tmp" --untar
+  spark_chart="$tmp/spark-operator"
+fi
 helm lint "$chart" --values "$DEPLOY_DIR/monitoring/values.yaml"
 helm template crypto-monitoring "$chart" --namespace monitoring --kube-version 1.32.0 \
   --values "$DEPLOY_DIR/monitoring/values.yaml" >"$tmp/monitoring.yaml"
 kubectl kustomize "$DEPLOY_DIR/cassandra" >"$tmp/cassandra.yaml"
 # Reuse the exact chart's OpenAPI schemas rather than silently skipping custom resources.
-"$PY" - "$chart" "$tmp" <<'PY'
+"$PY" - "$chart" "$tmp" "$spark_chart" <<'PY'
 import json
 import sys
 from pathlib import Path
@@ -33,8 +40,9 @@ class CRDLoader(yaml.SafeLoader):
 
 CRDLoader.add_constructor("tag:yaml.org,2002:value", lambda loader, node: loader.construct_scalar(node))
 
-chart, dest = map(Path, sys.argv[1:])
-for source in (chart / "charts/crds/crds").glob("*.yaml"):
+chart, dest, spark_chart = map(Path, sys.argv[1:])
+sources = [*(chart / "charts/crds/crds").glob("*.yaml"), *spark_chart.glob("**/crds/*.yaml")]
+for source in sources:
     for crd in yaml.load_all(source.read_text(), Loader=CRDLoader):
         if not crd or crd.get("kind") != "CustomResourceDefinition":
             continue
@@ -53,6 +61,7 @@ kubeconform -strict -summary -kubernetes-version 1.32.0 \
   "$DEPLOY_DIR/monitoring/dashboards.generated.yaml" \
   "$DEPLOY_DIR/monitoring/alerts.yaml" "$DEPLOY_DIR/monitoring/logging.yaml" \
   "$DEPLOY_DIR/monitoring/batch-metrics.yaml" "$DEPLOY_DIR/monitoring/serving-networkpolicies.yaml" \
-  "$DEPLOY_DIR/serving/app.yaml" "$DEPLOY_DIR/serving/networkpolicies.yaml"
+  "$DEPLOY_DIR/serving/app.yaml" "$DEPLOY_DIR/serving/networkpolicies.yaml" \
+  "$DEPLOY_DIR/spark/batch-stats.yaml"
 for script in "$DEPLOY_DIR"/cassandra/*.sh "$DEPLOY_DIR"/monitoring/*.sh "$DEPLOY_DIR"/serving/*.sh; do bash -n "$script"; done
 ok "Serving manifests, shell syntax and generated dashboards validated"

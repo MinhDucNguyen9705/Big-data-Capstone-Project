@@ -116,6 +116,9 @@ prometheus:
             namespaces:
               names: [spark]
         relabel_configs:
+          - source_labels: [__meta_kubernetes_pod_label_sparkoperator_k8s_io_app_name]
+            action: keep
+            regex: stream-(bronze|ohlcv)
           - source_labels: [__meta_kubernetes_pod_label_spark_role]
             action: keep
             regex: driver

@@ -15,7 +15,7 @@ spec:
           labels: {severity: warning}
           annotations: {summary: 'Spark backlog exceeds 100k records for {{ $labels.query }}'}
         - alert: CryptoNoInput
-          expr: time() - crypto_stream_last_input_timestamp_seconds > 300
+          expr: time() - crypto_stream_last_input_timestamp_seconds{query=~"stream_ohlcv_dedupe|stream_bronze_raw_(trades|klines)"} > 300
           for: 1m
           labels: {severity: warning}
           annotations: {summary: 'No new input for over five minutes: {{ $labels.query }}'}
@@ -43,6 +43,11 @@ spec:
           for: 5m
           labels: {severity: warning}
           annotations: {summary: 'No batch_stats metrics push in 26 hours'}
+        - alert: CryptoBatchMetricsMissing
+          expr: absent(crypto_batch_success{job="batch_stats"})
+          for: 26h
+          labels: {severity: warning}
+          annotations: {summary: 'batch_stats has never published metrics, or its gateway state was lost'}
         - alert: CryptoPodRestarts
           expr: sum by (namespace,pod) (increase(kube_pod_container_status_restarts_total{namespace=~"spark|ingest|storage|serving"}[15m])) > 2
           for: 2m

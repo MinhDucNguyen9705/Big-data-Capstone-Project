@@ -29,13 +29,40 @@ def minute_bars(klines: DataFrame) -> DataFrame:
     )
 
 
-def hourly_returns(bars: DataFrame) -> DataFrame:
-    """Fallback before D's hourly gold exists; a missing hour breaks the return rather than bridging the gap."""
-    hourly = (
+def complete_hourly_closes(bars: DataFrame) -> DataFrame:
+    """Call after validate_keys: 60 unique aligned minute bars prove coverage of a whole UTC hour."""
+    return (
         bars.groupBy("symbol", F.date_trunc("hour", "ts").alias("ts_hour"))
-        .agg(F.max_by("close", "ts").alias("close"))
+        .agg(F.max_by("close", "ts").alias("close"), F.count("*").alias("n_minutes"))
+        .filter(F.col("n_minutes") == 60)
         .withColumnRenamed("ts_hour", "ts")
     )
+
+
+def hourly_returns(bars: DataFrame) -> DataFrame:
+    """Only complete hours (60 validated unique minutes); gaps break rather than bridge a return."""
+    return gap_aware_returns(complete_hourly_closes(bars))
+
+
+def validate_keys(frame: DataFrame, seconds: int) -> None:
+    """Fail on broken input contracts rather than multiply observations in pairwise joins."""
+    invalid = frame.filter(
+        F.col("symbol").isNull()
+        | F.col("ts").isNull()
+        | F.col("close").isNull()
+        | F.isnan("close")
+        | (F.abs("close") == float("inf"))
+        | (F.col("close") <= 0)
+        | (F.pmod(F.unix_millis("ts"), F.lit(seconds * 1000)) != 0)
+    )
+    if invalid.limit(1).count():
+        raise ValueError("bars have invalid keys, timestamps or closing prices")
+    if frame.groupBy("symbol", "ts").count().filter(F.col("count") > 1).limit(1).count():
+        raise ValueError("duplicate (symbol, ts) violates the bar contract")
+
+
+def gap_aware_returns(hourly: DataFrame) -> DataFrame:
+    """Recompute from closes so an upstream lag over a gap cannot masquerade as a one-hour return."""
     w = Window.partitionBy("symbol").orderBy("ts")
     return (
         hourly.withColumn("previous", F.lag("close").over(w))
@@ -80,6 +107,7 @@ def daily_stats(bars: DataFrame, dates: list[str]) -> DataFrame:
             F.sum("volume").alias("volume"),
             F.sum("quote_volume").alias("quote_volume"),
             F.sum("trades").cast("long").alias("trades"),
+            F.count("*").alias("n_bars"),
             F.stddev_samp("r").alias("volatility_1m"),
         )
     )

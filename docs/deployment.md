@@ -100,10 +100,13 @@ advertises `127.0.0.1:9093`, and the UIs through NodePorts mapped by kind.
 Implementation owner: **Chi / chiiipk**. These instructions cover E1–E5. Only A has VM access; A runs the cluster
 steps and returns the evidence. Code/tests do not certify a live deployment or completed final presentation.
 
-Local validation (2026-12-20, Python 3.11 / Java 17 / Spark 3.5): 312 unit tests passed; 9 GraphFrames tests
-skipped without its JAR and 2 Prometheus tests skipped without promtool; 3 cluster integration tests deselected.
-Ruff lint/format, dashboard regeneration, YAML parsing and shell syntax checks passed. Helm/kubeconform,
-container builds, live Cassandra/HDFS and the full VM rehearsal still require A/CI's environment.
+The follow-up audit uses Python 3.11 / Java 17 / Spark 3.5, actual promtool 3.2.1, Helm 3.17.3 and
+kubeconform 0.6.7 (including Spark Operator 2.5.2 schemas). Loki 3.7.0 and Alloy 1.9.2 also pass their native
+configuration validators. Container builds, live Cassandra/HDFS and the full VM rehearsal still require A's
+environment; these offline checks do not certify runtime deployment.
+Audit result (2026-12-20): 324 unit tests passed, 9 GraphFrames tests skipped without its JAR, 3 cluster tests
+deselected; the E suite has 46 passing tests including actual promtool cases. Helm/kubeconform validated 105
+resources with zero invalid/errors/skips. Ruff lint/format and native Loki/Alloy configuration checks passed.
 
 ## Local development
 
@@ -115,7 +118,10 @@ SERVING_MODE=fixtures streamlit run src/cryptopipe/serving/app.py
 
 Fixtures are explicitly synthetic. E's supplementary statistics/alert/mover fixtures are in
 `src/cryptopipe/serving/fixtures`; the shared gold contracts/fixtures remain unchanged. Fixture return distributions
-use the latest fixture date, autocorrelations/betas use available fixture history (shorter than 30 days).
+use the latest fixture date, autocorrelations/betas/correlations use available fixture history (shorter than 30 days).
+Regenerate numerical E fixtures with `python -m cryptopipe.serving.fixture_stats`. This uses the Spark estimators,
+not pandas' bias-corrected skewness/kurtosis or interpolated quantiles. E's displayed correlations are calculated
+from the displayed hourly fixture series; model/market-graph fixtures are independent producer examples.
 
 ## E1: statistics and publication
 
@@ -127,14 +133,22 @@ make batch-run JOB=batch-stats ARGS="--dates 2025-09-30 --write-cassandra --expo
 ```
 
 The daily schedule is 01:10 UTC for yesterday. Missing silver input is an explicit skip; missing requested dates
-or stale existing gold raise an error. Check logs/row counts; `COMPLETED` alone may mean a skip. With no hourly
+or stale existing gold raise an error. Gold keys/closes must also match the complete silver hours for output days.
+Check logs/row counts; `COMPLETED` alone may mean a skip. With no hourly
 gold yet, hourly closing returns are calculated from silver and the summary identifies the fallback. If gold
 exists, the job uses it as required by contract v2. Run D's `batch_analytics --stage indicators` first when needed.
 
 Binance 1m bars feed daily open/high/low/close, volumes, counts, VWAP, open-to-close log return and sample
-volatility of consecutive-minute returns. Coinbase is excluded because `daily_stats` has no exchange key.
+volatility of consecutive-minute returns. The private HDFS view adds `n_bars`; historical days with fewer than
+1,440 valid minutes are marked preliminary in the UI. This extra field is dropped before the Cassandra write.
+Coinbase is excluded because `daily_stats` has no exchange key. Duplicate/misaligned keys and invalid closing
+prices fail before joins. Hourly returns require complete 60-minute silver hours and consecutive hourly closes;
+gold's return is recomputed from its closes so an upstream lag cannot bridge missing hours.
 Hourly statistics include percentiles (1/5/50/95/99%), mean/stddev/skewness/excess kurtosis; 30-day autocorrelations
-at exact lags 1/6/24 hours; and 30-day beta = sample covariance with BTC / sample BTC variance. Gaps are not
+at exact lags 1/6/24 hours (pairwise Pearson estimator, not the global-mean Box-Jenkins ACF estimator); and
+30-day beta = sample covariance with BTC / sample BTC variance. Stddev uses sample variance; skewness and
+excess kurtosis use Spark SQL's uncorrected central moments. Quantiles use `percentile_approx` accuracy 10,000.
+Gaps are not
 treated as adjacent hours in the fallback/lag joins. Correlations align same-hour observations pairwise over
 30 UTC days ending on the output date, with `symbol_a < symbol_b`; insufficient/constant pairs are omitted.
 `n_obs` records actual coverage; a short input history is not claimed to contain a full 30 days. No future rows
@@ -146,10 +160,12 @@ the new result is empty, preserving unrelated dates. Cassandra writes upsert `da
 They are not a transaction with HDFS; rerun the same dates after a failure.
 
 `--export-serving` publishes immutable generation files under `_profile/serving/<generation>/`, then a manifest.
+The manifest is published with Hadoop FileContext overwrite-rename on the same filesystem (atomic on HDFS).
 Each table contains at most `--snapshot-limit` newest rows (default 10,000), with truncation and latest-date
 metadata. Keep multiple generations while readers may use an old manifest. A can remove old generations after
-the demo, retaining the active one; HDFS snapshots/backups are separate. A brief manifest read failure is
-reported visibly and can be retried with Refresh. Publication time and actual data dates are both shown.
+the demo, retaining the active one; HDFS snapshots/backups are separate. This is not a cross-table transaction
+or an atomic directory swap, and it does not assert equivalent rename semantics on S3. Publication time and
+actual data dates are both shown.
 
 ## E2/E3: live app
 
@@ -182,7 +198,8 @@ kubectl -n monitoring port-forward svc/cryptopipe-loki 3100:3100
 curl --fail http://127.0.0.1:3100/ready
 ```
 
-Prometheus rules cover backlog >100k for 5 minutes, no input >5 minutes, missing progress metrics, unknown lag,
+Prometheus rules cover backlog >100k for 5 minutes, no input >5 minutes on Kafka ingestion queries (not quarantine),
+missing progress metrics, unknown lag,
 failed/skipped statistics, batch duration exceeding its daily schedule, stale batch pushes, repeated pod restarts,
 MemoryPressure and available memory <10%. Thresholds are demo defaults, not an established service SLO.
 Alertmanager receives alerts for inspection; no email/chat receiver is configured. Configure one separately if needed.
@@ -198,6 +215,8 @@ logs through the Kubernetes API with namespaced read-only RBAC; it has no Secret
 host mounts. Grafana provisions a Loki datasource. Example LogQL:
 `{namespace="spark"} |= "streaming_batch"` or `{namespace="ingest"} |= "error"`.
 The supplementary policies are applied only in secure mode, so a plaintext install is not accidentally isolated.
+Alloy's local state is ephemeral; do not claim exactly-once log delivery or lossless collection across pod
+recreation. Loki's 48h retention is a time policy, not a guarantee that every log stream fits its 2GiB PVC.
 
 The plan records the earlier memory incident (high PSI, nodes NotReady, driver restarts); this is historical
 context, not a new measurement. For lessons learned, attach incident timestamps, resource limits, node metrics,
@@ -208,6 +227,34 @@ References: [Alloy Kubernetes log source](https://grafana.com/docs/alloy/latest/
 [Streamlit AppTest](https://docs.streamlit.io/develop/api-reference/app-testing/st.testing.v1.apptest).
 
 ## E5: A's clean-cluster rehearsal and handoff
+
+### Demo narrative and evidence
+
+The course asks for an end-to-end Lambda/Kappa system and Spark processing evidence, not a trading-screen
+competition ([IT4043E guidelines](https://datalab.vn/teaching/it4043e-big-data-storage-and-processing)). A concise
+presentation should answer one question: can historical and incoming market data produce traceable, consistent
+views while the processing system remains observable?
+
+Suggested order: problem/data volume and architecture (1 min); live source → Kafka → Spark → HDFS/Cassandra
+with event timestamps (2 min); historical batch result, UTC cutover and no double count (1 min); E1 statistics
+with units, coverage and `n_obs` (1 min); optional spread/ML/graphs with their assumptions (1–2 min); and
+metrics, controlled failure/recovery and measured lessons learned (2 min). Use Spark plans/UI for joins,
+partitioning, state and performance; UI screenshots alone do not demonstrate those Spark requirements.
+
+Fixture mode demonstrates presentation and a small E2 ownership scenario, not ingestion throughput, exactly-once,
+ML generalization or real arbitrage. The shown market/ML graph producer fixtures are independent examples,
+not one verified joint run. In the final rehearsal, use actual outputs with consistent date/model versions.
+Do not infer model quality from individual probabilities: B must provide chronological holdout metrics and
+baselines, and distinguish blocked k-fold from forward-only validation. Do not infer simultaneous execution
+from the union graph of arbitrage paths, or significance from a short-window correlation. The app exposes
+coverage, sampling and source context to make those distinctions visible.
+
+Statistical references: [Spark SQL functions](https://spark.apache.org/docs/3.5.6/sql-ref-functions-builtin.html),
+[NIST's classical ACF definition](https://itl.nist.gov/div898/handbook/eda/section3/eda35c.htm),
+[Hadoop FileContext overwrite rename](https://hadoop.apache.org/docs/r3.3.6/api/org/apache/hadoop/fs/FileContext.html),
+[Spark source-progress offset definitions](https://spark.apache.org/docs/3.5.6/api/java/org/apache/spark/sql/streaming/SourceProgress.html).
+
+### VM rehearsal
 
 Use a disposable VM/cluster. `cluster-up` does not clean an existing cluster; first verify the target context
 and that no existing cluster named `crypto` is present. Do not delete the team's data to simulate a clean run.

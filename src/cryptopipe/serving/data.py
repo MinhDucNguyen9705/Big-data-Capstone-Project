@@ -58,10 +58,21 @@ def load_fixtures(directory: str) -> tuple[dict[str, pd.DataFrame], dict]:
     tables = {}
     for name in FIXTURE_TABLES:
         path = Path(directory) / f"{name}.jsonl"
-        if not path.exists():
-            path = Path(__file__).parent / "fixtures" / f"{name}.jsonl"
+        supplemental = Path(__file__).parent / "fixtures" / f"{name}.jsonl"
+        # E's correlation fixture is calculated from the displayed hourly series; the shared one is a contract stub.
+        if (name == "correlations" and supplemental.exists()) or not path.exists():
+            path = supplemental
         tables[name] = pd.read_json(path, lines=True, convert_dates=False) if path.exists() else pd.DataFrame()
-    return tables, {"mode": "fixtures", "built_at": None, "tables": {}}
+    metadata = {
+        name: {
+            "available": not frame.empty,
+            "rows": len(frame),
+            "truncated": False,
+            "latest_date": str(frame["date"].max()) if "date" in frame and not frame.empty else None,
+        }
+        for name, frame in tables.items()
+    }
+    return tables, {"mode": "fixtures", "built_at": None, "tables": metadata}
 
 
 def read_realtime(symbol: str, start: datetime, end: datetime, settings=None) -> dict[str, pd.DataFrame]:

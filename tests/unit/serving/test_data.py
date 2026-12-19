@@ -42,6 +42,9 @@ def test_fixture_statistics_are_labelled_and_match_gold_returns(fixtures_dir):
     expected = latest.groupby("symbol").log_return.mean().sort_index()
     actual = tables["return_distribution"].set_index("symbol")["mean"].sort_index()
     pd.testing.assert_series_equal(actual, expected, check_names=False, atol=1e-9, rtol=1e-6)
+    corr = tables["correlations"]
+    # The demo must not claim 717 observations from a 72-hour fixture series.
+    assert corr.n_obs.max() <= frame.ts.nunique()
 
 
 def test_live_queries_are_partition_bounded_and_session_closes(monkeypatch):

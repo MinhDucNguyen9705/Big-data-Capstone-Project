@@ -32,9 +32,28 @@ def test_alert_expressions_and_sustained_backlog_fire(tmp_path):
             {
                 "interval": "30s",
                 "input_series": [
-                    {"series": 'crypto_stream_offset_lag{query="stream_ohlcv_dedupe"}', "values": "100001+0x20"}
+                    {"series": 'crypto_stream_offset_lag{query="stream_ohlcv_dedupe"}', "values": "100001+0x20"},
+                    {
+                        "series": 'crypto_stream_last_input_timestamp_seconds{query="stream_ohlcv_quarantine"}',
+                        "values": "0+0x20",
+                    },
+                    {
+                        "series": 'crypto_stream_last_input_timestamp_seconds{query="stream_ohlcv_dedupe"}',
+                        "values": "0+0x20",
+                    },
                 ],
                 "promql_expr_test": [
+                    {
+                        "expr": 'ALERTS{alertname="CryptoNoInput",alertstate="firing"}',
+                        "eval_time": "7m",
+                        "exp_samples": [
+                            {
+                                "labels": '{__name__="ALERTS",alertname="CryptoNoInput",alertstate="firing",'
+                                'query="stream_ohlcv_dedupe",severity="warning"}',
+                                "value": 1,
+                            }
+                        ],
+                    },
                     {
                         "expr": 'ALERTS{alertname="CryptoStreamLagHigh",alertstate="firing"}',
                         "eval_time": "7m",
@@ -45,7 +64,7 @@ def test_alert_expressions_and_sustained_backlog_fire(tmp_path):
                                 "value": 1,
                             }
                         ],
-                    }
+                    },
                 ],
             }
         ],

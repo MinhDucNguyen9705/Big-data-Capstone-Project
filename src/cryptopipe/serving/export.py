@@ -14,6 +14,20 @@ from cryptopipe.jobs._batch import lake_path, read_parquet_if_exists
 from cryptopipe.ml.io import write_json
 
 
+def publish_manifest(spark, path: str, manifest: dict) -> None:
+    """Same-filesystem overwrite rename: HDFS readers see either the old or the new complete manifest."""
+    jvm = spark.sparkContext._jvm
+    conf = spark.sparkContext._jsc.hadoopConfiguration()
+    destination = jvm.org.apache.hadoop.fs.Path(path)
+    temporary = jvm.org.apache.hadoop.fs.Path(f"{path}.{uuid4().hex}.tmp")
+    fs = destination.getFileSystem(conf)
+    write_json(spark, temporary.toString(), manifest)
+    context = jvm.org.apache.hadoop.fs.FileContext.getFileContext(fs.getUri(), conf)
+    options = spark.sparkContext._gateway.new_array(jvm.org.apache.hadoop.fs.Options.Rename, 1)
+    options[0] = jvm.org.apache.hadoop.fs.Options.Rename.OVERWRITE
+    context.rename(temporary, destination, options)
+
+
 def export_snapshots(spark, root: str, limit: int = 10000) -> dict:
     if limit < 1:
         raise ValueError("snapshot limit must be positive")
@@ -50,5 +64,5 @@ def export_snapshots(spark, root: str, limit: int = 10000) -> dict:
             "truncated": len(rows) > limit,
             "latest_date": str(rows[0].get("date")) if rows else None,
         }
-    write_json(spark, lake_path(root, prefix, "manifest.json"), manifest)
+    publish_manifest(spark, lake_path(root, prefix, "manifest.json"), manifest)
     return manifest

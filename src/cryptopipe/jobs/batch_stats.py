@@ -49,6 +49,7 @@ def run(spark, root: str, args: argparse.Namespace) -> dict:
     hourly = None
     pairs = None
     try:
+        stats.validate_keys(bars, 60)
         available = {r[0] for r in bars.select(F.date_format("ts", "yyyy-MM-dd")).distinct().collect()}
         missing = set(dates) - available
         if missing:
@@ -63,6 +64,16 @@ def run(spark, root: str, args: argparse.Namespace) -> dict:
             actual = {r[0] for r in hourly.select(F.date_format("ts", "yyyy-MM-dd")).distinct().collect()}
             if set(dates) - actual:
                 raise ValueError("gold/indicators_1h is stale or lacks requested days; run D's indicators job")
+            stats.validate_keys(hourly, 3600)
+            expected = stats.complete_hourly_closes(bars).select("symbol", "ts", F.col("close").alias("silver_close"))
+            expected_days = expected.filter(F.date_format("ts", "yyyy-MM-dd").isin(dates))
+            if expected_days.join(hourly, ["symbol", "ts"], "left_anti").limit(1).count():
+                raise ValueError("gold/indicators_1h lacks complete silver hours; rebuild D's indicators")
+            # Exclude partial hours and reject stale values even if their calendar date is present.
+            hourly = hourly.join(expected, ["symbol", "ts"])
+            if hourly.filter(F.col("close") != F.col("silver_close")).limit(1).count():
+                raise ValueError("gold hourly closes disagree with silver; rebuild D's indicators")
+            hourly = stats.gap_aware_returns(hourly)
         hourly = hourly.persist(StorageLevel.DISK_ONLY)
         pairs = stats.paired_returns(hourly).persist(StorageLevel.DISK_ONLY)
         outputs = {"daily_stats": stats.daily_stats(bars, dates)}
@@ -100,7 +111,7 @@ def run(spark, root: str, args: argparse.Namespace) -> dict:
 
                     _write(
                         frame.withColumn("day", F.to_date("date"))
-                        .drop("date")
+                        .drop("date", "n_bars")
                         .withColumn("updated_at", F.current_timestamp()),
                         contracts.CASSANDRA_DAILY_STATS,
                         Settings(),

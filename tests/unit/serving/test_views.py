@@ -3,7 +3,7 @@ from datetime import UTC, datetime
 import pandas as pd
 import pytest
 
-from cryptopipe.serving.views import correlation_matrix, merge_candles, merge_daily
+from cryptopipe.serving.views import correlation_matrix, cutover_example, merge_candles, merge_daily
 
 CUTOVER = datetime(2025, 10, 1, tzinfo=UTC)
 
@@ -38,7 +38,7 @@ def test_merge_has_exact_utc_boundary_and_no_double_count():
 def test_daily_view_replaces_today_instead_of_adding_it():
     history = pd.DataFrame(
         [
-            dict(symbol="BTC-USDT", date="2025-09-30", volume=100.0),
+            dict(symbol="BTC-USDT", date="2025-09-30", volume=100.0, n_bars=1440),
             dict(symbol="BTC-USDT", date="2025-10-01", volume=999.0),
         ]
     )
@@ -62,3 +62,13 @@ def test_heatmap_is_symmetric_latest_day_and_unknown_pairs_stay_missing():
     assert matrix.loc["A", "B"] == matrix.loc["B", "A"] == 0.9
     assert matrix.loc["A", "A"] == 1
     assert pd.isna(matrix.loc["B", "C"])
+
+
+def test_cutover_teaching_scenario_demonstrates_ownership_without_changing_input():
+    reference = pd.DataFrame([candle("2025-09-30T23:59:00Z")])
+    original = reference.copy(deep=True)
+    batch, live, merged = cutover_example(reference)
+    assert (len(batch), len(live), len(merged)) == (2, 2, 2)
+    assert list(merged.layer) == ["batch", "realtime"]
+    assert list(merged.volume) == [1, 2]
+    pd.testing.assert_frame_equal(reference, original)
