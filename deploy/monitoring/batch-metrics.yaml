@@ -1,0 +1,38 @@
+# Owner: E. Short-lived batch jobs push metrics here, Prometheus scrapes them.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: batch-metrics, namespace: monitoring}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app.kubernetes.io/name: batch-metrics}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: batch-metrics}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: pushgateway
+          image: prom/pushgateway:v1.11.1
+          ports: [{name: http, containerPort: 9091}]
+          resources:
+            requests: {cpu: 25m, memory: 32Mi}
+            limits: {cpu: 200m, memory: 128Mi}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: batch-metrics, namespace: monitoring, labels: {app.kubernetes.io/name: batch-metrics}}
+spec:
+  selector: {app.kubernetes.io/name: batch-metrics}
+  ports: [{name: http, port: 9091, targetPort: http}]
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: batch-metrics
+  namespace: monitoring
+  labels: {cryptopipe.io/monitoring: 'true'}
+spec:
+  selector:
+    matchLabels: {app.kubernetes.io/name: batch-metrics}
+  endpoints: [{port: http, honorLabels: true}]

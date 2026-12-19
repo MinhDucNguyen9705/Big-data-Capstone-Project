@@ -43,6 +43,17 @@ def render(schema: str, now: datetime, minutes: int = 60) -> str:
         "(symbol, exchange, price, qty, event_ts) VALUES "
         f"('BTC-USDT', 'binance', {close}, 0.01, '{last_event.isoformat()}');"
     )
+    statements.extend(
+        [
+            f"INSERT INTO {DEMO_KEYSPACE}.alerts (symbol,day,event_ts,alert_id,type,severity,value,threshold) "
+            f"VALUES ('BTC-USDT','{now.date()}','{last_event.isoformat()}','synthetic-demo','whale_trade',"
+            "'warning',250000,100000);",
+            f"INSERT INTO {DEMO_KEYSPACE}.top_movers (board,rank,symbol,change_pct,close,volume,updated_at) "
+            f"VALUES ('5m',1,'BTC-USDT',1.2,{close},2,'{now.isoformat()}');",
+            f"INSERT INTO {DEMO_KEYSPACE}.daily_stats (symbol,day,open,high,low,close,volume,vwap) "
+            f"VALUES ('BTC-USDT','{now.date()}',60000,61000,59000,{close},10,60050);",
+        ]
+    )
     return "\n".join(statements) + "\n"
 
 

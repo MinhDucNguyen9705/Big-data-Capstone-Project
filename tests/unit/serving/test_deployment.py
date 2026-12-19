@@ -44,8 +44,12 @@ def test_market_queries_obey_cassandra_contract_and_dataset_separation():
     assert dashboard["timezone"] == "utc"
     for query in queries:
         assert "FROM ${dataset}." in query
-        assert "symbol = '${symbol}'" in query
-        assert "exchange = '${exchange}'" in query
+        if ".top_movers " in query:
+            assert "WHERE board = '5m'" in query
+        else:
+            assert "symbol = '${symbol}'" in query
+        if ".latest_price " in query or ".ohlcv_1m " in query:
+            assert "exchange = '${exchange}'" in query
         if contracts.CASSANDRA_OHLCV_1M in query:
             assert "day IN (" in query
             assert "window_start >= $__timeFrom" in query

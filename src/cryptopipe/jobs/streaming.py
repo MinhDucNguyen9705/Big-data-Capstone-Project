@@ -123,6 +123,13 @@ def wait_queries(queries: list[StreamingQuery]) -> None:
             if batch["batchId"] <= logged.get(key, -1):
                 continue
             logged[key] = batch["batchId"]
+            # E2/E4 consumes the existing progress feed; telemetry must never fail C's data query.
+            try:
+                from cryptopipe.serving.telemetry import publish_progress
+
+                publish_progress(query.name, batch)
+            except Exception:
+                LOG.warning("stream_metrics_failed", exc_info=True)
             state = batch.get("stateOperators", [])
             LOG.info(
                 "streaming_batch",

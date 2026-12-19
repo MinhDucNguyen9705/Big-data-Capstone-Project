@@ -223,6 +223,22 @@ locally. On Kubernetes they come from the `cryptopipe-env` ConfigMap
 
 ## Docs
 
+### Final milestone: serving and statistics (E)
+
+```bash
+pip install -e ".[dev,serving]"
+crypto job run batch_stats --local --lake-root /tmp/crypto-lake --recent-days 2 --export-serving
+SERVING_MODE=fixtures streamlit run src/cryptopipe/serving/app.py
+```
+
+The app has minute candles, hourly indicators, statistics, exchange spreads, predictions/clusters, graphs,
+alerts and top movers. Fixture mode is labelled **synthetic**; live mode never substitutes fixture data.
+`batch_stats` produces the existing `gold/correlations` contract, daily Cassandra views (with
+`--write-cassandra`), statistics under `_profile/statistics`, and bounded JSON snapshots with `--export-serving`.
+The statistics job can use silver klines before D's hourly indicators exist. It refuses stale existing hourly
+gold for requested days. [Deployment and clean-cluster rehearsal](docs/deployment.md#e-serving-final-milestone)
+includes VM commands, monitoring/logging, access and evidence collection.
+
 * [docs/getting-started.md](docs/getting-started.md): install and run everything from zero, troubleshooting
 * [docs/architecture.md](docs/architecture.md): Lambda design, data flow, components, contracts summary
 * [docs/deployment.md](docs/deployment.md): cluster profiles, addressing, resource requests

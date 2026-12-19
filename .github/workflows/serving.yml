@@ -18,7 +18,7 @@ jobs:
       - name: Install validation tools
         run: |
           python -m venv .venv
-          .venv/bin/python -m pip install -e '.[dev]'
+          .venv/bin/python -m pip install -e '.[dev,serving]'
           curl -fsSL https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz | tar -xz -C /tmp kubeconform
           curl -fsSL https://github.com/prometheus/prometheus/releases/download/v3.2.1/prometheus-3.2.1.linux-amd64.tar.gz | tar -xz -C /tmp
           echo /tmp >> "$GITHUB_PATH"
@@ -27,3 +27,12 @@ jobs:
         run: |
           bash deploy/monitoring/validate.sh
           .venv/bin/python -m pytest tests/unit/serving/test_deployment.py -q
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Statistics and serving tests
+        env:
+          CRYPTO_TEST_GRAPHFRAMES: '0'
+          SPARK_LOCAL_IP: 127.0.0.1
+        run: .venv/bin/python -m pytest tests/unit/serving -q
