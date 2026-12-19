@@ -8,4 +8,5 @@ JOBS: dict[str, tuple[str, str, str]] = {
     "batch_silver": ("cryptopipe.jobs.batch_silver", "D", "A6"),
     "batch_analytics": ("cryptopipe.jobs.batch_analytics", "D", "D2-D4"),
     "profile": ("cryptopipe.jobs.profile", "D", "A8"),
+    "batch_ml": ("cryptopipe.jobs.batch_ml", "B", "B2"),
 }

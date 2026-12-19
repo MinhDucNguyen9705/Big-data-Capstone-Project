@@ -13,6 +13,10 @@
 # Ingestion (B)
 /src/cryptopipe/ingest/             @memberB
 /tests/unit/ingest/                 @memberB
+/src/cryptopipe/ml/                 @memberB
+/src/cryptopipe/jobs/batch_ml.py    @memberB
+/tests/unit/ml/                     @memberB
+/deploy/spark/batch-ml.yaml         @memberB @memberA
 
 # Speed layer (C)
 /src/cryptopipe/transforms/         @memberC

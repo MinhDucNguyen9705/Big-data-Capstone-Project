@@ -1,0 +1,72 @@
+# Owner: B (Ingestion -> analytics), task B2. Copied from deploy/spark/examples/batch-template.yaml (A4).
+# Daily MLlib run: blocked-CV GBT next-hour direction model + KMeans coin clusters from gold/indicators_1h
+# (+ Fear & Greed from the compacted topic ref.fear_greed). Writes models/gbt_direction/<version>/,
+# models/kmeans_coins/<version>/, gold/ml_predictions, gold/coin_clusters and Cassandra `predictions`.
+# Skips (exit 0, `batch_skip`) while gold/indicators_1h does not exist yet. Manual runs:
+#   make batch-run JOB=batch-ml ARGS="--stage train --run-date 2025-09-30" WAIT=1
+#   make batch-run JOB=batch-ml ARGS="--stage predict --write-cassandra" WAIT=1
+apiVersion: sparkoperator.k8s.io/v1beta2
+kind: ScheduledSparkApplication
+metadata:
+  name: batch-ml
+  namespace: spark
+  labels:
+    app.kubernetes.io/part-of: crypto-pipeline
+    app.kubernetes.io/component: batch
+spec:
+  schedule: "30 1 * * *"               # UTC, daily at 01:30 (the batch-ml slot in the A4 table)
+  concurrencyPolicy: Forbid            # never two runs writing the same model folder / partitions
+  successfulRunHistoryLimit: 1
+  failedRunHistoryLimit: 3
+  template:
+    type: Python
+    pythonVersion: "3"
+    mode: cluster
+    sparkVersion: 3.5.9
+    image: cryptopipe-spark:latest
+    imagePullPolicy: IfNotPresent
+    mainApplicationFile: local:///opt/cryptopipe/jobs/batch_ml.py
+    arguments: ["--stage", "all", "--write-cassandra"]
+    hadoopConfigMap: hadoop-conf
+    sparkConf:
+      spark.kubernetes.driver.service.deleteOnTermination: "true"
+      spark.sql.shuffle.partitions: "8"
+    restartPolicy:
+      type: OnFailure
+      onFailureRetries: 1
+      onFailureRetryInterval: 60
+      onSubmissionFailureRetries: 3
+      onSubmissionFailureRetryInterval: 30
+    timeToLiveSeconds: 3600
+    driver:
+      tolerations:
+        - { key: node-role.kubernetes.io/control-plane, operator: Exists, effect: NoSchedule }
+      cores: 1
+      coreLimit: "1"
+      memory: 1500m                    # CrossValidator keeps the param grid's models on the driver
+      memoryOverhead: 384m
+      serviceAccount: spark
+      envFrom:
+        - configMapRef: { name: cryptopipe-env }
+      labels:
+        app.kubernetes.io/part-of: crypto-pipeline
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "4040"
+        prometheus.io/path: /metrics/prometheus/
+    executor:
+      tolerations:
+        - { key: node-role.kubernetes.io/control-plane, operator: Exists, effect: NoSchedule }
+      instances: 1
+      cores: 2                         # CrossValidator(parallelism=2) fits two grid points at once
+      coreLimit: "2"
+      memory: 2g
+      memoryOverhead: 512m
+      envFrom:
+        - configMapRef: { name: cryptopipe-env }
+      labels:
+        app.kubernetes.io/part-of: crypto-pipeline
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "4040"
+        prometheus.io/path: /metrics/executors/prometheus/
