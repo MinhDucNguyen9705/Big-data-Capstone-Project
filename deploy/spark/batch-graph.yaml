@@ -1,0 +1,72 @@
+# Owner: B (Ingestion -> analytics), task B3. Copied from deploy/spark/examples/batch-template.yaml (A4).
+# Daily GraphFrames run over the newest 2 dates: market-graph PageRank and triangular arbitrage (motif finding) from
+# gold/spread_1m (D3), connected components of the correlation graph from gold/correlations (E1). Writes
+# gold/graph_pagerank, gold/arbitrage_cycles and gold/graph_components; each stage skips (`batch_skip`) while its
+# input does not exist yet. Manual runs / backfills:
+#   make batch-run JOB=batch-graph ARGS="--stage all --recent-days 7" WAIT=1
+#   make batch-run JOB=batch-graph ARGS="--stage arbitrage --dates 2025-09-30 --min-gross-bps 0" WAIT=1
+apiVersion: sparkoperator.k8s.io/v1beta2
+kind: ScheduledSparkApplication
+metadata:
+  name: batch-graph
+  namespace: spark
+  labels:
+    app.kubernetes.io/part-of: crypto-pipeline
+    app.kubernetes.io/component: batch
+spec:
+  schedule: "50 1 * * *"               # UTC, daily at 01:50: after batch-ml (01:30) and batch-stats (01:10)
+  concurrencyPolicy: Forbid            # never two runs on the same partitions
+  successfulRunHistoryLimit: 1
+  failedRunHistoryLimit: 3
+  template:
+    type: Python
+    pythonVersion: "3"
+    mode: cluster
+    sparkVersion: 3.5.9
+    image: cryptopipe-spark:latest
+    imagePullPolicy: IfNotPresent
+    mainApplicationFile: local:///opt/cryptopipe/jobs/batch_graph.py
+    arguments: ["--stage", "all", "--recent-days", "2"]
+    hadoopConfigMap: hadoop-conf
+    sparkConf:
+      spark.kubernetes.driver.service.deleteOnTermination: "true"
+      spark.sql.shuffle.partitions: "8"
+    restartPolicy:
+      type: OnFailure
+      onFailureRetries: 1
+      onFailureRetryInterval: 60
+      onSubmissionFailureRetries: 3
+      onSubmissionFailureRetryInterval: 30
+    timeToLiveSeconds: 3600
+    driver:
+      tolerations:
+        - { key: node-role.kubernetes.io/control-plane, operator: Exists, effect: NoSchedule }
+      cores: 1
+      coreLimit: "1"
+      memory: 1g
+      memoryOverhead: 384m
+      serviceAccount: spark
+      envFrom:
+        - configMapRef: { name: cryptopipe-env }
+      labels:
+        app.kubernetes.io/part-of: crypto-pipeline
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "4040"
+        prometheus.io/path: /metrics/prometheus/
+    executor:
+      tolerations:
+        - { key: node-role.kubernetes.io/control-plane, operator: Exists, effect: NoSchedule }
+      instances: 1
+      cores: 2                         # motif joins and GraphX iterations are shuffle-heavy
+      coreLimit: "2"
+      memory: 2g
+      memoryOverhead: 512m
+      envFrom:
+        - configMapRef: { name: cryptopipe-env }
+      labels:
+        app.kubernetes.io/part-of: crypto-pipeline
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "4040"
+        prometheus.io/path: /metrics/executors/prometheus/

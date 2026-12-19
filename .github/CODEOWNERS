@@ -15,6 +15,10 @@
 /tests/unit/ingest/                 @memberB
 /src/cryptopipe/ml/                 @memberB
 /src/cryptopipe/jobs/batch_ml.py    @memberB
+/src/cryptopipe/graph/              @memberB
+/src/cryptopipe/jobs/batch_graph.py @memberB
+/tests/unit/graph/                  @memberB
+/deploy/spark/batch-graph.yaml      @memberB @memberA
 /tests/unit/ml/                     @memberB
 /deploy/spark/batch-ml.yaml         @memberB @memberA
 
