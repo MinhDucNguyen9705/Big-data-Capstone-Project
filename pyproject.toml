@@ -23,6 +23,7 @@ dependencies = [
   "pyyaml",
   "cassandra-driver",
   "graphframes-py==0.12.3",  # B3; same version as the jar in docker/spark/jars.txt
+  "fastavro==1.12.1",  # B4: Avro wire format
 ]
 
 [project.optional-dependencies]
@@ -41,7 +42,7 @@ crypto = "cryptopipe.cli:app"
 where = ["src"]
 
 [tool.setuptools.package-data]
-cryptopipe = ["py.typed"]
+cryptopipe = ["py.typed", "schemas/avro/*.avsc"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

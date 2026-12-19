@@ -1,0 +1,25 @@
+{
+  "type": "record",
+  "name": "FearGreed",
+  "namespace": "io.cryptopipe.contract",
+  "doc": "Daily Crypto Fear & Greed index (alternative.me). Kafka key: the UTC day `yyyy-MM-dd` of `ts`.",
+  "fields": [
+    {
+      "name": "value",
+      "type": "long"
+    },
+    {
+      "name": "classification",
+      "type": "string"
+    },
+    {
+      "name": "ts",
+      "type": "long"
+    },
+    {
+      "name": "schema_version",
+      "type": "long",
+      "default": 1
+    }
+  ]
+}

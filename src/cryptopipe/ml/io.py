@@ -63,8 +63,6 @@ def read_fear_greed_kafka(spark: SparkSession) -> DataFrame:
 
     from cryptopipe.config import settings
 
-    if settings.kafka_value_format != "json":
-        raise NotImplementedError("batch_ml reads JSON values; Avro (B4) is not supported here yet")
     raw = (
         spark.read.format("kafka")
         .options(**settings.spark_kafka_options())
@@ -73,6 +71,10 @@ def read_fear_greed_kafka(spark: SparkSession) -> DataFrame:
         .option("endingOffsets", "latest")
         .load()
     )
+    if settings.kafka_value_format == "avro":
+        from cryptopipe.avro.spark import decode_kafka_values
+
+        raw = decode_kafka_values(raw, TOPIC_FEAR_GREED.name, settings)
     value = F.from_json(F.col("value").cast("string"), "value INT, ts LONG")
     latest = Window.partitionBy("day").orderBy(F.col("partition").desc(), F.col("offset").desc())
     return (

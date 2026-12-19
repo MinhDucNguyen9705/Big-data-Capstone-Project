@@ -15,9 +15,10 @@ metadata:
 data:
   CRYPTO_KAFKA_BOOTSTRAP: "crypto-kafka-bootstrap.kafka:9092"
   CRYPTO_KAFKA_SECURITY_PROTOCOL: "PLAINTEXT"
-  # Contract v2. Kafka/Cassandra credentials (A5) are not here: they come from Secrets. The registry URL and the
-  # metastore URI are set when B4 and A3 deploy those services.
+  # Contract v2. Kafka/Cassandra credentials (A5) are not here: they come from Secrets.
+  # Schema Registry (B4, deploy/schema-registry): only used once CRYPTO_KAFKA_VALUE_FORMAT is "avro".
   CRYPTO_KAFKA_VALUE_FORMAT: "json"
+  CRYPTO_SCHEMA_REGISTRY_URL: "http://schema-registry.kafka:8080/apis/ccompat/v7"
   # Hive Metastore (A3, deploy/hive). Informational for jobs that opt in: the catalog is switched on per job by the
   # sparkConf lines in deploy/hive/README.md, so streams never depend on the metastore.
   CRYPTO_HIVE_METASTORE_URI: "thrift://hive-metastore.storage:9083"

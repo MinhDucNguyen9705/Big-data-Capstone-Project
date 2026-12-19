@@ -1,5 +1,7 @@
-# Owner: B (Ingestion) | Task: A3 | Status: implemented
+# Owner: B (Ingestion) | Task: A3, B5 | Status: implemented
 """alternative.me Fear & Greed index poller -> compacted topic `ref.fear_greed` (daily).
+
+The call retries 429, 5xx and timeouts behind a circuit breaker (B5, cryptopipe.ingest.http).
 
 Raw sample: tests/fixtures/fear_greed.json.
 """
@@ -10,10 +12,8 @@ import json
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
-import httpx
-
 from cryptopipe.contracts import TOPIC_FEAR_GREED
-from cryptopipe.ingest import kafka_io
+from cryptopipe.ingest import http, kafka_io
 from cryptopipe.schemas import FearGreed
 
 if TYPE_CHECKING:
@@ -21,6 +21,7 @@ if TYPE_CHECKING:
 
 FNG_URL = "https://api.alternative.me/fng/"
 SOURCE = "fear_greed"
+BREAKER = http.CircuitBreaker(SOURCE, failure_threshold=3, reset_timeout_s=120)
 
 
 def _parse_one(item: dict[str, Any]) -> FearGreed:
@@ -40,9 +41,7 @@ def parse_response(payload: dict[str, Any]) -> list[FearGreed]:
 
 
 def _get(limit: int) -> dict[str, Any]:
-    r = httpx.get(FNG_URL, params={"limit": limit}, timeout=20)
-    r.raise_for_status()
-    return r.json()
+    return http.get_json(FNG_URL, {"limit": limit}, source=SOURCE, breaker=BREAKER)
 
 
 def fetch(limit: int = 0) -> list[FearGreed]:
@@ -53,14 +52,17 @@ def fetch(limit: int = 0) -> list[FearGreed]:
 def run_once(producer: Producer | None, dry_run: bool = False) -> int:
     """Fetch and produce to `ref.fear_greed` (key = UTC day `yyyy-MM-dd`). Returns the number of messages."""
     sent = 0
-    for item in _get(0)["data"]:  # whole history: the topic is compacted, re-sending a day is harmless
-        try:
-            fg = _parse_one(item)
-            day = datetime.fromtimestamp(fg.ts / 1000, tz=UTC).strftime("%Y-%m-%d")
-            kafka_io.send(producer, TOPIC_FEAR_GREED, fg, key=day)
-            sent += 1
-        except (ValueError, KeyError, TypeError) as e:
-            kafka_io.send_dlq(producer, json.dumps(item), f"{type(e).__name__}: {e}", SOURCE)
-    if producer is not None:
-        producer.flush(30)
-    return sent
+    try:
+        for item in _get(0)["data"]:  # whole history: the topic is compacted, re-sending a day is harmless
+            try:
+                fg = _parse_one(item)
+                day = datetime.fromtimestamp(fg.ts / 1000, tz=UTC).strftime("%Y-%m-%d")
+                kafka_io.send(producer, TOPIC_FEAR_GREED, fg, key=day)
+                sent += 1
+            except (ValueError, KeyError, TypeError) as e:
+                kafka_io.send_dlq(producer, json.dumps(item), f"{type(e).__name__}: {e}", SOURCE)
+        if producer is not None:
+            producer.flush(30)
+        return sent
+    finally:
+        http.log_summary(SOURCE)

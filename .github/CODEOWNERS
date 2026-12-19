@@ -25,6 +25,9 @@
 /deploy/spark/udf-benchmark.yaml    @memberB @memberA
 /tests/unit/ml/                     @memberB
 /deploy/spark/batch-ml.yaml         @memberB @memberA
+/src/cryptopipe/avro/               @memberB
+/tests/unit/avro/                   @memberB
+/deploy/schema-registry/            @memberB @memberA
 
 # Speed layer (C)
 /src/cryptopipe/transforms/         @memberC

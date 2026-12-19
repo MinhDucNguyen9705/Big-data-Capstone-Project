@@ -17,7 +17,7 @@ from prometheus_client import start_http_server
 from cryptopipe.common.logging import get_logger
 from cryptopipe.config import settings
 from cryptopipe.contracts import TOPIC_RAW_KLINES, TOPIC_RAW_TRADES
-from cryptopipe.ingest import kafka_io
+from cryptopipe.ingest import http, kafka_io
 from cryptopipe.ingest.ws import run_forever
 from cryptopipe.schemas import Kline, Trade
 from cryptopipe.schemas.common import now_ms
@@ -31,6 +31,8 @@ REST_URL = "https://api.binance.com"
 SOURCE = "binance_ws"
 MAX_AGE_S = 23 * 3600  # Binance drops connections at 24 h
 BACKFILL_PAGE = 1000  # historicalTrades max limit; keyless, weight 25 per call
+REST_SOURCE = "binance_rest"
+REST_BREAKER = http.CircuitBreaker(REST_SOURCE, failure_threshold=3, reset_timeout_s=60)
 BACKFILL_MAX_PAGES = 5  # per symbol and reconnect; a longer gap is left to the archive backfill (A4)
 
 log = get_logger(__name__)
@@ -84,18 +86,22 @@ def _emit_trade(msg: dict[str, Any], producer: Producer | None, last_ids: dict[s
 
 
 async def _backfill(last_ids: dict[str, int], producer: Producer | None) -> None:
-    """Fetch trades after the last seen id per symbol from REST. Overlap with the new stream is deduped downstream."""
+    """Fetch trades after the last seen id per symbol from REST. Overlap with the new stream is deduped downstream.
+
+    B5: each page retries 429/418 (honouring Retry-After), 5xx and timeouts; when the REST breaker opens, the
+    remaining symbols are skipped (left to the archive backfill) instead of hammering a rate-limited API."""
     async with httpx.AsyncClient(base_url=REST_URL, timeout=10) as client:
         for symbol, last_id in list(last_ids.items()):
             fetched = 0
             try:
                 for _ in range(BACKFILL_MAX_PAGES):
-                    r = await client.get(
+                    rows = await http.aget_json(
+                        client,
                         "/api/v3/historicalTrades",
-                        params={"symbol": symbol, "fromId": last_ids[symbol] + 1, "limit": BACKFILL_PAGE},
+                        {"symbol": symbol, "fromId": last_ids[symbol] + 1, "limit": BACKFILL_PAGE},
+                        source=REST_SOURCE,
+                        breaker=REST_BREAKER,
                     )
-                    r.raise_for_status()
-                    rows = r.json()
                     for row in rows:
                         msg = {"data": {"s": symbol, "t": row["id"], "p": row["price"], "q": row["qty"],
                                         "T": row["time"], "m": row["isBuyerMaker"]}}  # fmt: skip
@@ -106,7 +112,14 @@ async def _backfill(last_ids: dict[str, int], producer: Producer | None) -> None
                     fetched += len(rows)
                     if len(rows) < BACKFILL_PAGE:
                         break
-            except httpx.HTTPError as e:
+            except http.CircuitOpenError as e:
+                order = list(last_ids)
+                skipped = order[order.index(symbol) :]  # this symbol (unfinished) and every one after it
+                log.warning("gap backfill stopped: circuit open", extra={"symbol": symbol, "error": str(e),
+                                                                          "skipped": skipped})  # fmt: skip
+                kafka_io.GAP_BACKFILLED.labels(SOURCE).inc(fetched)
+                return
+            except (httpx.HTTPError, http.RetriesExhaustedError) as e:
                 log.warning("gap backfill failed", extra={"symbol": symbol, "error": str(e)})
             kafka_io.GAP_BACKFILLED.labels(SOURCE).inc(fetched)
             log.info("gap backfilled", extra={"symbol": symbol, "from_id": last_id + 1, "trades": fetched})
