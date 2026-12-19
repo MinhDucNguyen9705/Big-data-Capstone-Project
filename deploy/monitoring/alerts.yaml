@@ -1,0 +1,60 @@
+# Owner: E | Task: E4. Evaluated by Prometheus; Alertmanager UI receives alerts (no external receiver configured).
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cryptopipe-alerts
+  namespace: monitoring
+  labels: {cryptopipe.io/monitoring: 'true'}
+spec:
+  groups:
+    - name: cryptopipe
+      rules:
+        - alert: CryptoStreamLagHigh
+          expr: crypto_stream_offset_lag > 100000
+          for: 5m
+          labels: {severity: warning}
+          annotations: {summary: 'Spark backlog exceeds 100k records for {{ $labels.query }}'}
+        - alert: CryptoNoInput
+          expr: time() - crypto_stream_last_input_timestamp_seconds > 300
+          for: 1m
+          labels: {severity: warning}
+          annotations: {summary: 'No new input for over five minutes: {{ $labels.query }}'}
+        - alert: CryptoStreamMetricsMissing
+          expr: absent(crypto_stream_lag_available{query="stream_ohlcv_dedupe"})
+          for: 5m
+          labels: {severity: warning}
+          annotations: {summary: 'OHLCV progress exporter is missing; stream health is unknown'}
+        - alert: CryptoLagUnknown
+          expr: crypto_stream_lag_available{query=~"stream_ohlcv_dedupe|stream_bronze_raw_.*"} == 0
+          for: 5m
+          labels: {severity: warning}
+          annotations: {summary: 'Kafka latest offsets unavailable; lag is unknown for {{ $labels.query }}'}
+        - alert: CryptoBatchOverrunsSchedule
+          expr: crypto_batch_duration_seconds > crypto_batch_expected_interval_seconds
+          labels: {severity: warning}
+          annotations: {summary: 'Latest batch duration exceeds its schedule: {{ $labels.job }}'}
+        - alert: CryptoBatchFailed
+          expr: crypto_batch_success == 0
+          for: 1m
+          labels: {severity: warning}
+          annotations: {summary: 'Batch failed or skipped without data: {{ $labels.job }}'}
+        - alert: CryptoBatchMetricsStale
+          expr: time() - push_time_seconds{job="batch_stats"} > 93600
+          for: 5m
+          labels: {severity: warning}
+          annotations: {summary: 'No batch_stats metrics push in 26 hours'}
+        - alert: CryptoPodRestarts
+          expr: sum by (namespace,pod) (increase(kube_pod_container_status_restarts_total{namespace=~"spark|ingest|storage|serving"}[15m])) > 2
+          for: 2m
+          labels: {severity: warning}
+          annotations: {summary: 'Repeated pod restarts: {{ $labels.namespace }}/{{ $labels.pod }}'}
+        - alert: CryptoNodeMemoryPressure
+          expr: kube_node_status_condition{condition="MemoryPressure",status="true"} == 1
+          for: 2m
+          labels: {severity: critical}
+          annotations: {summary: 'Node {{ $labels.node }} reports memory pressure'}
+        - alert: CryptoNodeMemoryLow
+          expr: node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes < 0.1
+          for: 5m
+          labels: {severity: warning}
+          annotations: {summary: 'Node available memory below 10%'}

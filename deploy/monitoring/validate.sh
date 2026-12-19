@@ -50,6 +50,9 @@ kubeconform -strict -summary -kubernetes-version 1.32.0 \
   -schema-location "$tmp/schemas/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json" \
   "$tmp/monitoring.yaml" "$tmp/cassandra.yaml" \
   "$DEPLOY_DIR/cassandra/schema-job.yaml" "$DEPLOY_DIR/monitoring/kafka-podmonitor.yaml" \
-  "$DEPLOY_DIR/monitoring/dashboards.generated.yaml"
-for script in "$DEPLOY_DIR"/cassandra/*.sh "$DEPLOY_DIR"/monitoring/*.sh; do bash -n "$script"; done
+  "$DEPLOY_DIR/monitoring/dashboards.generated.yaml" \
+  "$DEPLOY_DIR/monitoring/alerts.yaml" "$DEPLOY_DIR/monitoring/logging.yaml" \
+  "$DEPLOY_DIR/monitoring/batch-metrics.yaml" "$DEPLOY_DIR/monitoring/serving-networkpolicies.yaml" \
+  "$DEPLOY_DIR/serving/app.yaml" "$DEPLOY_DIR/serving/networkpolicies.yaml"
+for script in "$DEPLOY_DIR"/cassandra/*.sh "$DEPLOY_DIR"/monitoring/*.sh "$DEPLOY_DIR"/serving/*.sh; do bash -n "$script"; done
 ok "Serving manifests, shell syntax and generated dashboards validated"

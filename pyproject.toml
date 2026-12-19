@@ -27,6 +27,10 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+serving = [
+  "streamlit>=1.40,<2",
+  "plotly>=5.24,<7",
+]
 dev = [
   "pytest",
   "pytest-asyncio",
@@ -42,7 +46,7 @@ crypto = "cryptopipe.cli:app"
 where = ["src"]
 
 [tool.setuptools.package-data]
-cryptopipe = ["py.typed", "schemas/avro/*.avsc"]
+cryptopipe = ["py.typed", "schemas/avro/*.avsc", "serving/fixtures/*.jsonl"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

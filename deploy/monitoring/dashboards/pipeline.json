@@ -304,11 +304,155 @@
     },
     {
       "id": 7,
-      "title": "WebSocket reconnects / second",
+      "title": "Spark offset backlog",
       "type": "timeseries",
       "gridPos": {
         "x": 12,
         "y": 21,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "mappings": [],
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "crypto_stream_offset_lag",
+          "range": true,
+          "legendFormat": "{{query}}{{source}}{{topic}}{{consumergroup}} {{pod}}"
+        }
+      ],
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      }
+    },
+    {
+      "id": 8,
+      "title": "Spark lag availability (0 unknown / 1 measured)",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 29,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "mappings": [],
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "crypto_stream_lag_available",
+          "range": true,
+          "legendFormat": "{{query}}{{source}}{{topic}}{{consumergroup}} {{pod}}"
+        }
+      ],
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      }
+    },
+    {
+      "id": 9,
+      "title": "Batch statistics duration",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 29,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "mappings": [],
+          "unit": "s",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "crypto_batch_duration_seconds",
+          "range": true,
+          "legendFormat": "{{query}}{{source}}{{topic}}{{consumergroup}} {{pod}}"
+        }
+      ],
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      }
+    },
+    {
+      "id": 10,
+      "title": "WebSocket reconnects / second",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 37,
         "w": 12,
         "h": 8
       },
@@ -351,12 +495,12 @@
       }
     },
     {
-      "id": 8,
+      "id": 11,
       "title": "Spark query input rate",
       "type": "timeseries",
       "gridPos": {
-        "x": 0,
-        "y": 29,
+        "x": 12,
+        "y": 37,
         "w": 12,
         "h": 8
       },
@@ -399,12 +543,12 @@
       }
     },
     {
-      "id": 9,
+      "id": 12,
       "title": "Spark query processing rate",
       "type": "timeseries",
       "gridPos": {
-        "x": 12,
-        "y": 29,
+        "x": 0,
+        "y": 45,
         "w": 12,
         "h": 8
       },
@@ -447,12 +591,12 @@
       }
     },
     {
-      "id": 10,
+      "id": 13,
       "title": "Spark trigger execution duration",
       "type": "timeseries",
       "gridPos": {
-        "x": 0,
-        "y": 37,
+        "x": 12,
+        "y": 45,
         "w": 12,
         "h": 8
       },
@@ -495,12 +639,12 @@
       }
     },
     {
-      "id": 11,
+      "id": 14,
       "title": "Spark state rows",
       "type": "timeseries",
       "gridPos": {
-        "x": 12,
-        "y": 37,
+        "x": 0,
+        "y": 53,
         "w": 12,
         "h": 8
       },
@@ -543,12 +687,12 @@
       }
     },
     {
-      "id": 12,
+      "id": 15,
       "title": "Spark state memory",
       "type": "timeseries",
       "gridPos": {
-        "x": 0,
-        "y": 45,
+        "x": 12,
+        "y": 53,
         "w": 12,
         "h": 8
       },
@@ -591,12 +735,12 @@
       }
     },
     {
-      "id": 13,
+      "id": 16,
       "title": "Scrape health (0 down / 1 up)",
       "type": "timeseries",
       "gridPos": {
-        "x": 12,
-        "y": 45,
+        "x": 0,
+        "y": 61,
         "w": 12,
         "h": 8
       },

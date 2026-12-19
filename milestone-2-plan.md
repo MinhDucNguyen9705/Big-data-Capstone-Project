@@ -4,6 +4,13 @@ Updated 2026-11-30 from the checkpoint wrap-up notes (`project-context-2026-11-3
 
 **How it works:** the work is divided by member, not by week. Each member works through their own list at their own pace. Each list is in **start order**, and section 5 shows what each member needs from others and what to use until it exists, so nobody waits.
 
+**E implementation checkpoint (2026-12-20, branch `e/milestone-serving`):** E1 statistics and scheduled job,
+E2 UTC serving merge/Grafana panels, E3 fixture/live Streamlit app and Kubernetes image/manifests, and E4
+metrics/rules/Loki/Alloy are implemented with local tests. E5's VM rehearsal/evidence commands are in
+`docs/deployment.md` (E section). A must deploy and verify the real cluster, capture screenshots/video and
+approve the final demo before tagging `v1.0`. C's alerts/top-movers and B/D upstream outputs remain their owners'
+dependencies; synthetic fixtures are not completion evidence for those producers.
+
 ---
 
 ## 1. Starting point

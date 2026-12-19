@@ -1,0 +1,26 @@
+# Owner: E. Metrics and batch pushes in SECURE=1; Loki/Alloy use monitoring's existing API/namespace flows.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: spark-progress-metrics, namespace: spark}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: monitoring}}}]
+      ports: [{port: 8000, protocol: TCP}]
+  egress:
+    - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: monitoring}}}]
+      ports: [{port: 9091, protocol: TCP}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: monitoring-progress-metrics, namespace: monitoring}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: spark}}}]
+      ports: [{port: 9091, protocol: TCP}]
+  egress:
+    - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: spark}}}]
+      ports: [{port: 8000, protocol: TCP}]

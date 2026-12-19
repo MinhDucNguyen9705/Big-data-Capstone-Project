@@ -1,0 +1,81 @@
+# Owner: E | Task: E1. Requires completed silver/klines for yesterday UTC.
+apiVersion: sparkoperator.k8s.io/v1beta2
+kind: ScheduledSparkApplication
+metadata:
+  name: batch-stats
+  namespace: spark
+  labels:
+    app.kubernetes.io/part-of: crypto-pipeline
+    app.kubernetes.io/component: batch
+spec:
+  schedule: 10 1 * * *
+  concurrencyPolicy: Forbid
+  successfulRunHistoryLimit: 1
+  failedRunHistoryLimit: 3
+  template:
+    type: Python
+    pythonVersion: '3'
+    mode: cluster
+    sparkVersion: 3.5.9
+    image: cryptopipe-spark:latest
+    imagePullPolicy: IfNotPresent
+    mainApplicationFile: local:///opt/cryptopipe/jobs/batch_stats.py
+    arguments:
+    - --yesterday
+    - --write-cassandra
+    - --export-serving
+    hadoopConfigMap: hadoop-conf
+    sparkConf:
+      spark.kubernetes.driver.service.deleteOnTermination: 'true'
+      spark.sql.shuffle.partitions: '8'
+    restartPolicy:
+      type: OnFailure
+      onFailureRetries: 1
+      onFailureRetryInterval: 60
+      onSubmissionFailureRetries: 3
+      onSubmissionFailureRetryInterval: 30
+    timeToLiveSeconds: 3600
+    driver:
+      tolerations:
+      - key: node-role.kubernetes.io/control-plane
+        operator: Exists
+        effect: NoSchedule
+      cores: 1
+      coreLimit: '1'
+      memory: 1500m
+      memoryOverhead: 384m
+      serviceAccount: spark
+      envFrom:
+      - configMapRef:
+          name: cryptopipe-env
+      labels:
+        app.kubernetes.io/part-of: crypto-pipeline
+      annotations:
+        prometheus.io/scrape: 'true'
+        prometheus.io/port: '4040'
+        prometheus.io/path: /metrics/prometheus/
+      env:
+      - name: PROMETHEUS_PUSHGATEWAY_URL
+        value: http://batch-metrics.monitoring:9091
+    executor:
+      tolerations:
+      - key: node-role.kubernetes.io/control-plane
+        operator: Exists
+        effect: NoSchedule
+      instances: 1
+      cores: 2
+      coreLimit: '2'
+      memory: 2g
+      memoryOverhead: 512m
+      envFrom:
+      - configMapRef:
+          name: cryptopipe-env
+      labels:
+        app.kubernetes.io/part-of: crypto-pipeline
+      annotations:
+        prometheus.io/scrape: 'true'
+        prometheus.io/port: '4040'
+        prometheus.io/path: /metrics/executors/prometheus/
+      env:
+      - name: PROMETHEUS_PUSHGATEWAY_URL
+        value: http://batch-metrics.monitoring:9091

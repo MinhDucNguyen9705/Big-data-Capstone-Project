@@ -151,6 +151,32 @@ def market_dashboard() -> dict:
         graph["fieldConfig"]["defaults"].update({"unit": unit, "min": 0})
         graph["options"] = {"legend": {"displayMode": "list", "placement": "bottom"}}
         out["panels"].append(graph)
+    for i, (title, statement) in enumerate(
+        (
+            (
+                "Stateful alerts",
+                "SELECT event_ts, type, severity, value, threshold FROM ${dataset}.alerts "
+                "WHERE symbol = '${symbol}' "
+                "AND day IN (toDate((timestamp) $__timeFrom), toDate((timestamp) $__timeTo)) "
+                "AND event_ts >= $__timeFrom AND event_ts <= $__timeTo LIMIT 200",
+            ),
+            (
+                "Top movers · 5m",
+                "SELECT rank, symbol, change_pct, close, volume, updated_at FROM ${dataset}.top_movers "
+                "WHERE board = '5m' LIMIT 100",
+            ),
+            (
+                "Daily batch history",
+                "SELECT day, open, high, low, close, volume, vwap FROM ${dataset}.daily_stats "
+                "WHERE symbol = '${symbol}' AND day >= toDate((timestamp) $__timeFrom) "
+                "AND day <= toDate((timestamp) $__timeTo) LIMIT 31",
+            ),
+        )
+    ):
+        item = panel(7 + i, title, "table", 0, 22 + i * 8, 24)
+        item["datasource"] = CASSANDRA
+        item["targets"] = [cassandra_target(statement)]
+        out["panels"].append(item)
     return out
 
 
@@ -187,6 +213,9 @@ def pipeline_dashboard() -> dict:
         ),
         ("Producer event lag", "max by (source) (crypto_ingest_event_lag_seconds)", "s"),
         ("Kafka committed consumer-group lag", "sum by (consumergroup, topic) (kafka_consumergroup_lag)", "short"),
+        ("Spark offset backlog", "crypto_stream_offset_lag", "short"),
+        ("Spark lag availability (0 unknown / 1 measured)", "crypto_stream_lag_available", "short"),
+        ("Batch statistics duration", "crypto_batch_duration_seconds", "s"),
         (
             "WebSocket reconnects / second",
             "sum by (source) (rate(crypto_ingest_reconnects_total[$__rate_interval]))",

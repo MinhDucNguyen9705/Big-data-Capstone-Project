@@ -445,6 +445,111 @@
           }
         }
       ]
+    },
+    {
+      "id": 7,
+      "title": "Stateful alerts",
+      "type": "table",
+      "gridPos": {
+        "x": 0,
+        "y": 22,
+        "w": 24,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "hadesarchitect-cassandra-datasource",
+            "uid": "cassandra"
+          },
+          "queryType": "query",
+          "rawQuery": true,
+          "target": "SELECT event_ts, type, severity, value, threshold FROM ${dataset}.alerts WHERE symbol = '${symbol}' AND day IN (toDate((timestamp) $__timeFrom), toDate((timestamp) $__timeTo)) AND event_ts >= $__timeFrom AND event_ts <= $__timeTo LIMIT 200"
+        }
+      ],
+      "datasource": {
+        "type": "hadesarchitect-cassandra-datasource",
+        "uid": "cassandra"
+      }
+    },
+    {
+      "id": 8,
+      "title": "Top movers · 5m",
+      "type": "table",
+      "gridPos": {
+        "x": 0,
+        "y": 30,
+        "w": 24,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "hadesarchitect-cassandra-datasource",
+            "uid": "cassandra"
+          },
+          "queryType": "query",
+          "rawQuery": true,
+          "target": "SELECT rank, symbol, change_pct, close, volume, updated_at FROM ${dataset}.top_movers WHERE board = '5m' LIMIT 100"
+        }
+      ],
+      "datasource": {
+        "type": "hadesarchitect-cassandra-datasource",
+        "uid": "cassandra"
+      }
+    },
+    {
+      "id": 9,
+      "title": "Daily batch history",
+      "type": "table",
+      "gridPos": {
+        "x": 0,
+        "y": 38,
+        "w": 24,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "hadesarchitect-cassandra-datasource",
+            "uid": "cassandra"
+          },
+          "queryType": "query",
+          "rawQuery": true,
+          "target": "SELECT day, open, high, low, close, volume, vwap FROM ${dataset}.daily_stats WHERE symbol = '${symbol}' AND day >= toDate((timestamp) $__timeFrom) AND day <= toDate((timestamp) $__timeTo) LIMIT 31"
+        }
+      ],
+      "datasource": {
+        "type": "hadesarchitect-cassandra-datasource",
+        "uid": "cassandra"
+      }
     }
   ]
 }

@@ -4,7 +4,7 @@ fullnameOverride: crypto-monitoring
 commonLabels:
   cryptopipe.io/monitoring: "true"
 alertmanager:
-  enabled: false
+  enabled: true
 defaultRules:
   create: false
 kubeEtcd:
@@ -57,6 +57,12 @@ grafana:
       defaultDatasourceEnabled: true
       uid: prometheus
   additionalDataSources:
+    - name: Loki
+      uid: loki
+      type: loki
+      access: proxy
+      url: http://cryptopipe-loki.monitoring:3100
+      editable: false
     - name: Cassandra
       uid: cassandra
       type: hadesarchitect-cassandra-datasource
@@ -97,9 +103,35 @@ prometheus:
         app.kubernetes.io/part-of: crypto-pipeline
     serviceMonitorNamespaceSelector: {}
     podMonitorNamespaceSelector: {}
+    ruleSelectorNilUsesHelmValues: false
+    ruleSelector:
+      matchLabels:
+        cryptopipe.io/monitoring: "true"
     # Spark Operator's pod specs do not declare metrics ports. PodMonitor requires
     # a named container port; discovery below deliberately uses the driver pod IP:4040.
     additionalScrapeConfigs:
+      - job_name: cryptopipe-progress
+        kubernetes_sd_configs:
+          - role: pod
+            namespaces:
+              names: [spark]
+        relabel_configs:
+          - source_labels: [__meta_kubernetes_pod_label_spark_role]
+            action: keep
+            regex: driver
+          - source_labels: [__meta_kubernetes_pod_phase]
+            action: keep
+            regex: Running
+          - source_labels: [__meta_kubernetes_pod_container_port_number]
+            action: keep
+            regex: '4040'
+          - source_labels: [__meta_kubernetes_pod_ip]
+            target_label: __address__
+            replacement: '$1:8000'
+          - source_labels: [__meta_kubernetes_pod_name]
+            target_label: pod
+          - source_labels: [__meta_kubernetes_namespace]
+            target_label: namespace
       - job_name: cryptopipe-ingest
         kubernetes_sd_configs:
           - role: pod
