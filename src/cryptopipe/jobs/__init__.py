@@ -10,4 +10,5 @@ JOBS: dict[str, tuple[str, str, str]] = {
     "profile": ("cryptopipe.jobs.profile", "D", "A8"),
     "batch_ml": ("cryptopipe.jobs.batch_ml", "B", "B2"),
     "batch_graph": ("cryptopipe.jobs.batch_graph", "B", "B3"),
+    "udf_benchmark": ("cryptopipe.jobs.udf_benchmark", "B", "B1"),
 }
