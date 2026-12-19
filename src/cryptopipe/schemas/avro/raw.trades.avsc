@@ -1,0 +1,45 @@
+{
+  "type": "record",
+  "name": "Trade",
+  "namespace": "io.cryptopipe.contract",
+  "doc": "One executed trade, normalized across exchanges. Dedupe key: `(exchange, symbol, trade_id)`.",
+  "fields": [
+    {
+      "name": "exchange",
+      "type": "string"
+    },
+    {
+      "name": "symbol",
+      "type": "string"
+    },
+    {
+      "name": "trade_id",
+      "type": "string"
+    },
+    {
+      "name": "price",
+      "type": "double"
+    },
+    {
+      "name": "qty",
+      "type": "double"
+    },
+    {
+      "name": "side",
+      "type": "string"
+    },
+    {
+      "name": "event_ts",
+      "type": "long"
+    },
+    {
+      "name": "ingest_ts",
+      "type": "long"
+    },
+    {
+      "name": "schema_version",
+      "type": "long",
+      "default": 1
+    }
+  ]
+}

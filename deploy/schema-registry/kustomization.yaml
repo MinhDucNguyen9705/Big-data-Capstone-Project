@@ -1,0 +1,9 @@
+# Schema Registry for the Avro topic values (owner B, B4). Apply: kubectl apply -k deploy/schema-registry
+# Then register the contract schemas once: crypto schemas register (see registry.yaml).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: kafka
+labels:
+  - pairs: { app.kubernetes.io/part-of: crypto-pipeline }
+resources:
+  - registry.yaml

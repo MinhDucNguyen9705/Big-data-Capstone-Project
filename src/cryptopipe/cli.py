@@ -21,11 +21,15 @@ backfill_app = typer.Typer(help="Historical archive (owner D).", no_args_is_help
 job_app = typer.Typer(help="Spark jobs (owners C and D).", no_args_is_help=True)
 demo_app = typer.Typer(help="Runnable demos.", no_args_is_help=True)
 contracts_app = typer.Typer(help="Frozen interfaces between layers.", no_args_is_help=True)
+schemas_app = typer.Typer(
+    help="Avro schemas of the topics and the Schema Registry (owner B, B4).", no_args_is_help=True
+)
 app.add_typer(ingest_app, name="ingest")
 app.add_typer(backfill_app, name="backfill")
 app.add_typer(job_app, name="job")
 app.add_typer(demo_app, name="demo")
 app.add_typer(contracts_app, name="contracts")
+app.add_typer(schemas_app, name="schemas")
 
 NOT_IMPLEMENTED_EXIT = 2
 
@@ -242,6 +246,58 @@ def contracts_show() -> None:
         f"Kafka bootstrap: {settings.kafka_bootstrap} ({settings.kafka_security_protocol}, "
         f"values {settings.kafka_value_format})"
     )
+
+
+@schemas_app.command("generate")
+def schemas_generate() -> None:
+    """Regenerate src/cryptopipe/schemas/avro/*.avsc from the contract models."""
+    from cryptopipe.avro.schemas import write_avsc
+
+    for path in write_avsc():
+        typer.echo(f"wrote {path}")
+
+
+@schemas_app.command("check")
+def schemas_check(
+    registry: bool = typer.Option(False, help="Also check each .avsc against the registry's latest version."),
+) -> None:
+    """Fail when a committed .avsc drifts from the models (or, with --registry, is incompatible with it)."""
+    from cryptopipe import contracts
+    from cryptopipe.avro.schemas import load_avsc, stale_avsc
+    from cryptopipe.config import settings
+
+    stale = stale_avsc()
+    if stale:
+        typer.echo(f"stale .avsc (run `crypto schemas generate`): {', '.join(stale)}", err=True)
+        raise typer.Exit(1)
+    typer.echo("avsc files match the contract models")
+    if registry:
+        from cryptopipe.avro.registry import RegistryClient
+
+        client = RegistryClient(settings.schema_registry_url)
+        bad = [
+            t.name for t in contracts.TOPICS if not client.is_compatible(contracts.avro_subject(t), load_avsc(t.name))
+        ]
+        if bad:
+            typer.echo(f"not {contracts.AVRO_COMPATIBILITY}-compatible with the registry: {', '.join(bad)}", err=True)
+            raise typer.Exit(1)
+        typer.echo(f"all subjects {contracts.AVRO_COMPATIBILITY}-compatible with the registry")
+
+
+@schemas_app.command("register")
+def schemas_register() -> None:
+    """Set BACKWARD compatibility on every <topic>-value subject and register the committed .avsc."""
+    from cryptopipe import contracts
+    from cryptopipe.avro.registry import RegistryClient
+    from cryptopipe.avro.schemas import load_avsc
+    from cryptopipe.config import settings
+
+    client = RegistryClient(settings.schema_registry_url)
+    for t in contracts.TOPICS:
+        subject = contracts.avro_subject(t)
+        client.set_compatibility(subject, contracts.AVRO_COMPATIBILITY)
+        sid = client.register(subject, load_avsc(t.name))
+        typer.echo(f"{subject}: id {sid}, versions {client.versions(subject)}")
 
 
 if __name__ == "__main__":

@@ -1,7 +1,9 @@
-# Owner: B (Ingestion) | Task: A3 | Status: implemented
+# Owner: B (Ingestion) | Task: A3, B4 | Status: implemented
 """Kafka producer factory, send helpers, the dead-letter queue (`dlq.ingest`) and the producers' Prometheus metrics.
 
 `producer=None` means dry run: `send` prints the JSON to stdout and `send_dlq` logs a warning.
+With `CRYPTO_KAFKA_VALUE_FORMAT=avro` (B4) values are Confluent-framed Avro registered in the Schema Registry;
+the default stays JSON.
 """
 
 from __future__ import annotations
@@ -55,7 +57,25 @@ def _on_delivery(err: KafkaError | None, msg: Message) -> None:
         log.error("delivery failed", extra={"topic": msg.topic(), "error": str(err)})
 
 
-def _produce(producer: Producer, topic: str, value: str, key: str) -> None:
+_serializer = None
+
+
+def _encode(topic: Topic, model: ContractModel) -> str | bytes:
+    """Wire value of a model: JSON text, or Avro bytes when settings.kafka_value_format == "avro"."""
+    global _serializer
+    from cryptopipe.config import settings
+
+    if settings.kafka_value_format != "avro":
+        return model.to_json()
+    if _serializer is None:
+        from cryptopipe.avro.codec import AvroSerializer
+        from cryptopipe.avro.registry import RegistryClient
+
+        _serializer = AvroSerializer(RegistryClient(settings.schema_registry_url))
+    return _serializer.serialize(topic, model)
+
+
+def _produce(producer: Producer, topic: str, value: str | bytes, key: str) -> None:
     try:
         producer.produce(topic, value=value, key=key, on_delivery=_on_delivery)
     except BufferError:  # local queue full: let it drain, then retry once
@@ -65,12 +85,11 @@ def _produce(producer: Producer, topic: str, value: str, key: str) -> None:
 
 
 def send(producer: Producer | None, topic: Topic, model: ContractModel, key: str | None = None) -> None:
-    """Produce `model.to_json()` to `topic.name`. Key defaults to `model.symbol` (canonical symbol)."""
-    value = model.to_json()
+    """Produce the model (JSON or Avro, see `_encode`) to `topic.name`. Key defaults to `model.symbol`."""
     if producer is None:
-        print(value, flush=True)
+        print(model.to_json(), flush=True)
         return
-    _produce(producer, topic.name, value, key or model.symbol)
+    _produce(producer, topic.name, _encode(topic, model), key or model.symbol)
     MESSAGES_SENT.labels(topic.name).inc()
 
 
@@ -83,4 +102,4 @@ def send_dlq(producer: Producer | None, raw: str | bytes, reason: str, source: s
         log.warning("dlq", extra={"source": source, "reason": reason, "raw": raw[:500]})
         return
     record = DlqRecord(source=source, reason=reason, raw=raw, ingest_ts=now_ms())
-    _produce(producer, TOPIC_DLQ.name, record.to_json(), source)
+    _produce(producer, TOPIC_DLQ.name, _encode(TOPIC_DLQ, record), source)

@@ -56,7 +56,7 @@ def read_source(spark: SparkSession, settings: Settings, topic: str, args: argpa
                 F.current_timestamp(),
             ).alias("timestamp"),
         )
-    return (
+    df = (
         spark.readStream.format("kafka")
         .options(**settings.spark_kafka_options())  # bootstrap + security (A5), one helper for every job
         .option("subscribe", topic)
@@ -65,6 +65,11 @@ def read_source(spark: SparkSession, settings: Settings, topic: str, args: argpa
         .option("maxOffsetsPerTrigger", args.max_offsets_per_trigger)
         .load()
     )
+    if settings.kafka_value_format == "avro":  # B4: Avro -> contract JSON, so bronze/silver stay unchanged
+        from cryptopipe.avro.spark import decode_kafka_values
+
+        df = decode_kafka_values(df, topic, settings)
+    return df
 
 
 def bronze_records(df: DataFrame) -> DataFrame:
