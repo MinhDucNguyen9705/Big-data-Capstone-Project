@@ -19,6 +19,10 @@
 /src/cryptopipe/jobs/batch_graph.py @memberB
 /tests/unit/graph/                  @memberB
 /deploy/spark/batch-graph.yaml      @memberB @memberA
+/src/cryptopipe/udfs/               @memberB
+/src/cryptopipe/jobs/udf_benchmark.py   @memberB
+/tests/unit/udfs/                   @memberB
+/deploy/spark/udf-benchmark.yaml    @memberB @memberA
 /tests/unit/ml/                     @memberB
 /deploy/spark/batch-ml.yaml         @memberB @memberA
 
