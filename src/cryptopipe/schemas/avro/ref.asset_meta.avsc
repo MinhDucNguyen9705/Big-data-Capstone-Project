@@ -1,0 +1,53 @@
+{
+  "type": "record",
+  "name": "AssetMeta",
+  "namespace": "io.cryptopipe.contract",
+  "doc": "Asset metadata snapshot from CoinGecko `/coins/markets`. Kafka key: canonical symbol.",
+  "fields": [
+    {
+      "name": "coingecko_id",
+      "type": "string"
+    },
+    {
+      "name": "symbol",
+      "type": "string"
+    },
+    {
+      "name": "name",
+      "type": "string"
+    },
+    {
+      "name": "categories",
+      "type": {
+        "type": "array",
+        "items": "string"
+      },
+      "default": []
+    },
+    {
+      "name": "market_cap",
+      "type": [
+        "null",
+        "double"
+      ],
+      "default": null
+    },
+    {
+      "name": "circulating_supply",
+      "type": [
+        "null",
+        "double"
+      ],
+      "default": null
+    },
+    {
+      "name": "snapshot_ts",
+      "type": "long"
+    },
+    {
+      "name": "schema_version",
+      "type": "long",
+      "default": 1
+    }
+  ]
+}

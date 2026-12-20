@@ -13,6 +13,21 @@
 # Ingestion (B)
 /src/cryptopipe/ingest/             @memberB
 /tests/unit/ingest/                 @memberB
+/src/cryptopipe/ml/                 @memberB
+/src/cryptopipe/jobs/batch_ml.py    @memberB
+/src/cryptopipe/graph/              @memberB
+/src/cryptopipe/jobs/batch_graph.py @memberB
+/tests/unit/graph/                  @memberB
+/deploy/spark/batch-graph.yaml      @memberB @memberA
+/src/cryptopipe/udfs/               @memberB
+/src/cryptopipe/jobs/udf_benchmark.py   @memberB
+/tests/unit/udfs/                   @memberB
+/deploy/spark/udf-benchmark.yaml    @memberB @memberA
+/tests/unit/ml/                     @memberB
+/deploy/spark/batch-ml.yaml         @memberB @memberA
+/src/cryptopipe/avro/               @memberB
+/tests/unit/avro/                   @memberB
+/deploy/schema-registry/            @memberB @memberA
 
 # Speed layer (C)
 /src/cryptopipe/transforms/         @memberC

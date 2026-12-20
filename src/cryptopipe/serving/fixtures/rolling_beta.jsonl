@@ -1,0 +1,3 @@
+{"symbol":"BTC-USDT","covariance":3.390401791505496E-5,"market_variance":3.390401791505496E-5,"n_obs":71,"beta":1.0,"date":"2025-09-30"}
+{"symbol":"ETH-USDT","covariance":5.2125808609134E-6,"market_variance":3.390401791505496E-5,"n_obs":71,"beta":0.15374522494570686,"date":"2025-09-30"}
+{"symbol":"SOL-USDT","covariance":6.453247332629258E-7,"market_variance":3.390401791505496E-5,"n_obs":71,"beta":0.01903387188149083,"date":"2025-09-30"}

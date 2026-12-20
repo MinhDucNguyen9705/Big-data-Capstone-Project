@@ -65,7 +65,8 @@ class IsolatedProducer:
 def measure(spark: SparkSession, settings: Settings, csv: Path, speed: int, partitions: int, max_offsets: int):
     with temporary_topic(settings, partitions) as topic:
         root = settings.lake_path(contracts.LAKE_DEV, "c", topic)
-        isolated = settings.model_copy(update={"checkpoint_root": f"{root}/checkpoints"})
+        # The CSV replayer emits JSON on a temporary topic without a registry subject.
+        isolated = settings.model_copy(update={"checkpoint_root": f"{root}/checkpoints", "kafka_value_format": "json"})
         args = argparse.Namespace(
             source=None,
             once=False,
@@ -75,7 +76,7 @@ def measure(spark: SparkSession, settings: Settings, csv: Path, speed: int, part
         )
         producer = IsolatedProducer(settings, topic)
         output = f"{root}/bronze"
-        records = bronze_records(read_source(spark, settings, topic, args))
+        records = bronze_records(read_source(spark, isolated, topic, args))
         writer = parquet_writer(records, output, (contracts.PARTITION_DATE, contracts.PARTITION_HOUR))
         query = start_query(writer, isolated, "stream_load", "trades", args)
         try:

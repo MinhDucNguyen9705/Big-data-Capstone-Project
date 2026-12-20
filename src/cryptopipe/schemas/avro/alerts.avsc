@@ -1,0 +1,49 @@
+{
+  "type": "record",
+  "name": "Alert",
+  "namespace": "io.cryptopipe.contract",
+  "doc": "A detection from the speed layer (C2), e.g. a whale trade or a volume spike. Kafka key: symbol.",
+  "fields": [
+    {
+      "name": "alert_id",
+      "type": "string"
+    },
+    {
+      "name": "symbol",
+      "type": "string"
+    },
+    {
+      "name": "type",
+      "type": "string"
+    },
+    {
+      "name": "severity",
+      "type": "string"
+    },
+    {
+      "name": "value",
+      "type": "double"
+    },
+    {
+      "name": "threshold",
+      "type": "double"
+    },
+    {
+      "name": "event_ts",
+      "type": "long"
+    },
+    {
+      "name": "details",
+      "type": {
+        "type": "map",
+        "values": "string"
+      },
+      "default": {}
+    },
+    {
+      "name": "schema_version",
+      "type": "long",
+      "default": 1
+    }
+  ]
+}

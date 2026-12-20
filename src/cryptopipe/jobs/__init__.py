@@ -9,5 +9,10 @@ JOBS: dict[str, tuple[str, str, str]] = {
     "stream_load": ("cryptopipe.jobs.stream_load", "C", "C4"),
     "batch_load_archive": ("cryptopipe.jobs.batch_load_archive", "D", "A6"),
     "batch_silver": ("cryptopipe.jobs.batch_silver", "D", "A6"),
+    "batch_analytics": ("cryptopipe.jobs.batch_analytics", "D", "D2-D4"),
     "profile": ("cryptopipe.jobs.profile", "D", "A8"),
+    "batch_ml": ("cryptopipe.jobs.batch_ml", "B", "B2"),
+    "batch_graph": ("cryptopipe.jobs.batch_graph", "B", "B3"),
+    "batch_stats": ("cryptopipe.jobs.batch_stats", "E", "E1"),
+    "udf_benchmark": ("cryptopipe.jobs.udf_benchmark", "B", "B1"),
 }

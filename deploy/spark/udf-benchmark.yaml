@@ -1,0 +1,73 @@
+# Owner: B (Ingestion -> analytics), task B1. Copied from deploy/spark/examples/batch-template.yaml (A4).
+# One-off benchmark of the business rules (whale tier, symbol normalisation) as Python UDF / Arrow UDF / pandas_udf /
+# native expressions over silver/trades. Not named batch-*.yaml, so `make deploy WITH_JOBS=1` never applies it, and
+# the schedule is suspended: it only runs on demand. batch-run reads this file when the object is not deployed:
+#   make batch-run JOB=udf-benchmark ARGS="--source silver --recent-days 3 --repeats 3" WAIT=1
+#   make batch-run JOB=udf-benchmark ARGS="--source synthetic --rows 20000000" WAIT=1
+# Result: Markdown table in the driver log and /lake/_dev/b/udf_benchmark/<run id>.json
+apiVersion: sparkoperator.k8s.io/v1beta2
+kind: ScheduledSparkApplication
+metadata:
+  name: udf-benchmark
+  namespace: spark
+  labels:
+    app.kubernetes.io/part-of: crypto-pipeline
+    app.kubernetes.io/component: batch
+spec:
+  schedule: "0 3 1 1 *"                # placeholder: never fires while suspended
+  suspend: true                        # on demand only (make batch-run)
+  concurrencyPolicy: Forbid            # two benchmarks at once would distort the timings
+  successfulRunHistoryLimit: 1
+  failedRunHistoryLimit: 3
+  template:
+    type: Python
+    pythonVersion: "3"
+    mode: cluster
+    sparkVersion: 3.5.9
+    image: cryptopipe-spark:latest
+    imagePullPolicy: IfNotPresent
+    mainApplicationFile: local:///opt/cryptopipe/jobs/udf_benchmark.py
+    arguments: ["--source", "silver", "--recent-days", "3", "--repeats", "3"]
+    hadoopConfigMap: hadoop-conf
+    sparkConf:
+      spark.kubernetes.driver.service.deleteOnTermination: "true"
+      spark.sql.shuffle.partitions: "8"
+    restartPolicy:
+      type: OnFailure
+      onFailureRetries: 1
+      onFailureRetryInterval: 60
+      onSubmissionFailureRetries: 3
+      onSubmissionFailureRetryInterval: 30
+    timeToLiveSeconds: 3600
+    driver:
+      tolerations:
+        - { key: node-role.kubernetes.io/control-plane, operator: Exists, effect: NoSchedule }
+      cores: 1
+      coreLimit: "1"
+      memory: 1g
+      memoryOverhead: 384m
+      serviceAccount: spark
+      envFrom:
+        - configMapRef: { name: cryptopipe-env }
+      labels:
+        app.kubernetes.io/part-of: crypto-pipeline
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "4040"
+        prometheus.io/path: /metrics/prometheus/
+    executor:
+      tolerations:
+        - { key: node-role.kubernetes.io/control-plane, operator: Exists, effect: NoSchedule }
+      instances: 1
+      cores: 2                         # 2 Python workers per executor for the UDF variants
+      coreLimit: "2"
+      memory: 2g
+      memoryOverhead: 1g                 # Python UDF / pandas_udf workers live in overhead memory
+      envFrom:
+        - configMapRef: { name: cryptopipe-env }
+      labels:
+        app.kubernetes.io/part-of: crypto-pipeline
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "4040"
+        prometheus.io/path: /metrics/executors/prometheus/

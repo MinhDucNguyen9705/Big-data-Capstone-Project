@@ -1,0 +1,9 @@
+{"symbol":"BTC-USDT","autocorr":0.07578992667418276,"n_obs":70,"lag_hours":1,"date":"2025-09-30"}
+{"symbol":"BTC-USDT","autocorr":-0.030773474570496027,"n_obs":65,"lag_hours":6,"date":"2025-09-30"}
+{"symbol":"BTC-USDT","autocorr":-0.1885132079583717,"n_obs":47,"lag_hours":24,"date":"2025-09-30"}
+{"symbol":"ETH-USDT","autocorr":-0.11749878947882639,"n_obs":70,"lag_hours":1,"date":"2025-09-30"}
+{"symbol":"ETH-USDT","autocorr":0.11455423116866023,"n_obs":65,"lag_hours":6,"date":"2025-09-30"}
+{"symbol":"ETH-USDT","autocorr":0.11177712093309465,"n_obs":47,"lag_hours":24,"date":"2025-09-30"}
+{"symbol":"SOL-USDT","autocorr":-0.03200893293860116,"n_obs":70,"lag_hours":1,"date":"2025-09-30"}
+{"symbol":"SOL-USDT","autocorr":-0.006135388450157902,"n_obs":65,"lag_hours":6,"date":"2025-09-30"}
+{"symbol":"SOL-USDT","autocorr":-0.26304008364917153,"n_obs":47,"lag_hours":24,"date":"2025-09-30"}

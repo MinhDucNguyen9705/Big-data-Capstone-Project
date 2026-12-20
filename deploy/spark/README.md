@@ -6,7 +6,9 @@ Speed-layer manifests: `stream-bronze.yaml`, `stream-ohlcv.yaml`, shared `stream
 Prerequisites: namespace `spark`, Spark Operator with the `SparkApplication` CRD, built/loaded
 `cryptopipe-spark:dev` image, Kafka/topics, HDFS, Cassandra and applied `cql/schema.cql`.
 
-1. Edit `stream-config.yaml` for the platform's service names and endpoints.
+1. Edit `stream-config.yaml` for the platform's service names and endpoints. Bronze and OHLCV inherit
+   the Kafka value format and schema registry URL from the platform's `cryptopipe-env` ConfigMap.
+   Without that ConfigMap they default to JSON. Restart both readers when the format changes.
 2. Create `/spark-events` on HDFS and allow Spark's user (UID 185 in the image) to write it. Allow access to
    the configured lake/checkpoint roots too. Enable the History Server against that same event-log directory.
 3. Apply RBAC and environment, then the applications:
@@ -64,8 +66,10 @@ crypto job run stream_alerts --local --once --sink parquet
 
 ## Driver metrics (C4)
 
-The four manifests enable `--metrics`. Once the Prometheus Operator is installed, apply
-`kubectl apply -f deploy/spark/speed/metrics.yaml`. Only on a cluster already using the platform's
+The four manifests enable `--metrics`. Each driver serves the C and E metrics on one endpoint.
+The monitoring stack's `cryptopipe-progress` job scrapes Bronze and OHLCV. For the additional
+market and alert drivers, apply `kubectl apply -f deploy/spark/speed/metrics.yaml` after installing
+the Prometheus Operator. Only on a cluster already using the platform's
 SECURE=1 network policies, also apply `kubectl apply -f deploy/spark/speed/metrics-secure.yaml`.
 Remove these extra policies before switching back to the plain profile. Port 8000 must match
 CRYPTO_METRICS_PORT. For a local scrape, enable the flag and open /metrics on that port.
@@ -73,12 +77,14 @@ CRYPTO_METRICS_PORT. For a local scrape, enable the flag and open /metrics on th
 Grafana queries for E (select one Kafka-reading query so the same topic is not counted twice) include
 
 ```promql
-sum by (topic) (crypto_stream_offset_lag{query="stream_ohlcv_dedupe"})
+crypto_stream_offset_lag{query="stream_ohlcv_dedupe"}
+crypto_stream_partition_offset_lag{query="stream_ohlcv_dedupe"}
 sum by (reason) (increase(crypto_stream_rejects_total[5m]))
 max by (query) (crypto_stream_state_bytes)
 max by (query) (crypto_stream_batch_duration_seconds)
 ```
 
-Lag is the sum of latest minus end offsets for matching Kafka partitions in Spark progress.
-An absent series means unknown. The last rejection counts are in `crypto_stream_batch_rejects`.
+The dashboard uses the query total only when all Kafka partitions have matching latest and end
+offsets. Otherwise `crypto_stream_lag_available` is 0 and the total is absent. Per-partition
+lag remains visible for known offsets. The last rejection counts are in `crypto_stream_batch_rejects`.
 Inspect JSON `streaming_batch` logs for individual batches between Prometheus scrapes.

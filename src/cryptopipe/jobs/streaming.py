@@ -1,5 +1,5 @@
 # Owner: C (Speed layer) | Task: A6
-"""Source, checkpoint and lifecycle helpers shared by the two streaming applications."""
+"""Source, checkpoint and lifecycle helpers shared by the streaming applications."""
 
 from __future__ import annotations
 
@@ -16,6 +16,7 @@ from cryptopipe.common.spark import to_spark_path
 from cryptopipe.config import Settings
 from cryptopipe.jobs.stream_metrics import metrics
 from cryptopipe.schemas import Trade
+from cryptopipe.serving import telemetry
 
 LOG = get_logger(__name__)
 
@@ -57,7 +58,7 @@ def read_source(spark: SparkSession, settings: Settings, topic: str, args: argpa
                 F.current_timestamp(),
             ).alias("timestamp"),
         )
-    return (
+    df = (
         spark.readStream.format("kafka")
         .options(**settings.spark_kafka_options())  # bootstrap + security (A5), one helper for every job
         .option("subscribe", topic)
@@ -66,6 +67,11 @@ def read_source(spark: SparkSession, settings: Settings, topic: str, args: argpa
         .option("maxOffsetsPerTrigger", args.max_offsets_per_trigger)
         .load()
     )
+    if settings.kafka_value_format == "avro":  # B4: Avro -> contract JSON, so bronze/silver stay unchanged
+        from cryptopipe.avro.spark import decode_kafka_values
+
+        df = decode_kafka_values(df, topic, settings)
+    return df
 
 
 def bronze_records(df: DataFrame) -> DataFrame:
@@ -118,11 +124,22 @@ def wait_queries(queries: list[StreamingQuery]) -> None:
             key = str(query.id)
             if batch["batchId"] <= logged.get(key, -1):
                 continue
-            # Idle notifications may reuse the ID of the next actual micro-batch.
-            if not batch["numInputRows"] and "addBatch" not in batch.get("durationMs", {}):
+            # Seed E's no-input timer on an idle start. Spark may reuse that ID for real data.
+            idle = not batch["numInputRows"] and "addBatch" not in batch.get("durationMs", {})
+            if idle and key in logged:
                 continue
-            logged[key] = batch["batchId"]
-            metrics.record(query.name, batch)
+            logged[key] = -1 if idle else batch["batchId"]
+            # One driver endpoint serves both the dashboard totals and the partition details.
+            try:
+                telemetry.publish_progress(query.name, batch, serve=False)
+            except Exception:
+                LOG.warning("serving_progress_failed", exc_info=True)
+            if idle:
+                continue
+            try:
+                metrics.record(query.name, batch)
+            except Exception:
+                LOG.warning("stream_metrics_failed", exc_info=True)
             state = batch.get("stateOperators", [])
             LOG.info(
                 "streaming_batch",

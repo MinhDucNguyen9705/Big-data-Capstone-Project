@@ -1,0 +1,65 @@
+{
+  "type": "record",
+  "name": "Kline",
+  "namespace": "io.cryptopipe.contract",
+  "doc": "One candle as published by the exchange. `raw.klines` carries closed candles only (`is_closed=True`).",
+  "fields": [
+    {
+      "name": "exchange",
+      "type": "string"
+    },
+    {
+      "name": "symbol",
+      "type": "string"
+    },
+    {
+      "name": "interval",
+      "type": "string"
+    },
+    {
+      "name": "open_ts",
+      "type": "long"
+    },
+    {
+      "name": "close_ts",
+      "type": "long"
+    },
+    {
+      "name": "open",
+      "type": "double"
+    },
+    {
+      "name": "high",
+      "type": "double"
+    },
+    {
+      "name": "low",
+      "type": "double"
+    },
+    {
+      "name": "close",
+      "type": "double"
+    },
+    {
+      "name": "volume",
+      "type": "double"
+    },
+    {
+      "name": "quote_volume",
+      "type": "double"
+    },
+    {
+      "name": "trades",
+      "type": "long"
+    },
+    {
+      "name": "is_closed",
+      "type": "boolean"
+    },
+    {
+      "name": "schema_version",
+      "type": "long",
+      "default": 1
+    }
+  ]
+}

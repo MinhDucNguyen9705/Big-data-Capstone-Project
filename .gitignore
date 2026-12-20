@@ -21,6 +21,7 @@ dist/
 
 # local tools (e.g. winutils for Spark on Windows)
 .tools/
+.review-tools/
 
 # editors / OS
 .idea/

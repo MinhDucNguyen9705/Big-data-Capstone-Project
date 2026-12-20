@@ -2,11 +2,15 @@
 """Prometheus metrics from committed Spark progress, independent of Kafka consumer groups."""
 
 import json
+import logging
 from contextlib import contextmanager
 
 from prometheus_client import CollectorRegistry, Counter, Gauge, start_http_server
 
 from cryptopipe.config import Settings
+from cryptopipe.serving import telemetry
+
+LOG = logging.getLogger(__name__)
 
 
 def _offsets(raw) -> dict[tuple[str, str], int]:
@@ -40,10 +44,10 @@ def offset_lag(progress: dict) -> dict[tuple[str, str], int]:
 
 
 class StreamMetrics:
-    def __init__(self):
-        self.registry = CollectorRegistry()
+    def __init__(self, registry: CollectorRegistry | None = None):
+        self.registry = registry if registry is not None else CollectorRegistry()
         self.lag = Gauge(
-            "crypto_stream_offset_lag",
+            "crypto_stream_partition_offset_lag",
             "Latest minus processed Kafka offset",
             ["query", "topic", "partition"],
             registry=self.registry,
@@ -88,7 +92,12 @@ class StreamMetrics:
         if not enabled:
             yield None
             return
-        server, thread = start_http_server(settings.metrics_port, registry=self.registry)
+        try:
+            server, thread = start_http_server(settings.metrics_port, registry=self.registry)
+        except OSError:
+            LOG.warning("stream_metrics_bind_failed", exc_info=True)
+            yield None
+            return
         try:
             yield server
         finally:
@@ -97,4 +106,5 @@ class StreamMetrics:
             thread.join()
 
 
-metrics = StreamMetrics()
+# E owns crypto_stream_offset_lag{query} and the alert rules that consume it.
+metrics = StreamMetrics(telemetry.REGISTRY)

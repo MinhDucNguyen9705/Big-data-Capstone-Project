@@ -122,3 +122,28 @@ Timings (local[*], default 1 GB heap): `batch_load_archive` trades 30.9 s, kline
 * Paste here: symbols, date ranges, number of files, CSV size, Parquet size, rows per symbol/day
   (`crypto job run profile --detail`), and `hdfs dfs -ls /lake/silver/trades`.
 * Live data accumulated: messages per topic per day (from `bronze/trades`, `bronze/klines`).
+
+## 5. Gold analytics and batch experiments (D2–D4)
+
+`batch_analytics` builds `gold/indicators_1m` and `gold/indicators_1h` from `silver/klines`, and
+`gold/spread_1m` from live Binance/Coinbase trades. Indicator windows are computed with Spark window functions;
+EMA and Wilder RSI retain per-symbol state in a grouped Pandas operation. `percentile_approx`, pivot/unpivot, and
+a grouped-aggregate Pandas UDF for daily realized volatility are included; diagnostics are written under
+`_profile/`. Add `--write-cassandra` in the cluster to upsert hourly indicators to Cassandra. A `--dates` filter
+is applied after the window calculations, so a requested output day still has its preceding bars available for
+warm-up.
+
+```bash
+crypto job run batch_analytics --local --stage indicators --lake-root /tmp/crypto-lake
+crypto job run batch_analytics --local --stage joins --lake-root /tmp/crypto-lake
+crypto job run batch_analytics --local --stage perf --lake-root /tmp/crypto-lake \
+  --dates 2025-09-01,2025-09-02 --sample-rows 100000
+```
+
+The joins stage prints formatted plans for sort-merge exchange spread. Pass `--metadata <contract-v2 AssetMeta
+JSONL>` and `--fear-greed <contract-v2 FearGreed JSONL>` to also execute the broadcast metadata, AQE skew join
+versus explicit salting, and multi-way reference-data join. The performance stage prints plans and stores
+timings/counts in `_profile/performance/` for partition pruning, memory/disk cache, bucketed joins, AQE, CBO and
+shuffle partition tuning. Run the full D4 matrix on the
+team VM with the Hive Metastore enabled; the local sample is for checking plans and command behavior, not report
+measurements. Keep Spark UI screenshots outside the repository, as required by the milestone plan.

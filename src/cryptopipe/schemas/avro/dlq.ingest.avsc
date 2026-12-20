@@ -1,0 +1,29 @@
+{
+  "type": "record",
+  "name": "DlqRecord",
+  "namespace": "io.cryptopipe.contract",
+  "doc": "Value of topic `dlq.ingest`: a message a producer could not validate, with the reason.",
+  "fields": [
+    {
+      "name": "source",
+      "type": "string"
+    },
+    {
+      "name": "reason",
+      "type": "string"
+    },
+    {
+      "name": "raw",
+      "type": "string"
+    },
+    {
+      "name": "ingest_ts",
+      "type": "long"
+    },
+    {
+      "name": "schema_version",
+      "type": "long",
+      "default": 1
+    }
+  ]
+}

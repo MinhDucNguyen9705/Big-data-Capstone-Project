@@ -17,14 +17,18 @@ REQUIRED = TRADE_COLUMNS
 _EPOCH = Trade.model_json_schema()["properties"]["event_ts"]
 
 
-def trade_rules(symbols: list[str]) -> list[tuple[str, Column]]:
+def trade_rules(symbols: list[str], has_unknown_fields: bool = False) -> list[tuple[str, Column]]:
     """Ordered (reason, condition-that-fails) pairs; the first failing rule is the row's reason."""
     now_ms = F.expr("unix_millis(current_timestamp())")
     return [
         ("malformed", F.greatest(*(F.col(c).isNull() for c in REQUIRED))),
         (
             "unknown_fields",
-            F.size(F.array_except(F.json_object_keys(RAW_COLUMN), F.array(*(F.lit(c) for c in TRADE_COLUMNS)))) > 0,
+            (
+                F.size(F.array_except(F.json_object_keys(RAW_COLUMN), F.array(*(F.lit(c) for c in TRADE_COLUMNS)))) > 0
+                if not has_unknown_fields
+                else F.col("_unknown_fields")
+            ),
         ),
         ("unsupported_schema_version", F.col("schema_version") != SCHEMA_VERSION),
         ("unknown_exchange", ~F.col("exchange").isin(*EXCHANGES)),
@@ -60,10 +64,11 @@ def validate_trades(
     """
     symbols = symbols if symbols is not None else load_symbols().canonicals
     reason = F.lit(None).cast("string")
-    rules = trade_rules(symbols)
+    # Silver has already computed the unknown-key flag while parsing the JSON map.
+    rules = trade_rules(symbols, has_unknown_fields="_unknown_fields" in df.columns)
     for name, failed in reversed(rules):
         reason = F.when(failed, F.lit(name)).otherwise(reason)
-    flagged = df.withColumn(QUARANTINE_REASON, reason)
+    flagged = df.withColumn(QUARANTINE_REASON, reason).drop("_unknown_fields")
     good = flagged.filter(F.col(QUARANTINE_REASON).isNull()).drop(QUARANTINE_REASON, RAW_COLUMN)
     bad = flagged.filter(F.col(QUARANTINE_REASON).isNotNull())
     if observe_rejects:

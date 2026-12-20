@@ -11,6 +11,8 @@ license = { text = "MIT" }
 requires-python = ">=3.11,<3.12"
 dependencies = [
   "pyspark>=3.5,<3.6",
+  "pandas>=2.0,<3",
+  "pyarrow>=12",
   "pydantic>=2",
   "pydantic-settings",
   "typer",
@@ -20,10 +22,16 @@ dependencies = [
   "prometheus-client",
   "pyyaml",
   "cassandra-driver",
+  "graphframes-py==0.12.3",  # B3; same version as the jar in docker/spark/jars.txt
+  "fastavro==1.12.1",  # B4: Avro wire format
 ]
 
 [project.optional-dependencies]
 speed = ["pandas>=2.1,<3", "pyarrow>=14,<20"]
+serving = [
+  "streamlit>=1.40,<2",
+  "plotly>=5.24,<7",
+]
 dev = [
   "cryptopipe[speed]",
   "pytest",
@@ -40,7 +48,7 @@ crypto = "cryptopipe.cli:app"
 where = ["src"]
 
 [tool.setuptools.package-data]
-cryptopipe = ["py.typed"]
+cryptopipe = ["py.typed", "schemas/avro/*.avsc", "serving/fixtures/*.jsonl"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
