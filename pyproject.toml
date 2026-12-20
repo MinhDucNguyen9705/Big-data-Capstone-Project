@@ -27,11 +27,13 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+speed = ["pandas>=2.1,<3", "pyarrow>=14,<20"]
 serving = [
   "streamlit>=1.40,<2",
   "plotly>=5.24,<7",
 ]
 dev = [
+  "cryptopipe[speed]",
   "pytest",
   "pytest-asyncio",
   "chispa",

@@ -12,7 +12,7 @@ spec:
   imagePullPolicy: IfNotPresent
   mainApplicationFile: local:///opt/cryptopipe/run_job.py
   sparkVersion: 3.5.9
-  arguments: [stream_bronze, --trigger, "1 minute", --starting-offsets, earliest, --max-offsets-per-trigger, "100000"]
+  arguments: [stream_bronze, --metrics, --trigger, "1 minute", --starting-offsets, earliest, --max-offsets-per-trigger, "100000"]
   restartPolicy:
     type: Always
     onFailureRetryInterval: 10
@@ -36,6 +36,7 @@ spec:
     memoryOverhead: 384m
     serviceAccount: cryptopipe-streaming
     envFrom:
+      - configMapRef: { name: cryptopipe-env, optional: true }
       - configMapRef:
           name: crypto-streaming-env
     tolerations: &controlPlane
@@ -46,6 +47,7 @@ spec:
     memory: 1g
     memoryOverhead: 384m
     envFrom:
+      - configMapRef: { name: cryptopipe-env, optional: true }
       - configMapRef:
           name: crypto-streaming-env
     tolerations: *controlPlane

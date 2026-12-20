@@ -14,6 +14,7 @@ spec:
   sparkVersion: 3.5.9
   arguments:
     - stream_ohlcv
+    - --metrics
     - --trigger
     - 10 seconds
     - --dedupe-watermark
@@ -51,6 +52,7 @@ spec:
       - { name: MALLOC_ARENA_MAX, value: "2" }   # see above: bounded native memory
     serviceAccount: cryptopipe-streaming
     envFrom:
+      - configMapRef: { name: cryptopipe-env, optional: true }
       - configMapRef:
           name: crypto-streaming-env
   executor:
@@ -61,5 +63,6 @@ spec:
     env:
       - { name: MALLOC_ARENA_MAX, value: "2" }
     envFrom:
+      - configMapRef: { name: cryptopipe-env, optional: true }
       - configMapRef:
           name: crypto-streaming-env

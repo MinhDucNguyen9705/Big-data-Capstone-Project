@@ -1,5 +1,5 @@
 # Owner: C (Speed layer) | Task: A6
-"""Source, checkpoint and lifecycle helpers shared by the two streaming applications."""
+"""Source, checkpoint and lifecycle helpers shared by the streaming applications."""
 
 from __future__ import annotations
 
@@ -14,7 +14,9 @@ from cryptopipe import contracts
 from cryptopipe.common.logging import get_logger
 from cryptopipe.common.spark import to_spark_path
 from cryptopipe.config import Settings
+from cryptopipe.jobs.stream_metrics import metrics
 from cryptopipe.schemas import Trade
+from cryptopipe.serving import telemetry
 
 LOG = get_logger(__name__)
 
@@ -122,12 +124,20 @@ def wait_queries(queries: list[StreamingQuery]) -> None:
             key = str(query.id)
             if batch["batchId"] <= logged.get(key, -1):
                 continue
-            logged[key] = batch["batchId"]
-            # E2/E4 consumes the existing progress feed; telemetry must never fail C's data query.
+            # Seed E's no-input timer on an idle start. Spark may reuse that ID for real data.
+            idle = not batch["numInputRows"] and "addBatch" not in batch.get("durationMs", {})
+            if idle and key in logged:
+                continue
+            logged[key] = -1 if idle else batch["batchId"]
+            # One driver endpoint serves both the dashboard totals and the partition details.
             try:
-                from cryptopipe.serving.telemetry import publish_progress
-
-                publish_progress(query.name, batch)
+                telemetry.publish_progress(query.name, batch, serve=False)
+            except Exception:
+                LOG.warning("serving_progress_failed", exc_info=True)
+            if idle:
+                continue
+            try:
+                metrics.record(query.name, batch)
             except Exception:
                 LOG.warning("stream_metrics_failed", exc_info=True)
             state = batch.get("stateOperators", [])
@@ -137,8 +147,10 @@ def wait_queries(queries: list[StreamingQuery]) -> None:
                     "query": query.name,
                     "batch_id": batch["batchId"],
                     "input_rows": batch["numInputRows"],
+                    "rejects": batch.get("observedMetrics", {}).get("rejects", {}),
                     "watermark": batch.get("eventTime", {}).get("watermark"),
                     "rows_dropped_by_watermark": sum(op.get("numRowsDroppedByWatermark", 0) for op in state),
+                    "state_bytes": sum(op.get("memoryUsedBytes", 0) for op in state),
                     "state_rows": sum(op.get("numRowsTotal", 0) for op in state),
                     "duration_ms": batch.get("durationMs", {}),
                 },

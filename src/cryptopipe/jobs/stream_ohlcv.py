@@ -17,6 +17,7 @@ from cryptopipe import contracts
 from cryptopipe.common.logging import setup_logging
 from cryptopipe.common.spark import get_spark
 from cryptopipe.config import Settings
+from cryptopipe.jobs.stream_metrics import metrics
 from cryptopipe.jobs.streaming import (
     checkpoint,
     parquet_writer,
@@ -37,7 +38,9 @@ from cryptopipe.transforms.quality import validate_trades
 
 def run(spark: SparkSession, settings: Settings, args: argparse.Namespace) -> None:
     raw = read_source(spark, settings, contracts.TOPIC_RAW_TRADES.name, args)
-    good, bad = validate_trades(parse_trades(raw), symbols=load_symbols(settings.symbols_file).canonicals)
+    good, bad = validate_trades(
+        parse_trades(raw), symbols=load_symbols(settings.symbols_file).canonicals, observe_rejects=True
+    )
     unique = dedupe_trades(good, streaming=True, watermark=args.dedupe_watermark)
     handoff = checkpoint(settings, "stream_ohlcv", "trades")
     # Create only the directory. Explicit schema lets downstream readers start before the first batch.
@@ -111,11 +114,14 @@ def main(argv: list[str] | None = None) -> int:
     cli.add_argument("--sink", choices=["cassandra", "parquet"], default="cassandra")
     cli.add_argument("--dedupe-watermark", default="2 minutes")
     cli.add_argument("--candle-watermark", default="30 seconds")
+    cli.add_argument("--metrics", action="store_true", help="Serve Prometheus metrics on CRYPTO_METRICS_PORT")
     args = cli.parse_args(argv)
     setup_logging()
     spark = get_spark("crypto-stream-ohlcv", local=args.local)
     try:
-        run(spark, Settings(), args)
+        settings = Settings()
+        with metrics.serve(settings, args.metrics):
+            run(spark, settings, args)
         return 0
     finally:
         spark.stop()
