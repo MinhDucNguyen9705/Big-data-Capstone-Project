@@ -194,3 +194,10 @@ def test_live_pipeline_consumes_handoff_and_cleans_up_on_failure(spark, tmp_path
     updates = spark.read.parquet(settings.lake_path("_preview", "ohlcv_updates"))
     row = updates.orderBy(F.desc("batch_id")).first()
     assert (row.trades, row.volume, row.close) == (2, 2.0, 120.0)
+
+
+def test_data_loss_is_only_allowed_on_request():
+    from cryptopipe.jobs.streaming import parser
+
+    assert parser("stream_bronze", "1 minute").parse_args([]).allow_data_loss is False
+    assert parser("stream_bronze", "1 minute").parse_args(["--allow-data-loss"]).allow_data_loss is True

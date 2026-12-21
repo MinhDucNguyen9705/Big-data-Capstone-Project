@@ -2,7 +2,9 @@
 # Deploy everything onto the cluster created by cluster-up.sh, in dependency order, waiting at each step.
 # Owner: A (Platform). Idempotent; never deletes data (only the finished hdfs-init-lake Job, to rerun it).
 # Usage: PROFILE=local|lite|cloud WITH_JOBS=0|1 SECURE=0|1 deploy/scripts/deploy-all.sh
-#   WITH_JOBS=1 also applies C's deploy/spark/stream-*.yaml and D's deploy/spark/batch-*.yaml.
+#   WITH_JOBS=1 also applies C's deploy/spark/stream-*.yaml and speed/stream-*.yaml (with their metrics Service), and
+#   the batch-*.yaml schedules. WITH_SERVING=1 / WITH_LOGGING=1 (read by deploy/monitoring/install.sh) add E's
+#   Streamlit app and Loki + Alloy.
 #   SECURE=1 adds the A5 security layer (deploy/security/README.md): Kafka TLS + SCRAM + ACLs, per-component
 #   credentials, HDFS permissions per user, Cassandra auth, NetworkPolicies. Unset = keep what the cluster runs.
 set -euo pipefail
@@ -79,10 +81,16 @@ run_if_exists deploy/ingest/install.sh
 
 if [[ "$WITH_JOBS" == 1 ]]; then
   shopt -s nullglob
-  jobs=("$DEPLOY_DIR"/spark/stream-*.yaml "$DEPLOY_DIR"/spark/batch-*.yaml)
+  jobs=("$DEPLOY_DIR"/spark/stream-*.yaml "$DEPLOY_DIR"/spark/speed/stream-*.yaml "$DEPLOY_DIR"/spark/batch-*.yaml)
   shopt -u nullglob
   if ((${#jobs[@]})); then
     for f in "${jobs[@]}"; do apply_pipeline_job "$f"; done
+    # C4: scrape the market and alerts drivers too (needs the Prometheus Operator CRDs from monitoring/install.sh)
+    if [[ -f "$DEPLOY_DIR/spark/speed/metrics.yaml" ]] && k get crd servicemonitors.monitoring.coreos.com >/dev/null 2>&1; then
+      k apply -f "$DEPLOY_DIR/spark/speed/metrics.yaml" >/dev/null
+      if secure_mode; then k apply -f "$DEPLOY_DIR/spark/speed/metrics-secure.yaml" >/dev/null
+      else k delete -f "$DEPLOY_DIR/spark/speed/metrics-secure.yaml" --ignore-not-found >/dev/null; fi
+    fi
   else
     SKIPPED+=("deploy/spark/stream-*.yaml, batch-*.yaml (none yet)")
   fi

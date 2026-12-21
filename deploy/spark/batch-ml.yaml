@@ -60,8 +60,10 @@ spec:
       instances: 1
       cores: 2                         # CrossValidator(parallelism=2) fits two grid points at once
       coreLimit: "2"
-      memory: 2g
-      memoryOverhead: 512m
+      # 2g + 512m was OOMKilled (exit 137) three times on the 2-year archive in the E5 clean-cluster rehearsal;
+      # 3g + 1536m completed the same run (as of 2025-09-30) in 51 min on crypto-vm.
+      memory: 3g
+      memoryOverhead: 1536m
       envFrom:
         - configMapRef: { name: cryptopipe-env }
       labels:

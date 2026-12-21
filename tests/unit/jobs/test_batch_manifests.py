@@ -35,7 +35,8 @@ def test_manifests_exist():
     assert any(n.startswith("batch-ml.yaml") for n in names)  # B2: daily MLlib run
     assert any(n.startswith("batch-graph.yaml") for n in names)  # B3: daily GraphFrames run
     assert any(n.startswith("batch-stats.yaml") for n in names)  # E1: statistics + serving snapshots
-    assert len(SPARK_APPS) == 8
+    assert any(n.startswith("batch-gold.yaml") for n in names)  # D2/D3: gold indicators + spread (A4)
+    assert len(SPARK_APPS) == 9
 
 
 @pytest.mark.parametrize(("name", "spec"), SPARK_APPS, ids=[n for n, _ in SPARK_APPS])

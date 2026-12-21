@@ -50,6 +50,14 @@ def test_daily_view_replaces_today_instead_of_adding_it():
         merge_candles(pd.DataFrame(), pd.DataFrame(), "2025-10-01T12:00:00Z")
 
 
+def test_daily_view_accepts_cassandra_window_start_column():
+    # Live candles from Cassandra ohlcv_1m carry window_start, not ts (crashed the Statistics tab in live mode).
+    live = pd.DataFrame([candle("2025-10-01T00:00:00Z", exchange="binance")]).rename(columns={"ts": "window_start"})
+    out = merge_daily(pd.DataFrame(), live, CUTOVER)
+    assert list(out.date) == ["2025-10-01"]
+    assert list(out.volume) == [2]
+
+
 def test_heatmap_is_symmetric_latest_day_and_unknown_pairs_stay_missing():
     frame = pd.DataFrame(
         [

@@ -51,7 +51,7 @@ def merge_daily(history: pd.DataFrame, candles: pd.DataFrame, cutover) -> pd.Dat
         old["preliminary"] = old["n_bars"].lt(1440) if "n_bars" in old else True
         parts.append(old)
     if not candles.empty:
-        current = candles.copy()
+        current = candles.rename(columns={"window_start": "ts"}).copy()  # Cassandra ohlcv_1m names it window_start
         current["ts"] = pd.to_datetime(current["ts"], utc=True)
         current = current[(current["ts"] >= boundary) & (current["exchange"] == "binance")]
         current = current.drop_duplicates(["symbol", "ts"]).sort_values("ts")

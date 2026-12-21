@@ -1,0 +1,87 @@
+# Owner: A (orchestration, A4) for D's batch_analytics (D2/D3). Daily at 00:50 UTC, before batch-stats (01:10),
+# batch-ml (01:30) and batch-graph (01:50), which read gold/indicators_1h. Rebuilds the gold indicators from all of
+# silver/klines (dynamic partition overwrite, so reruns are idempotent) and upserts indicators_1h to Cassandra.
+# The joins stage (gold/spread_1m) re-parses every live bronze trade without --dates (hours on the VM), and the job has
+# no "yesterday" option, so it runs as a one-off for chosen days:
+#   make batch-run JOB=batch-gold ARGS="--stage joins --dates 2026-12-19,2026-12-20" WAIT=1
+apiVersion: sparkoperator.k8s.io/v1beta2
+kind: ScheduledSparkApplication
+metadata:
+  name: batch-gold
+  namespace: spark
+  labels:
+    app.kubernetes.io/part-of: crypto-pipeline
+    app.kubernetes.io/component: batch
+spec:
+  schedule: 50 0 * * *
+  concurrencyPolicy: Forbid
+  successfulRunHistoryLimit: 1
+  failedRunHistoryLimit: 3
+  template:
+    type: Python
+    pythonVersion: '3'
+    mode: cluster
+    sparkVersion: 3.5.9
+    image: cryptopipe-spark:latest
+    imagePullPolicy: IfNotPresent
+    mainApplicationFile: local:///opt/cryptopipe/jobs/batch_analytics.py
+    arguments:
+    - --stage
+    - indicators
+    - --write-cassandra
+    hadoopConfigMap: hadoop-conf
+    sparkConf:
+      spark.kubernetes.driver.service.deleteOnTermination: 'true'
+      spark.sql.shuffle.partitions: '16'
+      spark.sql.execution.arrow.pyspark.enabled: 'true'
+    restartPolicy:
+      type: OnFailure
+      onFailureRetries: 1
+      onFailureRetryInterval: 60
+      onSubmissionFailureRetries: 3
+      onSubmissionFailureRetryInterval: 30
+    timeToLiveSeconds: 3600
+    driver:
+      tolerations:
+      - key: node-role.kubernetes.io/control-plane
+        operator: Exists
+        effect: NoSchedule
+      cores: 1
+      coreLimit: '1'
+      memory: 1500m
+      memoryOverhead: 384m
+      serviceAccount: spark
+      envFrom:
+      - configMapRef:
+          name: cryptopipe-env
+      labels:
+        app.kubernetes.io/part-of: crypto-pipeline
+      annotations:
+        prometheus.io/scrape: 'true'
+        prometheus.io/port: '4040'
+        prometheus.io/path: /metrics/prometheus/
+      env:
+      - name: PROMETHEUS_PUSHGATEWAY_URL
+        value: http://batch-metrics.monitoring:9091
+    executor:
+      tolerations:
+      - key: node-role.kubernetes.io/control-plane
+        operator: Exists
+        effect: NoSchedule
+      instances: 1
+      cores: 2
+      coreLimit: '2'
+      memory: 3g
+      memoryOverhead: 4g  # D2's per-symbol pandas step (EMA/RSI over ~1M 1m bars) OOMKilled with 1g
+      envFrom:
+      - configMapRef:
+          name: cryptopipe-env
+      labels:
+        app.kubernetes.io/part-of: crypto-pipeline
+      annotations:
+        prometheus.io/scrape: 'true'
+        prometheus.io/port: '4040'
+        prometheus.io/path: /metrics/executors/prometheus/
+      env:
+      - name: PROMETHEUS_PUSHGATEWAY_URL
+        value: http://batch-metrics.monitoring:9091

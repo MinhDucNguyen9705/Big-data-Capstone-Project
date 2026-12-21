@@ -30,6 +30,11 @@ def parser(job: str, trigger: str) -> argparse.ArgumentParser:
     out.add_argument("--starting-offsets", default="earliest", help="Kafka initial offsets; ignored on recovery")
     out.add_argument("--max-offsets-per-trigger", type=int, default=100000)
     out.add_argument("--max-files-per-trigger", type=int, default=1)
+    out.add_argument(
+        "--allow-data-loss",
+        action="store_true",
+        help="Recovery only: skip checkpointed Kafka offsets that retention already deleted (failOnDataLoss=false)",
+    )
     return out
 
 
@@ -63,7 +68,8 @@ def read_source(spark: SparkSession, settings: Settings, topic: str, args: argpa
         .options(**settings.spark_kafka_options())  # bootstrap + security (A5), one helper for every job
         .option("subscribe", topic)
         .option("startingOffsets", args.starting_offsets)
-        .option("failOnDataLoss", "true")
+        # A restart after an outage longer than topic retention needs --allow-data-loss once; never by default.
+        .option("failOnDataLoss", "false" if getattr(args, "allow_data_loss", False) else "true")
         .option("maxOffsetsPerTrigger", args.max_offsets_per_trigger)
         .load()
     )

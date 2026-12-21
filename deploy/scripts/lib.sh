@@ -161,6 +161,10 @@ apply_pipeline_job() {
   case "$(basename "$1")" in
     stream-bronze.yaml) k_apply_workloads -f "$1" --kafka-user stream-bronze --hadoop-user stream ;;
     stream-ohlcv.yaml) k_apply_workloads -f "$1" --kafka-user stream-ohlcv --hadoop-user stream --cassandra-role writer ;;
+    # C1/C2 (deploy/spark/speed, identities from deploy/spark/README.md): market reads gold bars from HDFS only,
+    # alerts also publishes to the alerts topic
+    stream-market.yaml) k_apply_workloads -f "$1" --hadoop-user stream --cassandra-role writer ;;
+    stream-alerts.yaml) k_apply_workloads -f "$1" --kafka-user stream-ohlcv --hadoop-user stream --cassandra-role writer ;;
     batch-*.yaml) k_apply_workloads -f "$1" --kafka-user batch --hadoop-user batch --cassandra-role writer ;;
     *) k apply -f "$1" ;;
   esac

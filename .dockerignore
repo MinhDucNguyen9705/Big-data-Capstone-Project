@@ -13,3 +13,6 @@ tests
 docs
 deploy
 .env
+# E3: the serving image (deploy/serving/Dockerfile) needs its requirements and the gold fixtures for fixture mode
+!deploy/serving/requirements.txt
+!tests/fixtures/gold

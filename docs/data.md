@@ -115,13 +115,37 @@ Timings (local[*], default 1 GB heap): `batch_load_archive` trades 30.9 s, kline
 (trades + klines + bucketed table) 146.6 s; replay of one day (2.73 M trades) at full speed in dry-run 11.3 s
 (about 240 k msg/s), and `--speed 50` keeps 49x real time.
 
-## 4. Checkpoint dataset (to fill in on the cluster, task A8)
+## 4. Checkpoint dataset (measured on the team VM, 2026-12-21)
 
-* Target: 30 days of trades for the 10 tracked symbols + 2 years of 1m klines (`make data-download`, then
-  `hdfs dfs -put` or `--dest hdfs://...`), `batch_load_archive`, `batch_silver`, `profile`.
-* Paste here: symbols, date ranges, number of files, CSV size, Parquet size, rows per symbol/day
-  (`crypto job run profile --detail`), and `hdfs dfs -ls /lake/silver/trades`.
-* Live data accumulated: messages per topic per day (from `bronze/trades`, `bronze/klines`).
+Built with `batch_load_archive`, then `batch_silver` (klines in one run, archive trades in three 10-day runs), then
+`profile --detail`, on the kind cluster of the GCP e2-standard-8 VM (8 vCPU, 32 GB). Symbols: ADA, AVAX, BNB, BTC,
+DOGE, ETH, LINK, LTC, SOL, XRP (all `-USDT`, Binance).
+
+| Input | Dates | Files | Size |
+|---|---|---|---|
+| Raw archive CSV (`raw/archive`) | trades 2025-09-01..30, klines 2023-10-01..2025-09-30 | 540 | 26.7 GB |
+| `bronze/archive_trades` | 30 days | 279 | 3.1 GB |
+| `bronze/archive_klines` | 731 days | 4,053 | 400.4 MB |
+| `bronze/trades` (live, both exchanges) | 2026-11-30..12-20, with gaps | 8,035 | 166.2 MB |
+
+CSV to bronze Parquet ratio: 26.7 GB to 3.5 GB (0.13).
+
+| Silver table | Bronze rows | Quarantined | Duplicates removed | Silver rows | Nulls | Dates | Size |
+|---|---|---|---|---|---|---|---|
+| `silver/trades` | 376,283,398 | 0 | 3,446,973 | 372,836,425 | 0 | 39 | 1.2 GB (39 files) |
+| `silver/klines` | 10,540,721 | 0 | 3,516 | 10,537,205 | 0 | 742 | 274.7 MB |
+
+Archive trades alone: 107,592,579 (09-01..10) + 121,921,206 (09-11..20) + 135,088,265 (09-21..30) = 364,602,050 rows.
+Every symbol has 1,440 one-minute klines per archive day. Silver trades per symbol (all 39 days): ETH 101.5 M,
+BTC 69.2 M, SOL 63.6 M, DOGE 40.3 M, XRP 33.8 M, BNB 33.5 M, AVAX 9.8 M, ADA 8.4 M, LTC 7.4 M, LINK 5.3 M.
+The per symbol/day table is in `/lake/_profile/` (CSV, from `profile --detail`).
+
+`batch_silver` before/after the single-parse fix (same 2 archive days, 28,467,754 rows, local[*] on the VM, 6 GB
+driver): 1,410.4 s (20,184 rows/s) before, 283.2 s (100,522 rows/s) after, 4.98x faster, same output rows.
+
+Live data: `bronze/trades` has the days 2026-11-30..12-02, 12-04..12-08, 12-15 and 12-19..12-21. The streams were
+down from 2026-12-08 01:00 UTC until 2026-12-20; on restart only what Kafka still held (7-day retention) could be
+read, so 12-09..12-14 and 12-16..12-18 are missing.
 
 ## 5. Gold analytics and batch experiments (D2–D4)
 
