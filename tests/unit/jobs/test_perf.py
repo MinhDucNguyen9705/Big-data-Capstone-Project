@@ -66,6 +66,9 @@ def test_conf_override_restores_set_and_unset_values(spark):
 
 
 def test_cache_levels_report_size_and_release_the_cache(spark):
+    other = spark.range(500).withColumn("y", F.col("id")).persist()  # another cached DataFrame of the session
+    other.count()
+    before = perf.storage_info(spark)
     df = spark.range(20_000).withColumn("x", F.col("id") * 2)
     results = {r.variant: r for r in perf.measure_cache("cache", df, lambda f: f.count())}
     assert set(results) == {"none", "MEMORY_ONLY", "MEMORY_AND_DISK", "DISK_ONLY"}
@@ -73,7 +76,8 @@ def test_cache_levels_report_size_and_release_the_cache(spark):
     assert results["none"].details["mem_bytes"] == 0
     assert results["MEMORY_ONLY"].details["mem_bytes"] > 0
     assert results["DISK_ONLY"].details["disk_bytes"] > 0 and results["DISK_ONLY"].details["mem_bytes"] == 0
-    assert perf.storage_info(spark)["cached_partitions"] == 0  # nothing left behind for the next experiment
+    assert perf.storage_info(spark) == before  # nothing left behind for the next experiment
+    other.unpersist(blocking=True)
 
 
 def test_bucketed_self_join_has_no_exchange_on_either_side(spark, lake, bucketed):

@@ -112,11 +112,16 @@ def measure_cache(name: str, df: DataFrame, action: Callable[[DataFrame], int]) 
     """For each storage level: persist, one warm-up action that fills the cache, then time a second action."""
     results = []
     for level_name, level in STORAGE_LEVELS.items():
+        # Sizes are the change over what was cached before (other DataFrames of the session may be cached).
+        before = storage_info(df.sparkSession)
         frame = df.persist(level) if level is not None else df
         try:
             warm_s, _ = timed(lambda f=frame: action(f))
             seconds, rows = timed(lambda f=frame: action(f))
-            details = storage_info(df.sparkSession) if level is not None else {"mem_bytes": 0, "disk_bytes": 0}
+            after = storage_info(df.sparkSession)
+            details = (
+                {k: after[k] - before[k] for k in after} if level is not None else {"mem_bytes": 0, "disk_bytes": 0}
+            )
         finally:
             if level is not None:
                 frame.unpersist(blocking=True)
