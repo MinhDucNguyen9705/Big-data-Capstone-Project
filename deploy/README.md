@@ -104,6 +104,11 @@ Desktop's IPv6 forwarding to kind hangs (librdkafka reports `Broker transport fa
     3/2/1/1), which OOM-kills a 2 GB executor. The flag range-partitions the write into balanced, sorted tasks.
     Also set `spark.sql.shuffle.partitions` to about 8 x days in the sparkConf: the manifest's 8 puts ~37M rows into
     each dedup task at 30 days and OOM-kills the executors (measured: 30 days, 364.6M rows, 4195.6 s at 240).
+* **Avro (T5, opt-in):** `make deploy WITH_AVRO=1` (or `bash deploy/schema-registry/enable-avro.sh`) deploys the
+  Schema Registry, registers the committed `.avsc` as `<topic>-value` subjects (BACKWARD) and sets
+  `CRYPTO_KAFKA_VALUE_FORMAT=avro` on `stream-bronze` / `stream-ohlcv` first, then on the two producers. Pollers,
+  `ref.*`, `alerts` and batch jobs stay JSON; the stream decoder passes JSON already in the topics through. Back
+  to JSON: `bash deploy/schema-registry/disable-avro.sh` (producers first, streams after a drain). PLAINTEXT only.
 * **Batch schedules (A4):** copy [spark/examples/batch-template.yaml](spark/examples/batch-template.yaml); start each job
   with `cryptopipe.common.orchestration.check_inputs` (missing input = logged skip, exit 0); rerun or backfill any
   schedule with `make batch-run JOB=<name> [ARGS="..."] [WAIT=1]`.

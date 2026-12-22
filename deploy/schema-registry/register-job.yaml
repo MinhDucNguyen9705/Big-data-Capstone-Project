@@ -1,0 +1,27 @@
+# Register the committed Avro schemas (src/cryptopipe/schemas/avro/*.avsc) as <topic>-value subjects with BACKWARD
+# compatibility: `crypto schemas register` inside the cluster (owner B, B4; run by enable-avro.sh, T5).
+# Idempotent: an identical schema returns the existing id. Rerun: delete the Job, apply again.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: schema-register
+  namespace: ingest
+  labels: { app.kubernetes.io/part-of: crypto-pipeline, app.kubernetes.io/component: schema-registry }
+spec:
+  backoffLimit: 3
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels: { app.kubernetes.io/component: schema-registry }
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      containers:
+        - name: register
+          image: cryptopipe-ingest:latest
+          imagePullPolicy: IfNotPresent
+          args: [schemas, register]
+          envFrom: [{ configMapRef: { name: cryptopipe-env } }]   # CRYPTO_SCHEMA_REGISTRY_URL
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { memory: 256Mi }
