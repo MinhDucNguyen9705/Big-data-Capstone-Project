@@ -19,7 +19,7 @@ spec:
   mainApplicationFile: local:///opt/cryptopipe/run_job.py
   sparkVersion: 3.5.9
   arguments: [stream_load, --csv, /opt/load/trades, --partitions, __PARTITIONS__, --speeds, __SPEEDS__,
-              --max-offsets-per-trigger, "__MAX_OFFSETS__"]
+              --max-offsets-per-trigger, "__MAX_OFFSETS__"__EXTRA_ARGS__]
   restartPolicy: { type: Never }
   sparkConf:
     spark.sql.session.timeZone: UTC

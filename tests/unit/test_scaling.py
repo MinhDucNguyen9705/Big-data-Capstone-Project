@@ -109,7 +109,7 @@ def test_stream_load_template_renders_to_a_valid_app(tmp_path):
     rendered = (
         text.replace("__NAME__", "stream-load-e2").replace("__EXECUTORS__", "2").replace("__PARTITIONS__", '"6", "12"')
         .replace("__SPEEDS__", '"10", "50", "100"').replace("__MAX_OFFSETS__", "100000").replace("__SHUFFLE__", "12")
-        .replace("__MINUTES__", "30").replace("__DATE__", "2025-09-01")
+        .replace("__EXTRA_ARGS__", ', "--prefill"').replace("__MINUTES__", "30").replace("__DATE__", "2025-09-01")
     )  # fmt: skip
     app = yaml.safe_load(rendered)
     spec = app["spec"]
@@ -118,6 +118,7 @@ def test_stream_load_template_renders_to_a_valid_app(tmp_path):
     assert args[0] == "stream_load"
     assert args[args.index("--partitions") + 1 : args.index("--speeds")] == ["6", "12"]
     assert all(isinstance(a, str) for a in args)  # Spark arguments must be strings
+    assert args[-1] == "--prefill"
     assert spec["driver"]["volumeMounts"][0]["mountPath"] == "/opt/load"
 
 

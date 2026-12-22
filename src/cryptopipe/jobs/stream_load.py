@@ -62,7 +62,17 @@ class IsolatedProducer:
             raise RuntimeError(f"Kafka delivery failed: {self.errors[:1]}")
 
 
-def measure(spark: SparkSession, settings: Settings, csv: Path, speed: int, partitions: int, max_offsets: int):
+def measure(
+    spark: SparkSession,
+    settings: Settings,
+    csv: Path,
+    speed: int,
+    partitions: int,
+    max_offsets: int,
+    prefill: bool = False,
+):
+    """Replay `csv` and drain it through the bronze query. `prefill=True` publishes everything before the query
+    starts and times only the drain, so the result is Spark's read/write rate rather than the replayer's."""
     with temporary_topic(settings, partitions) as topic:
         root = settings.lake_path(contracts.LAKE_DEV, "c", topic)
         # The CSV replayer emits JSON on a temporary topic without a registry subject.
@@ -78,12 +88,19 @@ def measure(spark: SparkSession, settings: Settings, csv: Path, speed: int, part
         output = f"{root}/bronze"
         records = bronze_records(read_source(spark, isolated, topic, args))
         writer = parquet_writer(records, output, (contracts.PARTITION_DATE, contracts.PARTITION_HOUR))
-        query = start_query(writer, isolated, "stream_load", "trades", args)
-        try:
-            query.processAllAvailable()
+        if prefill:
             start = time.monotonic()
             sent = replay(csv, producer, speed=speed)
             publish_s = time.monotonic() - start
+        query = start_query(writer, isolated, "stream_load", "trades", args)
+        try:
+            if prefill:
+                start = time.monotonic()  # the backlog is complete: time the drain alone
+            else:
+                query.processAllAvailable()
+                start = time.monotonic()
+                sent = replay(csv, producer, speed=speed)
+                publish_s = time.monotonic() - start
             query.processAllAvailable()
             elapsed = time.monotonic() - start
             progress = [p for p in query.recentProgress if p["numInputRows"]]
@@ -101,6 +118,7 @@ def measure(spark: SparkSession, settings: Settings, csv: Path, speed: int, part
         context = spark.sparkContext
         return {
             "speed": speed,
+            "mode": "prefill" if prefill else "concurrent",
             "kafka_partitions": partitions,
             "active_partitions": len(producer.partitions),
             "master": context.master,
@@ -112,6 +130,11 @@ def measure(spark: SparkSession, settings: Settings, csv: Path, speed: int, part
             "drain_included_seconds": elapsed,
             "end_to_end_rows_s": sent / elapsed,
             "peak_offset_lag": max(lags, default=None),
+            # Spark's own rate per micro-batch (rows / trigger processing time), max and mean over batches
+            "max_processed_rows_s": max((p.get("processedRowsPerSecond") or 0 for p in progress), default=None),
+            "mean_batch_ms": (
+                sum(p["durationMs"]["triggerExecution"] for p in progress) / len(progress) if progress else None
+            ),
             "progress_batches": len(progress),
             "progress_complete": sum(p["numInputRows"] for p in progress) == sent,
             "output": output,
@@ -126,6 +149,7 @@ def main(argv: list[str] | None = None) -> int:
     cli.add_argument(
         "--speeds", type=float, nargs="+", default=[10, 50, 100], help="Replay speeds (x real time; 0 = max rate)"
     )
+    cli.add_argument("--prefill", action="store_true", help="Publish all input first, then time only the drain")
     cli.add_argument("--local", action="store_true")
     args = cli.parse_args(argv)
     if min(*args.partitions, args.max_offsets_per_trigger) <= 0 or min(args.speeds) < 0 or not args.csv.exists():
@@ -135,7 +159,9 @@ def main(argv: list[str] | None = None) -> int:
     try:
         for partitions in args.partitions:
             for speed in args.speeds:
-                result = measure(spark, settings, args.csv, speed, partitions, args.max_offsets_per_trigger)
+                result = measure(
+                    spark, settings, args.csv, speed, partitions, args.max_offsets_per_trigger, args.prefill
+                )
                 print(json.dumps(result), flush=True)
     finally:
         spark.stop()
