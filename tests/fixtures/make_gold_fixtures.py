@@ -261,11 +261,27 @@ def top_mover_rows(rng: random.Random) -> list[dict]:
     return rows
 
 
+def close_matrix_rows(hourly: list[dict]) -> list[dict]:
+    """The pivot of the indicators_1h fixture: one row per hour, a close column per tracked symbol (T3).
+    Derived, not drawn from the RNG, so the other fixtures keep their values."""
+    from cryptopipe.contracts import CLOSE_MATRIX_1H_SCHEMA, close_matrix_column
+
+    columns = [f.name for f in CLOSE_MATRIX_1H_SCHEMA.fields if f.name not in ("ts", "date")]
+    by_ts: dict[str, dict] = {}
+    for r in hourly:
+        row = by_ts.setdefault(r["ts"], {"ts": r["ts"], **dict.fromkeys(columns), "date": r["date"]})
+        row[close_matrix_column(r["symbol"])] = r["close"]
+    return [by_ts[ts] for ts in sorted(by_ts)]
+
+
 def build_gold() -> dict[str, str]:
     rng = random.Random(SEED)
+    minute = indicator_rows(rng, 120, timedelta(minutes=1), 0.0009)
+    hourly = indicator_rows(rng, 72, timedelta(hours=1), 0.006)
     return {
-        "gold/indicators_1m.jsonl": _jsonl(indicator_rows(rng, 120, timedelta(minutes=1), 0.0009)),
-        "gold/indicators_1h.jsonl": _jsonl(indicator_rows(rng, 72, timedelta(hours=1), 0.006)),
+        "gold/indicators_1m.jsonl": _jsonl(minute),
+        "gold/indicators_1h.jsonl": _jsonl(hourly),
+        "gold/close_matrix_1h.jsonl": _jsonl(close_matrix_rows(hourly)),
         "gold/spread_1m.jsonl": _jsonl(spread_rows(rng)),
         "gold/correlations.jsonl": _jsonl(correlation_rows(rng)),
         "gold/ml_predictions.jsonl": _jsonl(prediction_rows(rng)),

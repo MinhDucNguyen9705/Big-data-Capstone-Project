@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import argparse
 import time
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 
 import pandas as pd
 from pyspark import StorageLevel
@@ -97,6 +97,43 @@ def _write_gold(df: DataFrame, path: str, dates: list[str]) -> int:
     return rows
 
 
+def close_matrix(indicators: DataFrame) -> DataFrame:
+    """Pivot close by symbol: one row per hour, one column per tracked symbol (contracts.CLOSE_MATRIX_1H_SCHEMA).
+
+    The pivot values are listed explicitly (all tracked symbols), so Spark skips the distinct-values job and the
+    schema does not depend on which symbols happen to have data."""
+    symbols = [f.name for f in contracts.CLOSE_MATRIX_1H_SCHEMA.fields if f.name not in ("ts", "date")]
+    by_column = indicators.withColumn("_col", F.lower(F.regexp_replace("symbol", "-", "_")))
+    wide = by_column.groupBy("ts").pivot("_col", symbols).agg(F.first("close"))
+    return wide.withColumn("date", F.date_format("ts", "yyyy-MM-dd")).select(
+        *contracts.CLOSE_MATRIX_1H_SCHEMA.fieldNames()
+    )
+
+
+def unpivot_close_matrix(wide: DataFrame) -> DataFrame:
+    """The inverse of close_matrix: (ts, symbol, close) for every non-null cell (stack())."""
+    columns = [f.name for f in contracts.CLOSE_MATRIX_1H_SCHEMA.fields if f.name not in ("ts", "date")]
+    items = ", ".join(f"'{c.upper().replace('_', '-')}', `{c}`" for c in columns)
+    long = wide.selectExpr("ts", f"stack({len(columns)}, {items}) as (symbol, close)")
+    return long.filter(F.col("close").isNotNull())
+
+
+def _write_close_matrix(indicators: DataFrame, root: str, dates: list[str]) -> int:
+    wide = close_matrix(indicators).persist(StorageLevel.DISK_ONLY)
+    try:
+        # The unpivot must give back exactly the closes that went in.
+        cells = unpivot_close_matrix(wide).count()
+        expected = indicators.filter(F.col("close").isNotNull()).select("symbol", "ts").distinct().count()
+        if cells != expected:
+            raise ValueError(f"close matrix round trip lost data: {cells} cells vs {expected} closes")
+        path = lake_path(root, contracts.LAKE_GOLD_CLOSE_MATRIX_1H)
+        count = _write_gold(wide, path, dates)
+        print(f"close_matrix_1h: {count:,} hours x {len(wide.columns) - 2} symbols -> {path} (round trip {cells:,})")
+        return count
+    finally:
+        wide.unpersist()
+
+
 @pandas_udf(returnType=DoubleType())
 def _realized_volatility(returns: pd.Series) -> float:
     """Grouped-aggregate pandas UDF: sqrt(sum(r²)) for one symbol-day group."""
@@ -152,12 +189,8 @@ def build_indicators(spark: SparkSession, root: str, dates: list[str], write_cas
         percentiles.write.mode("overwrite").option("header", True).json(
             lake_path(root, contracts.LAKE_PROFILE, f"{name}_close_percentiles")
         )
-        symbols = [row.symbol for row in indicators.select("symbol").distinct().orderBy("symbol").collect()]
-        if symbols:
-            wide = indicators.groupBy("ts").pivot("symbol", symbols).agg(F.first("close"))
-            stack_items = ", ".join(f"'{symbol}', `{symbol}`" for symbol in symbols)
-            long = wide.selectExpr("ts", f"stack({len(symbols)}, {stack_items}) as (symbol, close)")
-            long.write.mode("overwrite").parquet(lake_path(root, contracts.LAKE_PROFILE, f"{name}_pivot_unpivot"))
+        if name == "indicators_1h":
+            results["close_matrix_1h"] = _write_close_matrix(indicators, root, dates)
         # Align exact contract field names and order; output schema is frozen in contracts v2.
         indicators = indicators.select(*contracts.INDICATORS_SCHEMA.fieldNames())
         count = _write_gold(indicators, lake_path(root, contracts.GOLD_TABLES[name].path), dates)
@@ -185,10 +218,65 @@ def _json_value(spark: SparkSession, path: str, schema) -> DataFrame:
     return spark.read.schema(schema).json(path)
 
 
+def latest_per_key(records: DataFrame) -> DataFrame:
+    """The current value of every key of a compacted topic: the record with the greatest (timestamp, partition,
+    offset) per key; keys whose latest record is a tombstone (null value) are dropped."""
+    order = F.struct("timestamp", "partition", "offset")
+    latest = records.groupBy("key").agg(F.max_by("value", order).alias("value"))
+    return latest.filter(F.col("value").isNotNull())
+
+
+def parse_reference(values: DataFrame, schema) -> DataFrame:
+    return values.select(F.from_json(F.col("value").cast("string"), schema).alias("r")).select("r.*")
+
+
+def read_reference(spark: SparkSession, topic: str, schema) -> DataFrame:
+    """Batch read of a compacted reference topic (ref.asset_meta / ref.fear_greed) straight from Kafka, so the
+    scheduled job needs no exported files. JSON or Avro, as configured (CRYPTO_KAFKA_VALUE_FORMAT)."""
+    from cryptopipe.config import settings
+
+    raw = (
+        spark.read.format("kafka")
+        .options(**settings.spark_kafka_options())
+        .option("subscribe", topic)
+        .option("startingOffsets", "earliest")
+        .option("endingOffsets", "latest")
+        .option("groupIdPrefix", "batch")  # SECURE=1: KafkaUser batch may only use groups batch*
+        .load()
+    )
+    if settings.kafka_value_format == "avro":
+        from cryptopipe.avro.spark import decode_kafka_values
+
+        raw = decode_kafka_values(raw, topic, settings)
+    records = raw.select(F.col("key").cast("string"), F.col("value").cast("string"), "timestamp", "partition", "offset")
+    return parse_reference(latest_per_key(records), schema)
+
+
+def reference_tables(
+    spark: SparkSession, metadata_path: str | None, fear_greed_path: str | None, from_kafka: bool
+) -> tuple[DataFrame | None, DataFrame | None]:
+    """(metadata, fear_greed) from the given JSONL files, else from the compacted topics when `from_kafka`."""
+    from cryptopipe.schemas import AssetMeta, FearGreed, to_spark_schema
+
+    meta_schema, fg_schema = to_spark_schema(AssetMeta), to_spark_schema(FearGreed)
+    meta = _json_value(spark, metadata_path, meta_schema) if metadata_path else None
+    fear = _json_value(spark, fear_greed_path, fg_schema) if fear_greed_path else None
+    if from_kafka:
+        meta = meta if meta is not None else read_reference(spark, contracts.TOPIC_ASSET_META.name, meta_schema)
+        fear = fear if fear is not None else read_reference(spark, contracts.TOPIC_FEAR_GREED.name, fg_schema)
+    return meta, fear
+
+
 def build_joins(
-    spark: SparkSession, root: str, dates: list[str], metadata_path: str | None, fear_greed_path: str | None
+    spark: SparkSession,
+    root: str,
+    dates: list[str],
+    metadata_path: str | None,
+    fear_greed_path: str | None,
+    from_kafka: bool = False,
 ) -> dict[str, int]:
     """Run broadcast, sort-merge, multi-way joins and write the exchange spread contract."""
+    reference_meta, reference_fg = reference_tables(spark, metadata_path, fear_greed_path, from_kafka)
     source = read_parquet_if_exists(spark, lake_path(root, contracts.LAKE_BRONZE_TRADES))
     if source is None:
         print("batch_analytics joins: no bronze/trades; nothing to do")
@@ -200,10 +288,9 @@ def build_joins(
     parsed = parse_trades(raw)
     trades, _bad = validate_trades(parsed)
     # Broadcast join example: optional compacted CoinGecko metadata is small enough for every executor.
-    if metadata_path:
-        from cryptopipe.schemas import AssetMeta, to_spark_schema
-
-        meta = _json_value(spark, metadata_path, to_spark_schema(AssetMeta)).select("symbol", "name", "market_cap")
+    meta = None
+    if reference_meta is not None:
+        meta = reference_meta.select("symbol", "name", "market_cap")
         enriched = trades.join(F.broadcast(meta), "symbol", "left")
         print("broadcast trades × CoinGecko metadata plan:")
         enriched.explain("formatted")
@@ -249,19 +336,18 @@ def build_joins(
     )
     print("sort-merge Binance × Coinbase minute plan:")
     spread.explain("formatted")
-    # Multi-join example against the daily Fear & Greed reference, used as an enrichment for diagnostics.
-    if fear_greed_path:
-        from cryptopipe.schemas import FearGreed, to_spark_schema
-
-        fg = (
-            _json_value(spark, fear_greed_path, to_spark_schema(FearGreed))
-            .withColumn("date", F.date_format(F.timestamp_millis("ts"), "yyyy-MM-dd"))
-            .select("date", "value", "classification")
+    # Multi-join: spread x daily Fear & Greed x asset metadata, an enrichment for diagnostics (both references are
+    # small, so Spark broadcasts them; the skew case is the BTC/ETH join above).
+    if reference_fg is not None:
+        fg = reference_fg.withColumn("date", F.date_format(F.timestamp_millis("ts"), "yyyy-MM-dd")).select(
+            "date", "value", "classification"
         )
         enriched = spread.alias("s").join(fg.alias("f"), "date", "left")
-        print("multi-join Binance × Coinbase × Fear & Greed plan:")
+        if meta is not None:
+            enriched = enriched.join(meta, "symbol", "left")
+        print(f"multi-join Binance × Coinbase × Fear & Greed{' × metadata' if meta is not None else ''} plan:")
         enriched.explain("formatted")
-        enriched.count()
+        print(f"multi-join rows: {enriched.count():,}")
     target = lake_path(root, contracts.GOLD_TABLES["spread_1m"].path)
     return {"spread_1m": _write_gold(spread.select(*contracts.SPREAD_1M_SCHEMA.fieldNames()), target, dates)}
 
@@ -339,6 +425,14 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--fear-greed", help="JSONL FearGreed values for the multi-join")
     parser.add_argument("--sample-rows", type=int, help="Limit perf experiments to a repeatable small sample")
     parser.add_argument("--write-cassandra", action="store_true", help="Write 1h indicators to Cassandra (cluster)")
+    parser.add_argument(
+        "--reference-from-kafka",
+        action="store_true",
+        help="Read metadata and Fear & Greed from the compacted ref.* topics when no --metadata/--fear-greed file",
+    )
+    parser.add_argument(
+        "--join-recent-days", type=int, help="Joins only: the last N UTC days, today included (schedules)"
+    )
     return parser
 
 
@@ -350,12 +444,18 @@ def main(argv: list[str] | None = None) -> int:
         date.fromisoformat(value)
     if args.sample_rows is not None and args.sample_rows < 1:
         parser.error("--sample-rows must be positive")
+    if args.join_recent_days is not None and args.join_recent_days < 1:
+        parser.error("--join-recent-days must be positive")
     root = lake_root(args)
     spark = session("batch_analytics", args.local)
     if args.stage in ("indicators", "all"):
         build_indicators(spark, root, dates, args.write_cassandra)
     if args.stage in ("joins", "all"):
-        build_joins(spark, root, dates, args.metadata, args.fear_greed)
+        join_dates = dates
+        if args.join_recent_days and not dates:
+            today = datetime.now(UTC).date()
+            join_dates = [(today - timedelta(days=i)).isoformat() for i in range(args.join_recent_days)][::-1]
+        build_joins(spark, root, join_dates, args.metadata, args.fear_greed, args.reference_from_kafka)
     if args.stage == "perf":
         run_performance(spark, root, dates, args.sample_rows)
     return 0

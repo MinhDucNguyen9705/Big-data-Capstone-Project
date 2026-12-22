@@ -108,3 +108,17 @@ def cutover_example(reference: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame
     live["exchange"] = "binance"
     live["volume"], live["quote_volume"], live["trades"] = 2.0, live["close"] * 2, 2
     return history, live, merge_candles(history, live, boundary)
+
+
+def normalized_closes(matrix: pd.DataFrame) -> pd.DataFrame:
+    """Unpivot gold/close_matrix_1h (one close column per symbol) to (ts, symbol, close, index_100), where
+    index_100 rebases each symbol to 100 at its first close in the window, so all symbols share one axis."""
+    if matrix.empty:
+        return pd.DataFrame(columns=["ts", "symbol", "close", "index_100"])
+    long = matrix.drop(columns=["date"], errors="ignore").melt(id_vars="ts", var_name="symbol", value_name="close")
+    long = long.dropna(subset=["close"]).copy()
+    long["ts"] = pd.to_datetime(long["ts"], utc=True)
+    long["symbol"] = long["symbol"].str.upper().str.replace("_", "-", regex=False)
+    long = long.sort_values(["symbol", "ts"]).reset_index(drop=True)
+    long["index_100"] = 100 * long["close"] / long.groupby("symbol")["close"].transform("first")
+    return long

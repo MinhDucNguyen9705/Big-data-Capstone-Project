@@ -124,6 +124,20 @@ def write_bucketed(spark: SparkSession, df: DataFrame, table: str = BUCKETED_TAB
     df.write.insertInto(table, overwrite=True)
 
 
+def canonical_symbols(trades: DataFrame) -> DataFrame:
+    """Repair exchange spellings (BTCUSDT, btc/usdt, XBT-USD, ...) with B1's normalize_symbol rule, in its native
+    implementation (the fastest correct one in udf_benchmark). Rows whose symbol is already canonical bypass it
+    (null input, so no regex runs); spellings that do not resolve keep their value and are quarantined as
+    unknown_symbol by validate_trades, as before."""
+    from cryptopipe.udfs.business import SymbolTables, normalize_symbol_native
+
+    tables = SymbolTables.from_map()
+    tracked = sorted(tables.tracked)
+    spelled = trades.withColumn("_sym_raw", F.when(~F.col("symbol").isin(*tracked), F.col("symbol")))
+    normalized = normalize_symbol_native(spelled, "exchange", "_sym_raw", "_sym_norm", tables)
+    return normalized.withColumn("symbol", F.coalesce("_sym_norm", "symbol")).drop("_sym_raw", "_sym_norm")
+
+
 def silver_trades(raw: DataFrame, dates: list[str]) -> tuple[DataFrame, DataFrame, DataFrame]:
     """Bronze `value`s -> (all parsed, quarantine, silver), limited to event `dates` if given."""
     # Parse each archive/live JSON value once as a map. Casting the known flat Trade fields and deriving unknown
@@ -140,7 +154,7 @@ def silver_trades(raw: DataFrame, dates: list[str]) -> tuple[DataFrame, DataFram
         unknown.alias("_unknown_fields"),
         *metadata,
     )
-    trades = add_time_columns(trades)
+    trades = add_time_columns(canonical_symbols(trades))
     if dates:
         trades = trades.filter(F.col(contracts.PARTITION_DATE).isin(*dates) | F.col(contracts.PARTITION_DATE).isNull())
     good, bad = validate_trades(trades)

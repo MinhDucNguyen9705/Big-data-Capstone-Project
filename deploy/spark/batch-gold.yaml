@@ -1,9 +1,11 @@
-# Owner: A (orchestration, A4) for D's batch_analytics (D2/D3). Daily at 00:50 UTC, before batch-stats (01:10),
-# batch-ml (01:30) and batch-graph (01:50), which read gold/indicators_1h. Rebuilds the gold indicators from all of
-# silver/klines (dynamic partition overwrite, so reruns are idempotent) and upserts indicators_1h to Cassandra.
-# The joins stage (gold/spread_1m) re-parses every live bronze trade without --dates (hours on the VM), and the job has
-# no "yesterday" option, so it runs as a one-off for chosen days:
-#   make batch-run JOB=batch-gold ARGS="--stage joins --dates 2026-12-19,2026-12-20" WAIT=1
+# Owner: A (orchestration, A4) for D's batch_analytics (D2/D3, T3). Daily at 00:30 UTC (after the 00:20 batch-silver),
+# before batch-stats (01:10), batch-ml (01:30) and batch-graph (01:50), which read its outputs. One run:
+#   * indicators: rebuilds gold/indicators_1m/1h from all of silver/klines (dynamic partition overwrite, idempotent),
+#     the pivoted gold/close_matrix_1h, and upserts indicators_1h to Cassandra (~18 min on crypto-vm);
+#   * joins for yesterday and today only (--join-recent-days 2; all of bronze would take hours): gold/spread_1m and
+#     the broadcast / skew / spread x Fear & Greed x metadata multi-join, with metadata and Fear & Greed read
+#     straight from the compacted ref.* topics (--reference-from-kafka), no exported files (~11 min).
+# Other days as a one-off: make batch-run JOB=batch-gold ARGS="--stage joins --dates 2026-12-19 --reference-from-kafka"
 apiVersion: sparkoperator.k8s.io/v1beta2
 kind: ScheduledSparkApplication
 metadata:
@@ -13,7 +15,7 @@ metadata:
     app.kubernetes.io/part-of: crypto-pipeline
     app.kubernetes.io/component: batch
 spec:
-  schedule: 50 0 * * *
+  schedule: 30 0 * * *
   concurrencyPolicy: Forbid
   successfulRunHistoryLimit: 1
   failedRunHistoryLimit: 3
@@ -27,8 +29,11 @@ spec:
     mainApplicationFile: local:///opt/cryptopipe/jobs/batch_analytics.py
     arguments:
     - --stage
-    - indicators
+    - all
     - --write-cassandra
+    - --reference-from-kafka
+    - --join-recent-days
+    - '2'
     hadoopConfigMap: hadoop-conf
     sparkConf:
       spark.kubernetes.driver.service.deleteOnTermination: 'true'
