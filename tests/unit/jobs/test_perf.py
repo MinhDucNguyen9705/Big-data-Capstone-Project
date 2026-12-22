@@ -159,8 +159,13 @@ def test_performance_matrix_end_to_end(spark, lake, bucketed, tmp_path):
     assert by_key[("bucketing_join", "bucketed")].details["shuffle_exchanges"] == 0
     assert by_key[("bucketing_join", "unbucketed")].details["shuffle_exchanges"] == 2
     assert by_key[("bucketing_join", "bucketed")].rows == by_key[("bucketing_join", "unbucketed")].rows == 800
+    assert by_key[("bucketing_join", "bucketed")].details["tasks"] == 16
+    assert 0 < by_key[("bucketing_join", "bucketed")].details["largest_task_share"] <= 1
     assert by_key[("cbo_multi_join", "cbo_true")].rows == by_key[("cbo_multi_join", "cbo_false")].rows
     assert by_key[("shuffle_partitions", "8_aqe_false")].details["final_stage_tasks"] == 8
+    # each setting gets its own plan (a reused DataFrame would keep the first one's 8 partitions)
+    assert by_key[("shuffle_partitions", "64_aqe_false")].details["final_stage_tasks"] == 64
+    assert by_key[("shuffle_partitions", "200_aqe_false")].details["final_stage_tasks"] == 200
     assert by_key[("shuffle_partitions", "200_aqe_true")].details["final_stage_tasks"] < 200
     out = lake / contracts.LAKE_PROFILE / "performance"
     assert list((out / "results").glob("*.csv")) and list((out / "plans").glob("*.json"))

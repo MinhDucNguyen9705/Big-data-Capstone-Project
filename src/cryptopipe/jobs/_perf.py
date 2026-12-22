@@ -65,6 +65,23 @@ def timed(action: Callable[[], int]) -> tuple[float, int]:
     return time.perf_counter() - start, rows
 
 
+def task_spread(df: DataFrame, keys: list[str], tasks: int) -> dict[str, float]:
+    """Rows per hash partition of `keys` into `tasks` (Spark's bucket / shuffle id pmod(hash(keys), tasks)):
+    how many partitions get rows and the largest one's share of all rows."""
+    from pyspark.sql import functions as F
+
+    counts = [
+        r["n"]
+        for r in df.groupBy(F.pmod(F.hash(*keys), F.lit(tasks)).alias("p")).agg(F.count("*").alias("n")).collect()
+    ]
+    total = sum(counts) or 1
+    return {
+        "tasks": tasks,
+        "non_empty_tasks": len(counts),
+        "largest_task_share": round(max(counts, default=0) / total, 3),
+    }
+
+
 def explain_string(df: DataFrame, mode: str = "formatted") -> str:
     """The text `df.explain(mode)` prints (after an action, the adaptive plan shows its final form)."""
     jvm = df.sparkSession.sparkContext._jvm

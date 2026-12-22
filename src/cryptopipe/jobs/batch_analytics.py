@@ -306,7 +306,15 @@ def run_performance(
             ("date_filter", silver.filter(F.col("date") == dates[0])),
             ("no_filter", silver),
         ):
-            query = frame.select("symbol", "event_ts").groupBy().count()
+            # sum(price * qty) makes the scan decode two columns: a bare count() is answered from Parquet
+            # footers and would hide what pruning saves. An untimed warm-up runs an identical but separate
+            # DataFrame first (cold JVM / HDFS client): a re-run resets the plan's metrics and the scan's
+            # file metrics are only sent once, so the timed DataFrame must be fresh.
+            def make(f=frame):
+                return f.groupBy().agg(F.count("*").alias("n"), F.sum(F.col("price") * F.col("qty")).alias("v"))
+
+            make().collect()
+            query = make()
             seconds, rows = perf.timed(lambda q=query: q.collect()[0][0])
             plan = keep_plan(f"partition_pruning_{variant}", query)
             details = {**perf.scan_metrics(query), "partition_filters": perf.partition_filters(plan)}
@@ -314,7 +322,9 @@ def run_performance(
 
     # 2. Caching: warm-up action fills the cache, the second action is timed; cached size per level.
     narrow = base.select("symbol", "event_ts", "price", "qty")
-    results += perf.measure_cache("cache", narrow, lambda f: f.count())
+    results += perf.measure_cache(
+        "cache", narrow, lambda f: f.agg(F.count("*"), F.sum(F.col("price") * F.col("qty"))).first()[0]
+    )
 
     # 3. Bucketing: self-join of the bucketed catalog table vs the same join on the unbucketed Parquet. Both are
     #    limited to the same dates and columns. The table is bucketed by symbol, so co-partitioning on
@@ -331,10 +341,15 @@ def run_performance(
                 left = side.select("symbol", "trade_id", "price")
                 right = side.select("symbol", "trade_id", F.col("qty"))
                 joined = left.join(right, ["symbol", "trade_id"])
+                joined.count()  # untimed warm-up
                 seconds, rows = perf.timed(joined.count)
                 simple = keep_plan(f"join_{variant}", joined, "simple")
                 keep_plan(f"join_{variant}", joined)
-                details = {"shuffle_exchanges": perf.shuffle_exchanges(simple)}
+                # How the join's rows spread over its tasks: one task per bucket of symbol (bucketed) or per
+                # shuffle partition of (symbol, trade_id) (unbucketed); both use pmod(hash(keys), n).
+                keys = ["symbol"] if variant == "bucketed" else ["symbol", "trade_id"]
+                tasks = int(spark.conf.get("spark.sql.shuffle.partitions")) if variant == "unbucketed" else BUCKETS
+                details = {"shuffle_exchanges": perf.shuffle_exchanges(simple), **perf.task_spread(left, keys, tasks)}
                 results.append(perf.Result("bucketing_join", variant, seconds, rows, details=details))
     else:
         print(f"batch_analytics perf: {BUCKETED} not in the catalog; bucketing and CBO skipped (enable Hive)")
@@ -344,12 +359,14 @@ def run_performance(
         results += _cbo_experiment(spark, root, dates, metadata_path, fear_greed_path, keep_plan)
 
     # 5. Shuffle partitions without AQE (8 / 64 / 200), then 200 with AQE coalescing.
-    agg = base.groupBy("symbol", "date").agg(F.count("*").alias("n"), F.sum("qty").alias("qty"))
+    #    A new DataFrame per setting: a DataFrame keeps the physical plan of its first action, so reusing one
+    #    would rerun the first setting's plan (and skip its stages, whose shuffle files still exist).
     for aqe, partitions in (("false", "8"), ("false", "64"), ("false", "200"), ("true", "200")):
         settings = {"spark.sql.adaptive.enabled": aqe, "spark.sql.shuffle.partitions": partitions}
         with perf.conf_override(spark, settings):
+            agg = base.groupBy("symbol", "date").agg(F.count("*").alias("n"), F.sum("qty").alias("qty"))
             group = f"perf-shuffle-{partitions}-aqe-{aqe}"
-            seconds, rows = perf.run_in_group(spark, group, lambda: len(agg.collect()))
+            seconds, rows = perf.run_in_group(spark, group, lambda a=agg: len(a.collect()))
             keep_plan(f"shuffle_{partitions}_aqe_{aqe}", agg)
             details = {"final_stage_tasks": perf.final_stage_tasks(spark, group)}
             results.append(perf.Result("shuffle_partitions", f"{partitions}_aqe_{aqe}", seconds, rows, details=details))
@@ -370,6 +387,7 @@ def run_performance(
 
 
 BUCKETED = "silver.trades_bucketed"
+BUCKETS = 16  # batch_silver.BUCKETS
 
 
 def _cbo_experiment(spark, root, dates, metadata_path, fear_greed_path, keep_plan) -> list[perf.Result]:
