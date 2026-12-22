@@ -141,6 +141,24 @@ def test_silver_files_are_sorted_by_symbol_and_time(spark, lake, fixtures_dir):
     assert rows == sorted(rows)
 
 
+def test_silver_write_partitions_balances_tasks_and_keeps_files_sorted(spark, lake, fixtures_dir):
+    """T1: --write-partitions N range-partitions the write (several sorted files per date, same rows)."""
+    jsonl = str(fixtures_dir / "trades_normalized.jsonl")
+    args = ["--input", jsonl, "--lake-root", str(lake), "--no-bucketed"]
+    assert _silver(*args) == 0
+    expected = sorted(map(tuple, _read(spark, lake, contracts.LAKE_SILVER_TRADES).collect()))
+    assert _silver(*args, "--write-partitions", "4") == 0
+    silver = _read(spark, lake, contracts.LAKE_SILVER_TRADES)
+    assert sorted(map(tuple, silver.collect())) == expected
+    files = silver.inputFiles()
+    assert len(files) > len({f.split("date=")[1].split("/")[0] for f in files})  # a date spans several files
+    for f in files:
+        rows = [(r.symbol, r.event_ts) for r in spark.read.parquet(f).select("symbol", "event_ts").collect()]
+        assert rows == sorted(rows)
+    with pytest.raises(SystemExit):
+        _silver(*args, "--write-partitions", "-1")
+
+
 def test_silver_dates_rebuild_only_those_dates(spark, lake, fixtures_dir, fresh_bucketed):
     jsonl = str(fixtures_dir / "trades_normalized.jsonl")
     assert _silver("--input", jsonl, "--lake-root", str(lake), "--dates", "2025-10-10") == 0
