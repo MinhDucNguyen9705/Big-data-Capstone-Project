@@ -1,10 +1,10 @@
 # Owner: A (orchestration, A4) for D's batch_analytics (D2/D3, T3). Daily at 00:30 UTC (after the 00:20 batch-silver),
 # before batch-stats (01:10), batch-ml (01:30) and batch-graph (01:50), which read its outputs. One run:
 #   * indicators: rebuilds gold/indicators_1m/1h from all of silver/klines (dynamic partition overwrite, idempotent),
-#     the pivoted gold/close_matrix_1h, and upserts indicators_1h to Cassandra (~18 min on crypto-vm);
+#     the pivoted gold/close_matrix_1h, and upserts indicators_1h to Cassandra (~12 min on crypto-vm, 1 executor);
 #   * joins for yesterday and today only (--join-recent-days 2; all of bronze would take hours): gold/spread_1m and
 #     the broadcast / skew / spread x Fear & Greed x metadata multi-join, with metadata and Fear & Greed read
-#     straight from the compacted ref.* topics (--reference-from-kafka), no exported files (~11 min).
+#     straight from the compacted ref.* topics (--reference-from-kafka), no exported files (~9 min).
 # Other days as a one-off: make batch-run JOB=batch-gold ARGS="--stage joins --dates 2026-12-19 --reference-from-kafka"
 apiVersion: sparkoperator.k8s.io/v1beta2
 kind: ScheduledSparkApplication
