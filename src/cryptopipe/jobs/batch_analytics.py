@@ -287,6 +287,16 @@ def build_joins(
     raw = raw.select("value", "topic")
     parsed = parse_trades(raw)
     trades, _bad = validate_trades(parsed)
+    # Parsed once and kept: the five join plans below each read `trades`; without the cache every one re-parses the
+    # bronze JSON (~6 min per pass for two live days on one executor: the joins took 57 min, measured 2026-12-22).
+    trades = trades.persist(StorageLevel.MEMORY_AND_DISK)
+    try:
+        return _joins(spark, root, dates, trades, reference_meta, reference_fg)
+    finally:
+        trades.unpersist()
+
+
+def _joins(spark, root, dates, trades, reference_meta, reference_fg) -> dict[str, int]:
     # Broadcast join example: optional compacted CoinGecko metadata is small enough for every executor.
     meta = None
     if reference_meta is not None:
