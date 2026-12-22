@@ -117,6 +117,7 @@ LAKE_PATHS: dict[str, str] = {
     "gold_indicators_1m": LAKE_GOLD_INDICATORS_1M,
     "gold_indicators_1h": LAKE_GOLD_INDICATORS_1H,
     "gold_spread_1m": LAKE_GOLD_SPREAD_1M,
+    "gold_close_matrix_1h": LAKE_GOLD_CLOSE_MATRIX_1H,
     "gold_correlations": LAKE_GOLD_CORRELATIONS,
     "gold_ml_predictions": LAKE_GOLD_ML_PREDICTIONS,
     "gold_coin_clusters": LAKE_GOLD_COIN_CLUSTERS,
@@ -329,7 +330,9 @@ def close_matrix_column(symbol: str) -> str:
 def _close_matrix_schema() -> StructType:
     from cryptopipe.symbols import load_symbols
 
-    columns = [_f(close_matrix_column(s), DoubleType()) for s in sorted(load_symbols().canonicals)]
+    columns = [
+        _f(close_matrix_column(s), DoubleType(), True) for s in sorted(load_symbols().canonicals)
+    ]  # null: no bar
     return StructType([_f("ts", TimestampType()), *columns, _f("date", StringType())])
 
 
