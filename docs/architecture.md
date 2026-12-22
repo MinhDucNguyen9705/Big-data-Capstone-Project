@@ -39,39 +39,65 @@ flowchart LR
     T1[(raw.trades)]
     T2[(raw.klines)]
     T3[(ref.asset_meta<br/>ref.fear_greed)]
+    TA[(alerts)]
     DLQ[(dlq.ingest)]
+    SR[Schema Registry<br/>Apicurio, opt-in Avro]
   end
 
-  subgraph Speed["Speed layer"]
-    SO[stream_ohlcv<br/>Structured Streaming]
+  subgraph Speed["Speed layer (Structured Streaming)"]
+    SO[stream_ohlcv<br/>dedupe, 1m candles, latest price]
+    SM[stream_market<br/>volatility, top movers complete mode]
+    SA[stream_alerts<br/>stateful whale / spike / pump]
   end
 
   subgraph Batch["Batch layer"]
     SB[stream_bronze]
     BR[(HDFS bronze)]
     BLA[batch_load_archive]
-    BS[batch_silver]
-    SI[(HDFS silver)]
-    GO[(HDFS gold<br/>planned B2)]
+    BS[batch_silver hourly]
+    SI[(HDFS silver<br/>+ silver.trades_bucketed)]
+    HM[Hive Metastore]
+    BG[batch_gold 00:30<br/>indicators, close matrix, joins]
+    GO[(HDFS gold)]
+    BST[batch_stats 01:10]
+    BML[batch_ml 01:30<br/>GBT, KMeans]
+    BGR[batch_graph 01:50<br/>PageRank, arbitrage]
   end
 
   subgraph Serving
-    CA[(Cassandra<br/>ohlcv_1m, latest_price)]
+    CA[(Cassandra<br/>ohlcv_1m, latest_price, alerts,<br/>top_movers, indicators_1h,<br/>daily_stats, predictions)]
+    ST[Streamlit market-app<br/>HPA 1-4 replicas]
     GR[Grafana]
-    ST[Streamlit<br/>planned B4]
+  end
+
+  subgraph Ops["Monitoring and scaling"]
+    PR[Prometheus + Alertmanager]
+    LK[Loki + Alloy logs]
+    MS[metrics-server<br/>opt-in WITH_SCALING]
   end
 
   BWS --> PB --> T1 & T2
   CWS --> PC --> T1
   CG & FG --> PG --> T3
   PB & PC & PG -. invalid .-> DLQ
+  PB & PC -. Avro schemas .-> SR
   ARC --> DL --> BLA --> BR
   T1 --> SO --> CA
+  SO -- deduped trades --> SA --> TA & CA
+  SO -- gold/ohlcv_1m --> SM --> CA
   T1 & T2 --> SB --> BR
-  BR --> BS --> SI --> GO -. batch views B2 .-> CA
-  CA --> GR
-  CA -.-> ST
-  GO -.-> ST
+  BR --> BS --> SI
+  BS -. catalog .-> HM
+  SI --> BG --> GO
+  T3 --> BG
+  BG --> CA
+  GO --> BST & BML & BGR
+  BST & BML --> CA
+  BML & BGR --> GO
+  CA --> ST & GR
+  GO --> ST
+  PR -. scrape .-> Ingest & Speed & Batch
+  MS -. CPU .-> ST
 ```
 
 * **Speed layer**: `stream_ohlcv` validates trades, deduplicates with a 2-minute watermark, then commits an
@@ -142,49 +168,65 @@ Where duplicates (D) and late data (L) are handled:
 | L3 | latest_price | Cassandra write timestamp = event time: an older price can never overwrite a newer one |
 | L4 | batch_silver | the batch view includes every late trade; it is the source of truth for history |
 
-## 4. Deployment (kind, local profile)
+## 4. Deployment (kind, local-ha profile on the VM)
 
 ```mermaid
 flowchart TB
-  subgraph kind["kind cluster: control-plane + 2 workers"]
+  subgraph kind["kind cluster: control-plane + 2 workers (PROFILE=local-ha)"]
     subgraph ns_ingest["ns ingest"]
-      D1[Deployment producer-binance]
-      D2[Deployment producer-coinbase]
-      CJ[CronJobs coingecko, coingecko-categories, fear-greed]
+      D1[Deployment binance-producer]
+      D2[Deployment coinbase-producer]
+      CJ[CronJobs coingecko, fear-greed]
     end
     subgraph ns_kafka["ns kafka"]
       SO1[Strimzi operator]
-      KB[KafkaNodePool dual-role x1<br/>PVC 20Gi]
+      KB[Kafka 3 brokers<br/>dual-role x1 + broker x2, RF 3, min ISR 2]
       EO[Entity operator + Kafka Exporter]
+      SRG[Deployment schema-registry<br/>opt-in WITH_AVRO=1]
     end
     subgraph ns_storage["ns storage"]
-      NN[StatefulSet hdfs-namenode x1<br/>PVC 2Gi, Svc :8020 :9870]
-      DN[StatefulSet hdfs-datanode x2<br/>headless Svc, PVC 40Gi each]
-      CS[StatefulSet cassandra x1<br/>PVC 10Gi, Svc :9042]
-      SJ[Job cassandra-schema]
+      NN[StatefulSet hdfs-namenode x1]
+      DN[StatefulSet hdfs-datanode x3<br/>dfs.replication 3]
+      CS[StatefulSet cassandra x1]
+      HMS[Deployment hive-metastore<br/>+ StatefulSet hive-postgres]
     end
     subgraph ns_spark["ns spark"]
       OP[spark-operator + webhook]
-      A1[SparkApplication stream-bronze<br/>driver + 1 executor]
-      A2[SparkApplication stream-ohlcv<br/>driver + 1 executor]
-      A3[ScheduledSparkApplication batch-silver<br/>hourly]
+      A1[SparkApplications stream-bronze,<br/>stream-ohlcv, stream-market, stream-alerts]
+      A3[ScheduledSparkApplications batch-silver hourly,<br/>batch-gold, batch-stats, batch-ml, batch-graph nightly<br/>dynamic allocation on silver/gold with WITH_SCALING=1]
+      HS[Spark History Server]
+    end
+    subgraph ns_serving["ns serving"]
+      APP[Deployment market-app Streamlit]
+      HPA[HPA market-app<br/>CPU 60 %, 1-4 replicas]
     end
     subgraph ns_mon["ns monitoring"]
-      PR[Prometheus]
-      GF[Grafana NodePort 30300<br/>Cassandra plugin]
+      PR[Prometheus + Alertmanager<br/>+ Pushgateway batch-metrics]
+      GF[Grafana NodePort 30300]
+      LK[Loki + Alloy]
     end
+    MS[metrics-server, ns kube-system<br/>opt-in WITH_SCALING=1]
   end
   D1 & D2 & CJ --> KB
-  A1 & A2 --> KB
+  D1 & D2 -. Avro .-> SRG
+  A1 --> KB
   A1 & A3 --> NN & DN
-  A2 --> CS
+  A3 -. catalog .-> HMS
+  A1 & A3 --> CS
+  A3 --> HS
+  APP --> CS
   GF --> CS
-  PR -. PodMonitors .-> D1 & D2 & A1 & A2 & KB
-  laptop[localhost:3000] --> GF
+  HPA --> APP
+  MS -. resource metrics .-> HPA
+  PR -. PodMonitors .-> D1 & D2 & A1 & KB
+  LK -. pod logs .-> ns_ingest & ns_spark
+  laptop[localhost:3000 / :8501] --> GF & APP
 ```
 
-Memory budget (requests): Kafka 1 GiB, HDFS 1.8 GiB, Cassandra 1.5 GiB, two streaming apps ~6.5 GiB
-(driver 1 GiB + executor 1.5 GiB + overhead each), monitoring ~1 GiB. A laptop needs ~14 GiB for Docker.
+Memory budget: on the VM (e2-standard-8, 31 GB) the full local-ha stack with the four streams, monitoring, Loki and
+Streamlit uses ~21 GiB in steady state (measured, T4 30-min run), which leaves room for one heavy batch job at a
+time; jobs needing more than ~8 GiB of executors run with the streams paused (a 7-day rebuild next to the streams
+froze the VM, T1). The original laptop `local` profile (one broker, two DataNodes) needs ~14 GiB for Docker.
 
 ## 5. Components
 
@@ -238,15 +280,16 @@ Alert types (`Alert.type`): `whale_trade`, `volume_spike`, `pump_dump`. New sett
 `CRYPTO_KAFKA_SASL_*` / `CRYPTO_KAFKA_SSL_CA_LOCATION` and `CRYPTO_CASSANDRA_USERNAME/PASSWORD` (from Secrets, A5),
 `CRYPTO_HIVE_METASTORE_URI` (A3).
 
-## 7. Planned (not built yet)
+## 7. Status of the checkpoint plan
 
-| Part | Milestone | Notes |
-|---|---|---|
-| Gold tables (indicators, pivots), batch views in Cassandra | B2 | window functions, pandas UDFs, join strategies, bucketing |
-| Hive Metastore (Postgres) | B2 | the checkpoint uses Spark's in-memory catalog; `silver.trades_bucketed` is re-registered by each run |
-| Stateful detection, more output modes, exactly-once drill | B3 | `applyInPandasWithState`, alerts topic |
-| MLlib, KMeans, GraphFrames, statistics, Streamlit | B4 | GraphFrames jar is already in the Spark image |
-| Avro + Schema Registry | B1 | JSON with `schema_version` until then |
-| Airflow or justified ScheduledSparkApplication, alerting, Loki | B5 | |
-| Security: Kafka TLS + SCRAM, NetworkPolicies, Cassandra auth, HDFS permissions review | B5 | Kafka checkpoint uses PLAINTEXT; local Cassandra has no auth/TLS; verify HDFS settings separately |
-| Managed cloud cluster, 3x replication, load and failure tests | B6 | |
+Everything planned at the checkpoint is built (diagrams above). The parts that are opt-in or limited:
+
+| Part | Status |
+|---|---|
+| Gold tables, batch views in Cassandra, Hive Metastore | built: batch-gold (indicators, close matrix, joins), batch-stats, batch-ml, batch-graph; Hive Metastore on Postgres |
+| Stateful detection, output modes, exactly-once drill | built: stream_alerts (`applyInPandasWithState`), stream_market (complete mode), C3 drill |
+| Avro + Schema Registry | built, opt-in `WITH_AVRO=1`; the default stays JSON with `schema_version` |
+| Autoscaling | built, opt-in `WITH_SCALING=1`: metrics-server, Streamlit HPA, Spark dynamic allocation |
+| Security | built, opt-in `SECURE=1`: Kafka TLS + SCRAM + ACLs, NetworkPolicies, Cassandra auth ([deploy/security](../deploy/security)) |
+| Replication, failure tests | local-ha on kind (Kafka RF 3, HDFS replication 3) and six drills; single NameNode and single Cassandra node remain single points of failure |
+| Managed cloud cluster | not done: one GCP VM running kind |
