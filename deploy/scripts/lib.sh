@@ -21,6 +21,7 @@ STRIMZI_CHART_VERSION="1.3.0"
 KAFKA_VERSION="4.3.1"
 KAFKA_IMAGE="quay.io/strimzi/kafka:${STRIMZI_CHART_VERSION}-kafka-${KAFKA_VERSION}"
 SPARK_OPERATOR_CHART_VERSION="2.5.2"
+METRICS_SERVER_CHART_VERSION="3.14.0"   # metrics-server 0.9.0 (T1, deploy/scaling)
 HADOOP_IMAGE="apache/hadoop:3.3.6"
 
 if [[ -t 1 ]]; then
@@ -148,12 +149,31 @@ secure_mode() {
 # deploy/security/secure_workload.py; the files in the repo stay PLAINTEXT.
 k_apply_workloads() {
   local flag=$1 src=$2; shift 2
-  if secure_mode; then
-    k apply --dry-run=client -o json "$flag" "$src" | python3 "$DEPLOY_DIR/security/secure_workload.py" "$@" | k apply -f -
+  local scale=0
+  [[ "$flag" == -f ]] && dynamic_allocation_job "$src" && scale=1
+  if secure_mode || ((scale)); then
+    local json
+    json="$(k apply --dry-run=client -o json "$flag" "$src")" || return
+    if secure_mode; then json="$(python3 "$DEPLOY_DIR/security/secure_workload.py" "$@" <<<"$json")" || return; fi
+    if ((scale)); then
+      json="$(python3 "$DEPLOY_DIR/scaling/dynamic_allocation.py" --min "${DA_MIN_EXECUTORS:-1}" \
+        --max "$(dynamic_allocation_max "$src")" <<<"$json")" || return
+    fi
+    k apply -f - <<<"$json"
   else
     k apply "$flag" "$src"
   fi
 }
+
+# T1 (opt-in): WITH_SCALING=1 adds Spark dynamic allocation (deploy/scaling/dynamic_allocation.py) to these batch
+# jobs at apply time. DA_JOBS entries are <file>[:<maxExecutors>]; DA_MAX_EXECUTORS (default 4) applies otherwise and
+# DA_MIN_EXECUTORS (default 1) to all. batch-gold is capped at 2: each of its executors needs 3g + 4g overhead for
+# the pandas indicator step, so 4 would not fit next to the streams on crypto-vm. The manifests stay static.
+scaling_mode() { [[ "${WITH_SCALING:-0}" == 1 ]]; }
+DA_JOBS="${DA_JOBS:-batch-silver.yaml batch-gold.yaml:2}"
+_da_entry() { local e; for e in $DA_JOBS; do [[ "${e%%:*}" == "$(basename "$1")" ]] && { echo "$e"; return 0; }; done; return 1; }
+dynamic_allocation_job() { scaling_mode && _da_entry "$1" >/dev/null; }
+dynamic_allocation_max() { local e; e="$(_da_entry "$1")"; [[ "$e" == *:* ]] && echo "${e#*:}" || echo "${DA_MAX_EXECUTORS:-4}"; }
 
 # apply_pipeline_job <deploy/spark/stream-*.yaml | batch-*.yaml>: kubectl apply with the job's identity in secure
 # mode (KafkaUser, HDFS user, Cassandra role); plain apply otherwise. Used by deploy-all.sh and vm-start.sh.

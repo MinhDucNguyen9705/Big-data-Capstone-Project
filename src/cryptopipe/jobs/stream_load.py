@@ -123,15 +123,18 @@ def main(argv: list[str] | None = None) -> int:
     cli.add_argument("--csv", type=Path, required=True, help="Archive CSV or directory on the driver")
     cli.add_argument("--partitions", type=int, nargs="+", default=[1, 3])
     cli.add_argument("--max-offsets-per-trigger", type=int, default=100000)
+    cli.add_argument(
+        "--speeds", type=float, nargs="+", default=[10, 50, 100], help="Replay speeds (x real time; 0 = max rate)"
+    )
     cli.add_argument("--local", action="store_true")
     args = cli.parse_args(argv)
-    if min(*args.partitions, args.max_offsets_per_trigger) <= 0 or not args.csv.exists():
+    if min(*args.partitions, args.max_offsets_per_trigger) <= 0 or min(args.speeds) < 0 or not args.csv.exists():
         cli.error("Provide existing input and positive partition and offset limits")
     settings = Settings()
     spark = get_spark("crypto-stream-load", local=args.local)
     try:
         for partitions in args.partitions:
-            for speed in (10, 50, 100):
+            for speed in args.speeds:
                 result = measure(spark, settings, args.csv, speed, partitions, args.max_offsets_per_trigger)
                 print(json.dumps(result), flush=True)
     finally:

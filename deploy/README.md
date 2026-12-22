@@ -83,6 +83,22 @@ Desktop's IPv6 forwarding to kind hangs (librdkafka reports `Broker transport fa
 * **Security (A5, opt-in):** `make deploy SECURE=1` switches Kafka to TLS + SCRAM-SHA-512 with ACLs, gives each
   component its own Kafka/HDFS/Cassandra identity and adds NetworkPolicies; see [security/README.md](security/README.md).
   Clients build their options with `settings.kafka_client_config()` / `spark_kafka_options()` / `spark_cassandra_conf()`.
+* **Autoscaling (T1, opt-in):** `make deploy WITH_SCALING=1` (with `WITH_JOBS=1 WITH_SERVING=1` for the parts that
+  need them) runs [scaling/install.sh](scaling/install.sh) and changes nothing without the flag:
+  * **metrics-server** (chart pinned in `scripts/lib.sh`, `--kubelet-insecure-tls` for kind's self-signed kubelet
+    certificates): `kubectl top nodes`, `kubectl top pods -A`, and the resource metrics HPAs read.
+  * **HPA for the Streamlit app** ([scaling/serving-hpa.yaml](scaling/serving-hpa.yaml)): CPU 60 % of the 100m request,
+    1–4 replicas behind the one `market-app` Service. Load test: [scaling/serving-loadgen.yaml](scaling/serving-loadgen.yaml),
+    then `kubectl -n serving get hpa market-app -w`.
+  * **Spark dynamic allocation** for `batch-silver` (1–4 executors) and `batch-gold` (1–2: each executor needs
+    3g + 4g overhead) added at apply time by [scaling/dynamic_allocation.py](scaling/dynamic_allocation.py): shuffle
+    tracking (no external shuffle service on Kubernetes), `executorIdleTimeout` 30 s, `schedulerBacklogTimeout` 5 s.
+    Override with `DA_JOBS="batch-silver.yaml:<max> ..."`, `DA_MIN_EXECUTORS`, `DA_MAX_EXECUTORS`. One-off runs
+    (`make batch-run`) copy the live template, so they inherit it. A later `make deploy` without the flag removes it.
+    Re-applying a schedule can start a missed run at once: check free memory first.
+  * **Speed-layer scaling on Kubernetes** (not applied by deploy): `EXECUTORS=2 PARTITIONS="6 12" SPEEDS="10 50 100"
+    bash deploy/scaling/stream-load.sh` replays archive trades into a fresh topic per run and measures the bronze
+    query ([scaling/stream-load.yaml](scaling/stream-load.yaml)); results under `data/load/` (git-ignored).
 * **Batch schedules (A4):** copy [spark/examples/batch-template.yaml](spark/examples/batch-template.yaml); start each job
   with `cryptopipe.common.orchestration.check_inputs` (missing input = logged skip, exit 0); rerun or backfill any
   schedule with `make batch-run JOB=<name> [ARGS="..."] [WAIT=1]`.

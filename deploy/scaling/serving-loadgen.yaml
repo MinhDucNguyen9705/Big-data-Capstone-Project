@@ -1,0 +1,75 @@
+# HTTP load generator for the Streamlit HPA test (owner A, T1). Not applied by `make deploy`:
+#   kubectl -n serving delete job serving-loadgen --ignore-not-found
+#   kubectl apply -f deploy/scaling/serving-loadgen.yaml          # edit DURATION / CONCURRENCY first if needed
+#   kubectl -n serving logs -f job/serving-loadgen                 # one JSON line per 10 s: rps, p50/p95/p99 ms
+# Requests go to the Service, so kube-proxy spreads connections over every ready replica. Each request opens a new
+# connection (urllib), which is what lets new replicas take load as soon as they are Ready. The target is the
+# app's HTML page and static bundle, which Tornado serves without running the Streamlit script; it loads the CPU
+# the HPA measures, not the Cassandra/HDFS reads of a browser session.
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: serving-loadgen, namespace: serving }
+data:
+  loadgen.py: |
+    import json, os, statistics, threading, time, urllib.request
+    URL = os.environ.get("URL", "http://market-app.serving:8501/")
+    DURATION, CONCURRENCY = int(os.environ.get("DURATION", "300")), int(os.environ.get("CONCURRENCY", "32"))
+    lock, samples, errors = threading.Lock(), [], [0]
+    stop = time.monotonic() + DURATION
+    def worker():
+        while time.monotonic() < stop:
+            t0 = time.monotonic()
+            try:
+                with urllib.request.urlopen(URL, timeout=10) as r:
+                    r.read()
+                ok = True
+            except Exception:
+                ok = False
+            with lock:
+                (samples.append((time.monotonic() - t0) * 1000) if ok else errors.__setitem__(0, errors[0] + 1))
+    threads = [threading.Thread(target=worker, daemon=True) for _ in range(CONCURRENCY)]
+    for t in threads:
+        t.start()
+    while time.monotonic() < stop:
+        time.sleep(10)
+        with lock:
+            window, samples[:], err = sorted(samples), [], errors[0]
+            errors[0] = 0
+        q = lambda p: round(window[min(len(window) - 1, int(p * len(window)))], 1) if window else None
+        print(json.dumps({"ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "rps": round(len(window) / 10, 1),
+                          "p50_ms": q(0.5), "p95_ms": q(0.95), "p99_ms": q(0.99),
+                          "mean_ms": round(statistics.fmean(window), 1) if window else None, "errors": err}),
+              flush=True)
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: serving-loadgen
+  namespace: serving
+  labels: { app.kubernetes.io/part-of: crypto-pipeline, app.kubernetes.io/component: load-test }
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels: { app.kubernetes.io/component: load-test }
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true, runAsUser: 10001 }
+      containers:
+        - name: loadgen
+          image: cryptopipe-serving:latest
+          imagePullPolicy: IfNotPresent
+          command: ["python", "/opt/loadgen/loadgen.py"]
+          env:
+            - { name: DURATION, value: "300" }
+            - { name: CONCURRENCY, value: "32" }
+          resources:
+            requests: { cpu: 500m, memory: 128Mi }
+            limits: { cpu: "1", memory: 256Mi }
+          securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }
+          volumeMounts: [{ name: script, mountPath: /opt/loadgen }]
+      volumes:
+        - name: script
+          configMap: { name: serving-loadgen }

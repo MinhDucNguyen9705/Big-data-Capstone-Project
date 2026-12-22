@@ -70,7 +70,7 @@ cluster-up:  ## [owner A] Create the kind cluster, namespaces, shared ConfigMap,
 cluster-down:  ## [owner A] Delete the local kind cluster (asks first; YES=1 to skip)
 	$(DEPLOY_BASH) deploy/scripts/cluster-down.sh $(if $(YES),--yes)
 
-deploy:  ## [owner A] Kafka, HDFS, Spark, History Server + others' install scripts (WITH_JOBS=1, SECURE=1)
+deploy:  ## [owner A] Kafka, HDFS, Spark, History Server + others' install scripts (WITH_JOBS=1, SECURE=1, WITH_SCALING=1)
 	$(DEPLOY_BASH) deploy/scripts/deploy-all.sh
 
 smoke:  ## [owner A] Smoke test: pods ready, topic counts, HDFS usage, Spark job, Cassandra rows
