@@ -99,6 +99,9 @@ Desktop's IPv6 forwarding to kind hangs (librdkafka reports `Broker transport fa
   * **Speed-layer scaling on Kubernetes** (not applied by deploy): `EXECUTORS=2 PARTITIONS="6 12" SPEEDS="10 50 100"
     bash deploy/scaling/stream-load.sh` replays archive trades into a fresh topic per run and measures the bronze
     query ([scaling/stream-load.yaml](scaling/stream-load.yaml)); results under `data/load/` (git-ignored).
+  * **Multi-day silver rebuilds:** add `--write-partitions <8 x days>` to the batch_silver arguments. The default write
+    is one task per date, and the date hash can put several days in one task (7 dates in 8 partitions land
+    3/2/1/1), which OOM-kills a 2 GB executor. The flag range-partitions the write into balanced, sorted tasks.
 * **Batch schedules (A4):** copy [spark/examples/batch-template.yaml](spark/examples/batch-template.yaml); start each job
   with `cryptopipe.common.orchestration.check_inputs` (missing input = logged skip, exit 0); rerun or backfill any
   schedule with `make batch-run JOB=<name> [ARGS="..."] [WAIT=1]`.
