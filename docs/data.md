@@ -1,7 +1,7 @@
 # Data
 
-Owner: **D (Batch and data)**. First version (task A4/A6). The checkpoint dataset numbers (task A8) are filled in
-once it is loaded into HDFS on the cluster; until then the tables below come from a local sample run.
+Owner: **D (Batch and data)**. Section 3 is the first local sample run; section 4 is the checkpoint dataset as loaded
+into HDFS on the team VM (task A8); section 5 covers the gold analytics and the measured batch experiments.
 
 Layout, topics and tables are frozen in [contracts.py](../src/cryptopipe/contracts.py) (summary in
 [architecture.md](architecture.md) section 6); this page describes the data that flows
@@ -150,7 +150,8 @@ read, so 12-09..12-14 and 12-16..12-18 are missing.
 ## 5. Gold analytics and batch experiments (D2–D4)
 
 `batch_analytics` builds `gold/indicators_1m` and `gold/indicators_1h` from `silver/klines`, and
-`gold/spread_1m` from live Binance/Coinbase trades. Indicator windows are computed with Spark window functions;
+`gold/spread_1m` from live Binance/Coinbase trades, plus `gold/close_matrix_1h` (hourly closes pivoted to one
+column per tracked symbol; the Streamlit app reads it for normalized closes). Indicator windows are computed with Spark window functions;
 EMA and Wilder RSI retain per-symbol state in a grouped Pandas operation. `percentile_approx`, pivot/unpivot, and
 a grouped-aggregate Pandas UDF for daily realized volatility are included; diagnostics are written under
 `_profile/`. Add `--write-cassandra` in the cluster to upsert hourly indicators to Cassandra. A `--dates` filter
@@ -164,10 +165,20 @@ crypto job run batch_analytics --local --stage perf --lake-root /tmp/crypto-lake
   --dates 2025-09-01,2025-09-02 --sample-rows 100000
 ```
 
+The nightly `batch-gold` schedule (00:30 UTC, [deploy/spark/batch-gold.yaml](../deploy/spark/batch-gold.yaml)) runs
+`--stage all --write-cassandra --reference-from-kafka --join-recent-days 2`: indicators and the close matrix, then the
+joins with CoinGecko metadata and Fear & Greed read from the compacted `ref.*` topics instead of files (~12 + ~9 min
+on the VM). Measured on the cluster: indicators_1m 10,549,291 rows, close_matrix_1h 17,603 hours x 10 symbols,
+multi-join 10,266 rows (results/T3/summary.txt).
+
 The joins stage prints formatted plans for sort-merge exchange spread. Pass `--metadata <contract-v2 AssetMeta
 JSONL>` and `--fear-greed <contract-v2 FearGreed JSONL>` to also execute the broadcast metadata, AQE skew join
 versus explicit salting, and multi-way reference-data join. The performance stage prints plans and stores
 timings/counts in `_profile/performance/` for partition pruning, memory/disk cache, bucketed joins, AQE, CBO and
 shuffle partition tuning. Run the full D4 matrix on the
 team VM with the Hive Metastore enabled; the local sample is for checking plans and command behavior, not report
-measurements. Keep Spark UI screenshots outside the repository, as required by the milestone plan.
+measurements. Measured on the VM with Hive (results/T2/summary.txt): pruning 1.58 s vs 5.75 s (12 vs 96 files),
+cache 1.20 s uncached vs 0.90–1.16 s cached, bucketed join 17.38 s vs 18.83 s with 0 vs 2 Exchanges, CBO 9.84 ->
+8.13 s, shuffle partitions 8 / 64 / 200 -> 3.12 / 2.43 / 3.19 s and AQE 1.31 s. Multi-day silver rebuilds:
+1 / 7 / 30 days in 309 / 878 / 4,196 s (results/T1/data-scaling/summary.txt; flags in
+[deploy/README.md](../deploy/README.md)).

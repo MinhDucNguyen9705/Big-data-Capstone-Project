@@ -7,9 +7,13 @@ differ, each OS has its own block. It has two parts:
 | Part | What you get | Needs | Time (first run) |
 |---|---|---|---|
 | **A. Local mode** | Unit tests and the walking-skeleton demo in local Spark (fixture trades → 1-minute candles as Parquet). No cluster. | Python 3.11, Java 17, Git | ~20 min |
-| **B. Full pipeline** | Kafka, HDFS, Spark, Cassandra, Prometheus and Grafana on a local Kubernetes (kind) cluster, fed by live Binance/Coinbase data. | Part A + Docker, kind, kubectl, helm, make, **≥ 12 GB RAM for Docker** | 1–1.5 h (mostly image downloads) |
+| **B. Full pipeline** | Kafka, HDFS, Hive Metastore, Spark (4 streams + nightly batch, ML and graph jobs), Cassandra, the Streamlit app, Prometheus, Grafana and Loki on a local Kubernetes (kind) cluster, fed by live Binance/Coinbase data. | Part A + Docker, kind, kubectl, helm, make, **≥ 12 GB RAM for Docker** | 1–1.5 h (mostly image downloads) |
 
 Do Part A first even if you only want Part B: the cluster scripts use the Python virtual environment it creates.
+
+The team's shared cluster runs on a GCP VM with `PROFILE=local-ha` (3 Kafka brokers, 3 DataNodes): creating,
+starting and tunnelling to it is in [deploy/vm/README.md](../deploy/vm/README.md). Part B below is the same
+sequence on any x86-64 machine with Docker.
 
 ---
 
@@ -20,6 +24,10 @@ Do Part A first even if you only want Part B: the cluster scripts use the Python
 | RAM in the laptop | 8 GB | 16 GB | 16 GB+ (Docker gets 12 GB) |
 | Free disk | 5 GB | 40 GB | 50 GB+ (images ~10 GB, volumes, archive data) |
 | CPU | any | 4 cores, **x86-64** | 6+ cores, **x86-64** |
+
+The full system (`WITH_JOBS=1 WITH_SERVING=1 WITH_LOGGING=1`: four streams, monitoring, Loki and Streamlit) uses
+~21 GiB in steady state on the team VM (`local-ha`), plus 4–10 GiB for a nightly batch job; on a 16 GB laptop
+deploy without `WITH_JOBS=1` and start only the streams you need ([deploy/spark/README.md](../deploy/spark/README.md)).
 
 Put the free disk where Docker keeps its data (Windows: by default `C:`; Linux: `/var/lib/docker`). A nearly
 full disk makes image loads into kind fail.
@@ -280,11 +288,12 @@ What gets deployed (one namespace per layer):
 
 | Namespace | Components |
 |---|---|
-| `kafka` | Strimzi operator, Kafka `crypto` (KRaft, 1 node), 6 topics from `contracts.TOPICS` |
-| `storage` | HDFS (1 NameNode, 2 DataNodes), Cassandra 5.0 (1 node) |
-| `spark` | spark-operator, Spark History Server, the streaming and batch jobs |
-| `monitoring` | Prometheus + Grafana with the market and pipeline dashboards |
-| `ingest` | reserved for the producers (for now they run on your laptop, step B7) |
+| `kafka` | Strimzi operator, Kafka `crypto` (KRaft; 1 node, or 3 brokers with `PROFILE=local-ha`), 6 topics from `contracts.TOPICS`; Schema Registry with `WITH_AVRO=1` |
+| `storage` | HDFS (1 NameNode, 2 DataNodes; 3 with `local-ha`), Cassandra 5.0 (1 node), Hive Metastore + PostgreSQL |
+| `spark` | spark-operator, Spark History Server, 4 streaming jobs and 5 batch schedules (`WITH_JOBS=1`) |
+| `ingest` | Binance and Coinbase producers (Deployments), CoinGecko and Fear & Greed pollers (CronJobs) |
+| `serving` | Streamlit `market-app` (`WITH_SERVING=1`), with an HPA under `WITH_SCALING=1` |
+| `monitoring` | Prometheus + Alertmanager + Grafana with the market and pipeline dashboards; Loki + Alloy (`WITH_LOGGING=1`) |
 
 ## B1. Configure Docker
 
@@ -347,50 +356,56 @@ Use the **same `PROFILE` value for every make command** in Part B.
 make build-images
 ```
 
-Builds `cryptopipe-spark` (Spark 3.5.9 + Python 3.11 + Kafka/Cassandra connector jars + the package) and
-`cryptopipe-ingest` (producers), tags each `:<git-sha>` and `:latest`, and copies them into every kind node.
-First build: 15–20 minutes. Do not run it while `make deploy` is pulling images; both hammer the disk and the
-control plane can stall (see Troubleshooting).
+Builds `cryptopipe-spark` (Spark 3.5.9 + Python 3.11 + Kafka/Cassandra connector jars + the package),
+`cryptopipe-ingest` (producers), `cryptopipe-hive` (Hive Metastore) and `cryptopipe-serving` (Streamlit), tags each
+`:<git-sha>` and `:latest` (the Spark image also `:dev`, which the streaming manifests use), and copies them into
+every kind node. First build: 15–20 minutes. Do not run it while `make deploy` is pulling images; both hammer the
+disk and the control plane can stall (see Troubleshooting).
 
-The streaming manifests use the tag `:dev`, so add that tag and load it too:
-
-```bash
-docker tag cryptopipe-spark:latest cryptopipe-spark:dev
-bash -c '. deploy/scripts/lib.sh; kind_load cryptopipe-spark:dev'
-```
-
-Repeat these three commands whenever you change code under `src/`.
+Run it again whenever you change code under `src/`, then restart the jobs that should pick it up
+(`kubectl -n spark delete sparkapplication <name>` and `make deploy WITH_JOBS=1`).
 
 ## B4. Deploy the platform
 
 ```bash
-make deploy
+make deploy WITH_JOBS=1 WITH_SERVING=1 WITH_LOGGING=1
 ```
 
-In order, waiting for each: Kafka and its topics, HDFS and the lake folders (`hdfs-init-lake` Job), the Spark
-History Server, Cassandra and its schema (from `cql/schema.cql`), monitoring. First run 20+ minutes (the Hadoop
-image is ~1 GB per node); later runs ~6 minutes.
+In order, waiting for each: Kafka and its topics, HDFS and the lake folders (`hdfs-init-lake` Job), the Hive
+Metastore, the Spark History Server, Cassandra and its schema (from `cql/schema.cql`), monitoring (with the
+Streamlit app and Loki from the two flags), the producers and pollers in namespace `ingest`, then the Spark jobs
+(`WITH_JOBS=1`, step B5). First run 20+ minutes (the Hadoop image is ~1 GB per node); later runs a few minutes.
 
-Check:
+Optional flags, combinable (details in [deploy/README.md](../deploy/README.md)):
+
+| Flag | Adds |
+|---|---|
+| `WITH_SCALING=1` | metrics-server, an HPA for the Streamlit app (1–4 replicas), dynamic allocation for batch-silver/gold |
+| `SECURE=1` | Kafka TLS + SCRAM + ACLs, per-component identities, Cassandra auth, HDFS permissions, NetworkPolicies; check with `bash deploy/security/check.sh` |
+| `WITH_AVRO=1` | Schema Registry and Avro on `raw.trades` / `raw.klines` (not together with `SECURE=1`) |
+
+`make deploy` without flags deploys the platform and the producers only. Use the same flags every time you
+redeploy: a run without `WITH_SCALING=1` or `WITH_AVRO=1` removes what that flag added.
+
+Check, a few minutes after the deploy:
 
 ```bash
-make smoke SKIP_SPARK=1      # PASS/FAIL/SKIP per check; drop SKIP_SPARK=1 to also run a ~3 min sample Spark job
+make smoke                   # PASS/FAIL per check, including a ~2 min sample Spark job (SKIP_SPARK=1 skips it)
 ```
 
-At this stage the Kafka message counts are 0 and Cassandra is empty. That is expected.
+Kafka message counts grow from the in-cluster producers, and Cassandra `ohlcv_1m` fills within a few minutes.
 
-## B5. Start the Spark jobs
+## B5. The Spark jobs
 
-Apply the streaming jobs' config and service account first, then the jobs:
+`WITH_JOBS=1` applied them (table in [deploy/spark/README.md](../deploy/spark/README.md)). Check:
 
 ```bash
-kubectl apply -f deploy/spark/stream-rbac.yaml -f deploy/spark/stream-config.yaml
-kubectl apply -f deploy/spark/stream-bronze.yaml -f deploy/spark/stream-ohlcv.yaml
-kubectl apply -f deploy/spark/batch-silver.yaml          # hourly batch layer refresh at :20 UTC
 kubectl -n spark get sparkapplications,scheduledsparkapplications
 ```
 
-Wait until `stream-bronze` and `stream-ohlcv` show `RUNNING` (1–3 minutes). Follow a driver's log:
+Wait until `stream-bronze`, `stream-ohlcv`, `stream-market` and `stream-alerts` show `RUNNING` (1–3 minutes; a
+stream may show one failed attempt first while its ServiceAccount is created, the operator retries it). Follow a
+driver's log:
 
 ```bash
 kubectl -n spark logs -f stream-ohlcv-driver
@@ -399,12 +414,18 @@ kubectl -n spark logs -f stream-ohlcv-driver
 * `stream_bronze`: Kafka `raw.trades` / `raw.klines` → HDFS bronze Parquet (every raw record, for the batch layer).
 * `stream_ohlcv`: Kafka `raw.trades` → validate → dedupe → live 1-minute candles and latest prices in Cassandra,
   finalized candles in HDFS gold.
-* `batch-silver`: bronze → silver tables every hour; prints "nothing to do" while bronze is empty.
+* `stream_market`: finalized candles → top movers (Cassandra) and 5-minute volatility.
+* `stream_alerts`: deduplicated trades → whale, volume-spike and pump alerts (Kafka `alerts` and Cassandra).
+* `batch-silver`: bronze → silver tables every hour at :20; prints "nothing to do" while bronze is empty.
+* Nightly: `batch-gold` 00:30 (indicators, close matrix, joins), `batch-stats` 01:10, `batch-ml` 01:30,
+  `batch-graph` 01:50. Each skips when its inputs are missing. Run one now with
+  `make batch-run JOB=batch-gold WAIT=1` once silver has data.
 
-(`make deploy WITH_JOBS=1` also applies these files, but in alphabetical order, so the jobs can start before
-their ServiceAccount exists and need a retry. Applying them by hand as above avoids that.)
+## B6. Optional: point your laptop at the cluster
 
-## B6. Point your laptop at the cluster
+The producers already run in the cluster (namespace `ingest`). B6 and B7 are for running a producer from the
+laptop while you develop it. Stop the in-cluster one first
+(`kubectl -n ingest scale deploy/binance-producer --replicas=0`), or every trade is sent twice.
 
 Kafka is reachable from the laptop on `127.0.0.1:9092`. Use the literal IP, not `localhost` (on Windows
 `localhost` resolves to IPv6 first and the connection hangs). Edit `.env` in the repo root (create it from
@@ -414,7 +435,7 @@ Kafka is reachable from the laptop on `127.0.0.1:9092`. Use the literal IP, not 
 CRYPTO_KAFKA_BOOTSTRAP=127.0.0.1:9092
 ```
 
-## B7. Start the producers (live data)
+## B7. Optional: run the producers on the laptop
 
 Each WebSocket producer runs until you press Ctrl+C, so use one terminal per producer, each with the venv
 activated (step A1). Try a dry run first; it prints validated messages without sending them:
@@ -470,6 +491,7 @@ make port-forward
 | HDFS NameNode | http://localhost:9870 |
 | Spark History Server | http://localhost:18080 |
 | Spark driver UI (running job) | http://localhost:4040 |
+| Streamlit app (`WITH_SERVING=1`) | `kubectl -n serving port-forward svc/market-app 8501:8501`, then http://localhost:8501 |
 | Prometheus | `bash deploy/monitoring/port-forward.sh`, then http://127.0.0.1:9090 |
 
 Grafana admin password (generated at install, stored in a Secret):
@@ -486,7 +508,8 @@ $p = kubectl -n monitoring get secret cryptopipe-grafana-admin -o jsonpath='{.da
 ```
 
 In Grafana open **Crypto market** (`/d/crypto-market`): pick a symbol, exchange `binance`, dataset `crypto` and a
-time range of the last hour. Candles appear within a minute or two of starting the producers. **Crypto pipeline**
+time range of the last hour. Candles appear within a minute or two of the deploy. With `WITH_LOGGING=1`, the
+pods' logs are in Grafana → Explore → Loki (e.g. `{namespace="spark"}`). **Crypto pipeline**
 (`/d/crypto-pipeline`) shows producer rates, Kafka lag and Spark batch metrics.
 
 Check the data directly:
@@ -550,12 +573,13 @@ Then choose dataset **crypto_demo = SYNTHETIC** in the market dashboard.
 
 | Goal | Command |
 |---|---|
-| Stop producers | Ctrl+C in their terminals |
-| Stop the Spark jobs | `kubectl delete -f deploy/spark/stream-ohlcv.yaml -f deploy/spark/stream-bronze.yaml -f deploy/spark/batch-silver.yaml` |
+| Stop producers | `kubectl -n ingest scale deploy/binance-producer deploy/coinbase-producer --replicas=0` (laptop producers: Ctrl+C) |
+| Stop the streams | `kubectl -n spark delete sparkapplication stream-bronze stream-ohlcv stream-market stream-alerts` (checkpoints keep their position; `make deploy WITH_JOBS=1` starts them again) |
+| Pause the schedules | `kubectl -n spark patch scheduledsparkapplication <name> --type merge -p '{"spec":{"suspend":true}}'` (un-suspending can start a missed run at once) |
 | Pause everything | Windows/macOS: quit Docker Desktop. Linux: `docker stop $(kind get nodes --name crypto)`, later `docker start $(kind get nodes --name crypto)`. The kind nodes are containers; they come back when they start again (give it a few minutes, then `kubectl get pods -A`). |
-| Redeploy after changes | `make deploy` (idempotent) |
+| Redeploy after changes | `make deploy` with the same flags as before (idempotent) |
 | Delete the cluster and all its data | `make cluster-down` (asks first; `make cluster-down YES=1` skips the question) |
-| Start over | `make cluster-down YES=1 && make cluster-up && make build-images && make deploy` |
+| Start over | `make cluster-down YES=1 && make cluster-up build-images && make deploy WITH_JOBS=1 WITH_SERVING=1 WITH_LOGGING=1` |
 
 ---
 
@@ -576,11 +600,12 @@ Then choose dataset **crypto_demo = SYNTHETIC** in the market dashboard.
 | Apple Silicon: pods fail with `exec format error`, or run very slowly | images are amd64-only | see step 0; run Part B on an x86-64 machine |
 | Jobs stay `Running`, `kube-controller-manager` CrashLoopBackOff (`leaderelection lost`) | disk saturated by image builds/pulls | wait for builds/pulls to finish (recovers by itself in ~5 min); avoid building during `deploy` |
 | `kind load ...: content digest ... not found` | Docker Desktop's containerd image store | load images with `kind_load` (as in B3), not `kind load docker-image` |
-| Spark job pods `ErrImageNeverPull` / `ImagePullBackOff` for `cryptopipe-spark:dev` | `:dev` tag not loaded into kind | the two `:dev` commands in B3 |
+| Spark job pods `ErrImageNeverPull` / `ImagePullBackOff` for `cryptopipe-spark:dev` | images not loaded into this cluster | `make build-images` (B3) with the same `PROFILE` |
 | Producer: `Broker transport failure` / `Message timed out` | `localhost` used for Kafka on Windows | `CRYPTO_KAFKA_BOOTSTRAP=127.0.0.1:9092` in `.env` |
 | Coinbase producer: `Address already in use` on start | Binance producer already uses metrics port 8000 | `CRYPTO_METRICS_PORT=8001` for the second producer |
 | Grafana market dashboard empty | wrong dataset/symbol/time range, or no data yet | dataset `crypto`, range ≤ 24 h, check `latest_price` in Cassandra and the `stream-ohlcv` driver log |
-| Grafana pipeline dashboard empty | Prometheus is not scraping your laptop producers | expected while producers run outside the cluster; Spark and Kafka panels still fill |
+| Grafana pipeline dashboard: producer panels empty | the producers run on the laptop (B7), which Prometheus does not scrape | use the in-cluster producers; Spark and Kafka panels fill either way |
+| `make smoke`: "pods spark not ready" after a restart of the kind nodes | dead executor pods from before the stop | `make vm-start` removes them, or delete the `Unknown`/`Error` pods in `spark` by hand |
 | First `make deploy` takes 20+ minutes | each node pulls the ~1 GB Hadoop image | normal; later runs ~6 min |
 
 More: [deploy/README.md](../deploy/README.md) (Troubleshooting),
@@ -607,14 +632,10 @@ crypto demo local
 # Part B (bash: Git Bash on Windows; venv active)
 make cluster-up
 make build-images
-docker tag cryptopipe-spark:latest cryptopipe-spark:dev
-bash -c '. deploy/scripts/lib.sh; kind_load cryptopipe-spark:dev'
-make deploy
-kubectl apply -f deploy/spark/stream-rbac.yaml -f deploy/spark/stream-config.yaml
-kubectl apply -f deploy/spark/stream-bronze.yaml -f deploy/spark/stream-ohlcv.yaml -f deploy/spark/batch-silver.yaml
-echo CRYPTO_KAFKA_BOOTSTRAP=127.0.0.1:9092 >> .env
-crypto ingest binance                        # one terminal per producer
-make port-forward                            # Grafana http://localhost:3000
+make deploy WITH_JOBS=1 WITH_SERVING=1 WITH_LOGGING=1   # + WITH_SCALING=1, SECURE=1 or WITH_AVRO=1
 make smoke
+make port-forward                                        # Grafana http://localhost:3000
+kubectl -n serving port-forward svc/market-app 8501:8501 # Streamlit http://localhost:8501
+make batch-run JOB=batch-gold WAIT=1                     # a nightly job now, once silver has data
 make cluster-down
 ```

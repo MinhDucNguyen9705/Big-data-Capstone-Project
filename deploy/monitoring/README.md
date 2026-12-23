@@ -19,6 +19,22 @@ Platform `make cluster-up` and `make deploy` already call this install hook when
 before Cassandra; market queries become available after Cassandra and its schema Job finish. The installer
 generates one random admin Secret on first install and reuses it. It does not publish credentials to stdout.
 
+What the installer applies, in order: the dashboards ConfigMap, the `kube-prometheus-stack` release (plus
+`../security/monitoring-values-secure.yaml` under `SECURE=1`), the Kafka Exporter PodMonitor, the alert rules
+(`alerts.yaml`) and the batch-job metrics (`batch-metrics.yaml`: a Pushgateway the scheduled jobs push to). Under
+`SECURE=1` it also applies `serving-networkpolicies.yaml` (the platform applies the full NetworkPolicy set first,
+see [../README.md](../README.md)). Two flags of `make deploy` are read here:
+
+| Flag | Adds |
+|---|---|
+| `WITH_LOGGING=1` | `logging.yaml`: Loki 3.7.0 (StatefulSet `cryptopipe-loki`) and Alloy v1.9.2 collecting pod logs from `spark`, `ingest`, `storage` and `serving` with namespace-scoped Roles; query them in Grafana → Explore → Loki |
+| `WITH_SERVING=1` | the Streamlit `market-app` in namespace `serving` (`../serving/install.sh`) |
+
+Alert rules (Prometheus → Alertmanager): stream lag high / unknown / no input / metrics missing
+(`CryptoStreamLagHigh`, `CryptoLagUnknown`, `CryptoNoInput`, `CryptoStreamMetricsMissing`), batch jobs failed,
+overrunning their schedule or with stale/missing metrics (`CryptoBatch*`), pod restarts and node memory pressure
+(`CryptoPodRestarts`, `CryptoNodeMemoryPressure`, `CryptoNodeMemoryLow`).
+
 Grafana: <http://127.0.0.1:3000>; Prometheus: <http://127.0.0.1:9090> while the forwards run.
 Username `admin`; read the password without putting it in Git:
 
@@ -33,8 +49,10 @@ storage, retention and access review; the bundled values target the local checkp
 
 ## Dashboards as code
 
-- `/d/crypto-market`: candles, latest price, trades/minute, volume and VWAP. Select symbol, exchange and dataset.
-- `/d/crypto-pipeline`: producer rates/errors/lag, Kafka committed-group lag, Spark rates/duration/state, scrape health.
+- `/d/crypto-market`: candles, latest price, trades/minute, volume and VWAP, stateful alerts, top movers and the
+  daily batch history. Select symbol, exchange and dataset.
+- `/d/crypto-pipeline`: producer rates/errors/lag, Kafka committed-group lag, Spark rates/duration/state, batch
+  statistics duration, scrape health.
 
 Edit `generate.py`, then regenerate the committed JSON and the labelled sidecar ConfigMap:
 

@@ -6,8 +6,9 @@ Kubernetes manifests, Helm values and scripts for the whole platform. Owner: **A
 
 ```bash
 make cluster-up        # kind cluster + namespaces + shared ConfigMap + Strimzi and spark-operator
-make build-images      # cryptopipe-spark, cryptopipe-ingest and cryptopipe-hive images, loaded into kind
-make deploy            # Kafka + topics, HDFS + lake folders, Hive Metastore, Spark History Server (+ others')
+make build-images      # cryptopipe-spark (+ :dev), -ingest, -hive and -serving images, loaded into kind
+make deploy            # Kafka + topics, HDFS + lake folders, Hive Metastore, History Server, Cassandra, monitoring,
+                       # in-cluster producers; flags below add the Spark jobs, Streamlit, Loki, scaling, Avro, security
 make smoke             # PASS/FAIL/SKIP table: nodes, pods, topics, HDFS, Spark sample job, Cassandra
 make port-forward      # NameNode UI, History Server, Spark driver UI, Grafana
 make cluster-down      # delete the local kind cluster (asks first; YES=1 to skip)
@@ -18,6 +19,27 @@ The team runs all of this on one cloud VM: create it, bootstrap it, start/stop i
 
 All targets take `PROFILE=local|local-ha|lite|cloud` (default `local`; the VM runs `local-ha`). The scripts are plain bash in `deploy/scripts/`
 and run on Linux, macOS, WSL and Git Bash on Windows.
+
+The whole system in one go (what the clean-cluster check in results/T6/summary.txt ran; 174 s for `deploy` once
+the images are loaded):
+
+```bash
+make cluster-up build-images
+make deploy WITH_JOBS=1 WITH_SERVING=1 WITH_LOGGING=1 [WITH_SCALING=1] [SECURE=1 | WITH_AVRO=1]
+make smoke
+```
+
+| Flag | Adds |
+|---|---|
+| `WITH_JOBS=1` | the four streams (`spark/stream-*.yaml`, `spark/speed/stream-*.yaml`) and the batch schedules (`spark/batch-*.yaml`) |
+| `WITH_SERVING=1` | the Streamlit `market-app` in namespace `serving` (read by `monitoring/install.sh`) |
+| `WITH_LOGGING=1` | Loki + Alloy, queried from Grafana |
+| `WITH_SCALING=1` | metrics-server, the Streamlit HPA, Spark dynamic allocation for batch-silver/gold (below) |
+| `SECURE=1` | Kafka TLS + SCRAM + ACLs, per-component identities, Cassandra auth, HDFS permissions, NetworkPolicies ([security/README.md](security/README.md)) |
+| `WITH_AVRO=1` | Schema Registry and Avro on the raw topics (below); refused with `SECURE=1` |
+
+Without flags `make deploy` deploys the platform only, and a later run without a flag removes what that flag added
+(scaling, Avro) or keeps what the cluster runs (security).
 
 ## Prerequisites
 
@@ -35,11 +57,11 @@ Windows: `winget install Kubernetes.kind Helm.Helm ezwinports.make`. Run `make` 
 
 ## Profiles
 
-| | `local` (default) | `lite` | `cloud` (stub, Q2) |
-|---|---|---|---|
-| kind nodes | 1 control plane + 2 workers | 1 control plane + 1 worker | managed cluster (`KUBE_CONTEXT=...`) |
-| Kafka | 1 dual-role node, RF 1 | same as local | 3 nodes, RF 3, `min.insync.replicas=2` |
-| HDFS | 1 NameNode, 2 DataNodes, `dfs.replication=1` | 1 DataNode, replication 1 | 3 DataNodes, replication 3 |
+| | `local` (default) | `local-ha` (the team VM) | `lite` | `cloud` (not run yet) |
+|---|---|---|---|---|
+| kind nodes | 1 control plane + 2 workers | same as local | 1 control plane + 1 worker | managed cluster (`KUBE_CONTEXT=...`) |
+| Kafka | 1 dual-role node, RF 1 | 3 brokers (1 dual-role + 2), RF 3, `min.insync.replicas=2` | same as local | 3 nodes, RF 3, `min.insync.replicas=2` |
+| HDFS | 1 NameNode, 2 DataNodes, `dfs.replication=1` | 1 NameNode, 3 DataNodes, replication 3 | 1 DataNode, replication 1 | 3 DataNodes, replication 3 |
 
 ## Endpoints
 
@@ -51,8 +73,10 @@ Windows: `winget install Kubernetes.kind Helm.Helm ezwinports.make`. Run `make` 
 | Hive Metastore (A3) | `thrift://hive-metastore.storage:9083`, warehouse `hdfs:///lake/warehouse` | n/a ([hive/README.md](hive/README.md)) |
 | Spark event logs | `hdfs://hdfs-namenode.storage:8020/spark-events` | History Server `http://localhost:18080` (NodePort 31808) |
 | Grafana (E) | | `http://localhost:3000` (NodePort 30300) |
-| Spark images | `cryptopipe-spark:<git-sha>` and `:latest` | |
-| Ingest image | `cryptopipe-ingest:<git-sha>` and `:latest` | |
+| Streamlit app (E, `WITH_SERVING=1`) | `market-app.serving:8501` | `kubectl -n serving port-forward svc/market-app 8501:8501`, then `http://localhost:8501` |
+| Schema Registry (`WITH_AVRO=1`) | `http://schema-registry.kafka:8080/apis/ccompat/v7` | n/a |
+| Spark images | `cryptopipe-spark:<git-sha>`, `:latest`; the streams run `:dev` (also tagged by `build-images`) | |
+| Ingest, Hive, serving images | `cryptopipe-{ingest,hive,serving}:<git-sha>` and `:latest` | |
 
 Names follow `cryptopipe.config.Settings` / [common/cryptopipe-env.yaml](common/cryptopipe-env.yaml) exactly (short form `<svc>.<namespace>`). Do not mix in
 `hdfs-namenode.storage.svc`: Hadoop treats a different authority as a different file system ("Wrong FS").
@@ -142,6 +166,10 @@ Desktop's IPv6 forwarding to kind hangs (librdkafka reports `Broker transport fa
 | spark-operator: `mkdir /tmp/spark: read-only file system` | Helm `controller.volumes` replaces the chart's default `/tmp` volume | keep the `tmp` emptyDir in `spark/operator-values.yaml` |
 | Hadoop client in a pod: `Wrong FS: hdfs://hdfs-namenode.storage.svc:8020/...` | mixed authorities | use exactly `hdfs://hdfs-namenode.storage:8020` |
 | First `make deploy` takes 20+ min | images pulled by every node (`apache/hadoop` ~1 GB) | normal on slow networks; later runs ~6 min |
+| NameNode in safe mode ("Resources are low on NN"), jobs fail to write | disk full: long-running streams' `.inprogress` event logs in `/spark-events` grow without bound | free host disk, `hdfs dfsadmin -safemode leave`; `/spark-events` at replication 1 on the VM; see results/incident-2026-12-23-disk-full.txt |
+| Multi-day `batch_silver` rebuild: executors OOMKilled (exit 137) | several dates in one write task, or 8 shuffle partitions for tens of millions of rows | `--write-partitions` and `spark.sql.shuffle.partitions` of about 8 x days (Autoscaling bullet above) |
+| `make smoke` fails "pods spark not ready" after the kind nodes were stopped and started | dead executor pods (`Unknown`/`Error`) of the stream attempts before the stop | `make vm-start` removes them (on any cluster), or `kubectl -n spark delete pod <those pods>`; the streams restart by themselves |
+| A schedule fires at once after `make deploy WITH_JOBS=1` or un-suspending it | spark-operator starts a missed run (catch-up) | expected; check free memory before re-applying schedules next to a heavy job |
 
 Sizing for the local profile (requests ~1.3 CPU, ~4 GiB; per-workload table): see
 [docs/deployment.md](../docs/deployment.md). Measured on an 8 GB / 12 CPU Docker Desktop VM:

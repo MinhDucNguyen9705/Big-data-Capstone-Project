@@ -17,7 +17,7 @@ python deploy/hdfs/gen_lake_dirs.py               # regenerate base/lake-dirs.ge
 | `base/datanode.yaml` | StatefulSet `hdfs-datanode` (2 local), PVC 20 Gi each; registers as `<pod>.hdfs-datanode.storage.svc.cluster.local` |
 | `base/services.yaml` | `hdfs-namenode` (ClusterIP 8020/9870), `hdfs-namenode-hl` (headless), `hdfs-namenode-ui` (NodePort 30870), `hdfs-datanode` (headless) |
 | `base/init-lake-job.yaml` | Job `hdfs-init-lake`: lake folders from `contracts.LAKE_PATHS`, `/spark-events`, `/user/spark`; owner `spark`, mode 775 |
-| `overlays/{local,lite,cloud}` | DataNode count and `dfs.replication` per profile (`cloud` is a stub for Q2) |
+| `overlays/{local,local-ha,lite,cloud}` | DataNode count and `dfs.replication` per profile: local 2 / 1, local-ha 3 / 3 (the team VM), lite 1 / 1, cloud 3 / 3 (not run yet) |
 
 **Rules that keep it working across restarts:**
 
@@ -32,3 +32,12 @@ python deploy/hdfs/gen_lake_dirs.py               # regenerate base/lake-dirs.ge
 **Writing as another user:** folders belong to `spark` (the Spark image's user). For ad-hoc access from a pod, set
 `HADOOP_USER_NAME=spark`, or run `hdfs` commands in `hdfs-namenode-0` (superuser):
 `kubectl -n storage exec hdfs-namenode-0 -c namenode -- hdfs dfs -ls -R /lake`.
+
+**Under `SECURE=1`** the folders get per-user owners and modes (`../security/hdfs-permissions-job.yaml`): streams
+write as `stream`, batch jobs as `batch`, `/lake` has the sticky bit ([../security/README.md](../security/README.md)).
+
+**Watch the disk.** The event logs of the always-on streams (`/spark-events/*.inprogress`) grow until the stream
+stops; on the VM they filled the host disk and the NameNode went into safe mode (2026-12-23,
+results/incident-2026-12-23-disk-full.txt). `hdfs dfs -du -h /spark-events` shows their size; on the VM
+`/spark-events` is at replication 1, and `hdfs dfsadmin -safemode leave` once disk space is back. Backup and restore
+of lake folders with HDFS snapshots: [../drills/README.md](../drills/README.md).

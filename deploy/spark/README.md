@@ -1,7 +1,32 @@
 # Spark applications
 
-Speed-layer manifests: `stream-bronze.yaml`, `stream-ohlcv.yaml`, shared `stream-config.yaml` and
-`stream-rbac.yaml` (C, coordinated with A). Other platform/batch deployments remain A/D's tasks.
+Every pipeline job is a manifest here. `make deploy WITH_JOBS=1` applies all of them, each with its own
+Kafka/HDFS/Cassandra identity under `SECURE=1` (`apply_pipeline_job` in `scripts/lib.sh`); the manual commands
+below are for applying one at a time.
+
+| Manifest | Job | Kind | When (UTC) | Writes |
+|---|---|---|---|---|
+| `stream-bronze.yaml` | `stream_bronze` | SparkApplication | always on, 1-min trigger | HDFS `bronze/trades`, `bronze/klines` |
+| `stream-ohlcv.yaml` | `stream_ohlcv` | SparkApplication | always on, 10-s trigger | Cassandra `ohlcv_1m`, `latest_price`; gold `ohlcv_1m`; dedupe handoff |
+| `speed/stream-market.yaml` | `stream_market` | SparkApplication | always on | Cassandra `top_movers` (complete mode); 5-min volatility Parquet under `_preview/volatility_5m` |
+| `speed/stream-alerts.yaml` | `stream_alerts` | SparkApplication | always on | Kafka `alerts`, Cassandra `alerts` |
+| `batch-silver.yaml` | `batch_silver --recent-days 2` | ScheduledSparkApplication | hourly at :20 | silver trades/klines, Hive `silver.trades_bucketed` |
+| `batch-gold.yaml` | `batch_analytics --stage all --write-cassandra --reference-from-kafka` | ScheduledSparkApplication | 00:30 | gold indicators, close matrix, spread, joins; Cassandra `indicators_1h` |
+| `batch-stats.yaml` | `batch_stats --yesterday --write-cassandra --export-serving` | ScheduledSparkApplication | 01:10 | gold `correlations`, Cassandra daily views, serving snapshots |
+| `batch-ml.yaml` | `batch_ml --stage all --write-cassandra` | ScheduledSparkApplication | 01:30 | models, gold `ml_predictions`, `coin_clusters`; Cassandra `predictions` |
+| `batch-graph.yaml` | `batch_graph --stage all --recent-days 2` | ScheduledSparkApplication | 01:50 | gold `graph_pagerank`, `arbitrage_cycles`, `graph_components` |
+| `udf-benchmark.yaml` | `udf_benchmark` | ScheduledSparkApplication, suspended | on demand (`make batch-run JOB=udf-benchmark`) | timings JSON under `_dev/b/udf_benchmark/` |
+| `backfill/*.yaml` | archive download, `batch_load_archive`, silver rebuild, `profile` | Job / SparkApplication | by hand | raw, bronze archive, silver ([backfill/README.md](backfill/README.md)) |
+
+Run any schedule once, or with other arguments: `make batch-run JOB=<name> [ARGS="..."] [WAIT=1]` (examples in each
+manifest's header). With `WITH_SCALING=1`, batch-silver (1–4 executors) and batch-gold (1–2) use dynamic allocation.
+Multi-day silver rebuilds need `--write-partitions` and more shuffle partitions ([deploy/README.md](../README.md), Autoscaling).
+The streams use the image tag `cryptopipe-spark:dev`, the schedules `:latest`; `make build-images` tags both.
+
+## Speed layer: bronze and OHLCV
+
+Manifests `stream-bronze.yaml`, `stream-ohlcv.yaml`, shared `stream-config.yaml` and `stream-rbac.yaml` (C,
+coordinated with A).
 
 Prerequisites: namespace `spark`, Spark Operator with the `SparkApplication` CRD, built/loaded
 `cryptopipe-spark:dev` image, Kafka/topics, HDFS, Cassandra and applied `cql/schema.cql`.

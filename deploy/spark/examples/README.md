@@ -7,6 +7,9 @@ Owner: **A (Platform)**. A working SparkApplication you copy for your own jobs.
 |---|---|
 | `hdfs-check.py` | Sample job: writes and reads Parquet under `${CRYPTO_LAKE_ROOT}/_platform_check/`, reads `raw.trades` with the batch Kafka source |
 | `hdfs-check.yaml` | Its `SparkApplication` (operator `sparkoperator.k8s.io/v1beta2`) |
+| `batch-template.yaml` | Template for a scheduled batch job (`ScheduledSparkApplication`, staggered UTC slots, `check_inputs` skip); the `batch-*.yaml` schedules were copied from it |
+| `batch-chain-check.py`, `.yaml` | Suspended schedule that checks the silver → gold → stats → ML chain for one date: `make batch-run JOB=platform-batch-chain-check ARGS="--date ..." WAIT=1` |
+| `hive-check.py`, `.yaml` | Hive Metastore check, submitted twice by `deploy/hive/check.sh` (write, then verify); shows the three sparkConf lines a job adds for Hive |
 
 ## Copying it for a pipeline job
 

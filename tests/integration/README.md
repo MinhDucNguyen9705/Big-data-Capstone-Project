@@ -34,7 +34,12 @@ driver restart count and node conditions from retained logs where available.
 The watermark comparison uses three ordered files of unique events and varies only the candle
 watermark. Record dropped **trades** from input minus accepted candles' total trades, Spark operator
 drops, retained rows, peak state bytes and trigger times. Operator drops can count aggregate keys.
-Save all measurements and screenshots outside the repository.
+Keep raw measurement output out of `tests/`; the team's recorded runs are under `results/` (exactly-once:
+`results/T4/exactly-once/`, watermarks: `results/T4/watermarks/`, 10 s / 30 s / 2 min dropped 400 / 300 / 200 late rows).
+
+The same comparison on Kubernetes, with real executor pods and Kafka partitions, is
+`deploy/scaling/stream-load.sh` ([deploy/README.md](../../deploy/README.md), Autoscaling; measured in
+`results/T1/`: 26.6k rows/s with 1 executor and 6 partitions to 52.8k rows/s with 4 executors and 12).
 
 ### C4 executor and partition comparison
 

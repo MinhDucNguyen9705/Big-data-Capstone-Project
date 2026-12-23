@@ -31,3 +31,14 @@ Notes:
   SECURE=1 the scripts authenticate as `platform-tools` (`kafka_cli` in `deploy/scripts/lib.sh`).
 * The KRaft controller is a single voter on node 0 (static quorum), so the brokers 1 and 2 are broker-only;
   deleting node 0 is a controller outage too, which is a different drill.
+
+Last measured on the team VM (2026-12-22, `local-ha`, live feeds; results/T4/drills/summary.txt):
+
+| Drill | Result |
+|---|---|
+| `kafka-broker-down` | 0 of 360,000 acked messages lost; ISR full again after 39.8 s |
+| `datanode-down` | DataNode back after 18.1 s |
+| `namenode-down` | safe mode off after 57.6 s; streams committing again after 130–158 s; 0 duplicates or gaps |
+| `cassandra-down` | 54.2 s CQL outage; candles written again after 131.6 s |
+| `stream-driver-kill` | driver back after 9.6 s; 0 duplicates or gaps in bronze |
+| `hdfs-snapshot-restore` | restored in 8.9 s; files, bytes and rows match |

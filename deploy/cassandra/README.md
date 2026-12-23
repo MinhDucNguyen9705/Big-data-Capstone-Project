@@ -18,9 +18,22 @@ CQL readiness, generates the schema ConfigMap **from `cql/schema.cql`**, and rer
 Reinstalling does not delete the StatefulSet or PVC. The schema uses `IF NOT EXISTS`; changing an existing
 table needs an explicit reviewed migration, not just another install.
 
-`PROFILE=lite` uses the same one-node Cassandra. Scripts follow the platform's `CLUSTER_NAME` and
-`KUBE_CONTEXT` settings; the default context is `kind-crypto`. Cloud deployment is intentionally not supported
-by this local RF=1 / unauthenticated checkpoint configuration.
+Tables in keyspace `crypto` (all from `cql/schema.cql`) and their writers:
+
+| Table | Written by |
+|---|---|
+| `ohlcv_1m`, `latest_price` | `stream_ohlcv` |
+| `top_movers` | `stream_market` |
+| `alerts` | `stream_alerts` |
+| `indicators_1h` | `batch-gold` (`batch_analytics --write-cassandra`) |
+| `daily_stats` | `batch-stats` |
+| `predictions` | `batch-ml` |
+
+`PROFILE=lite` and `local-ha` use the same one-node Cassandra. Scripts follow the platform's `CLUSTER_NAME` and
+`KUBE_CONTEXT` settings; the default context is `kind-crypto`. Without `SECURE=1` the node is unauthenticated;
+`make deploy SECURE=1` runs `../security/cassandra-auth.sh` (PasswordAuthenticator, `reader` / `writer` roles,
+default superuser disabled; [../security/README.md](../security/README.md)). Cloud deployment is not supported by
+this RF=1 configuration.
 
 ## Inspect and troubleshoot
 
@@ -34,7 +47,7 @@ kubectl --context kind-crypto -n storage exec cassandra-0 -- cqlsh -e \
 
 Pending PVC: check the default StorageClass and free disk. Slow first boot: the startup probe allows 15 minutes;
 inspect CQL/logs before changing probe limits. OOMKilled: leave room outside the 1 Gi heap for native/off-heap
-memory. Healthy empty tables: start B's producers and C's `stream_ohlcv`; schema readiness is a different check.
+memory. Healthy empty tables: check the producers in namespace `ingest` and the `stream-ohlcv` driver (`make deploy WITH_JOBS=1`); schema readiness is a different check.
 
 ## Independent synthetic demo
 

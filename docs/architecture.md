@@ -8,12 +8,12 @@ readiness. How to run it: [getting-started.md](getting-started.md). Platform det
         
 Crypto markets trade 24/7 on many exchanges. The system collects every trade and 1-minute candle from Binance
 and Coinbase in real time, keeps the full history in a data lake, and serves both live candles (seconds of
-latency) and historical analytics (indicators, correlations, ML; milestones B2 to B4).
+latency) and historical analytics (indicators, statistics, correlations, MLlib models, graph analytics).
 
-| V | Measured / planned | Source |
+| V | Measured | Source |
 |---|---|---|
 | **Velocity** | Measured over 30 min of the whole stack (2026-12-22 15:52–16:22 UTC, live feeds): producers wrote 149 trades/s on average (max 237) with 42 ms (Binance) / 212 ms (Coinbase) event-to-Kafka lag and 0 delivery errors; stream-bronze processed up to 4,620 rows/s against 151 rows/s of input (~17× headroom); Kafka offset lag 0 in every sample; trigger durations 3–7 s on average (bronze trades 3.9 s, OHLCV candles 7.0 s), no alerts fired. Capacity (T1 load test on Kubernetes): a 2.6 M-trade backlog drains at 26.6k rows/s (1 executor, 6 partitions) to 52.8k rows/s (4 executors, 12 partitions). | Prometheus over the run window; T1/T4 run evidence (summary.txt per run) |
-| **Volume** | The batch owner's local report lists 5,325,712 trades for BTCUSDT over two days. The full checkpoint target remains 30 days x 10 symbols trades + 2 years x 50 symbols 1m klines; target size is not an achieved cluster measurement. | [data.md](data.md); local report not rerun by serving work |
+| **Volume** | On the cluster, 30 days of Binance archive trades for the 10 symbols (2025-09-01 to 09-30) are 364,602,050 rows; batch_silver rebuilt them in 4,196 s on 4 executors × 1 core (1 day 14.8 M rows, 7 days 73.2 M). The live feeds add ~149 trades/s (~12.9 M/day). | [data.md](data.md); results/T1/data-scaling/summary.txt |
 | **Variety** | WebSocket JSON (2 exchanges, different schemas), REST JSON (CoinGecko metadata, Fear & Greed index), zipped CSV archives with a timestamp unit change (ms -> us in 2025) | [data.md](data.md) |
 
 ## 2. Lambda overview
@@ -107,7 +107,9 @@ flowchart LR
   incoming event time to advance.
 * **Batch layer**: `stream_bronze` lands every Kafka record unchanged in HDFS (the immutable master dataset);
   `batch_load_archive` adds years of history from the Binance archive with the same bronze columns;
-  `batch_silver` rebuilds cleaned, deduplicated, typed tables hourly. Gold tables and batch views follow in B2.
+  `batch_silver` rebuilds cleaned, deduplicated, typed tables hourly; the nightly jobs (batch_gold, batch_stats,
+  batch_ml, batch_graph) build the gold tables and the Cassandra batch views from silver (schedules in
+  [deploy/spark/README.md](../deploy/spark/README.md)).
 * **Serving layer**: Cassandra (query-first tables, partition = symbol x day) behind Grafana. The signed
   Cassandra datasource reads bounded date partitions; market ranges are limited to 24 hours. The current
   candle is provisional. Latest price displays its event timestamp independently of the time picker.
@@ -239,9 +241,9 @@ froze the VM, T1). The original laptop `local` profile (one broker, two DataNode
 | Distributed storage | HDFS 3.3 | master dataset, Parquet lake | course focus on distributed FS; data locality; block replication visible | MinIO/S3 |
 | Serving DB | Cassandra 5.0.6 | low-latency reads of candles and latest prices | write-heavy time series, query-first modelling | MongoDB, Elasticsearch |
 | Orchestration | Kubernetes (kind -> managed), spark-operator | run everything declaratively, restart on failure | same manifests locally and on cloud | Docker Compose |
-| Monitoring | kube-prometheus-stack | metrics for producers, Kafka, Spark | standard, PodMonitor CRDs, Grafana included | ELK only (logs, weak metrics) |
+| Monitoring | kube-prometheus-stack; Loki + Alloy (`WITH_LOGGING=1`) | metrics and alerts for producers, Kafka, Spark, batch jobs; pod logs | standard, PodMonitor CRDs, Grafana included; Loki is queried from the same Grafana | ELK (heavier, logs only) |
 | Scaling (opt-in, `WITH_SCALING=1`) | metrics-server, HorizontalPodAutoscaler, Spark dynamic allocation | Streamlit 1–4 replicas on CPU 60 %; batch-silver 1–4 / batch-gold 1–2 executors with shuffle tracking; speed layer scaled by executors × Kafka partitions. Measured (T1): HPA 1→4 replicas in 63 s under load, back to 1 3.6 min after it ended (120 s window, 1 pod / 30 s); drained 2.6 M trades at 26.6k rows/s (1 executor, 6 partitions) to 52.8k rows/s (4 executors, 12 partitions); 4 × 1 core is 1.87× faster than 1 × 4 cores at 2 GB per executor; silver 1 → 7 → 30 days: 309 → 878 → 4196 s (14.8 M → 73.2 M → 364.6 M rows; near linear past 7 days at ~85k rows/s) ([deploy/README.md](../deploy/README.md)) | resource metrics are the standard HPA input; dynamic allocation needs no external shuffle service on Kubernetes | KEDA on Kafka lag (extra operator), fixed executor counts (today's default) |
-| Visualization | Grafana + Cassandra datasource | live candles, pipeline health | no extra service; dashboards as code | Superset (needs SQL engine), Streamlit (planned for analytics) |
+| Visualization | Grafana + Cassandra datasource; Streamlit `market-app` (`WITH_SERVING=1`) | Grafana: live candles, pipeline health; Streamlit: candles, indicators, statistics, spreads, predictions/clusters, graphs, alerts, top movers | Grafana: dashboards as code, no extra service; Streamlit: Python views over Cassandra and gold snapshots | Superset (needs SQL engine) |
 
 ## 6. Data contracts
 

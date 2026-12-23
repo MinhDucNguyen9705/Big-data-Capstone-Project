@@ -2,6 +2,10 @@
 
 Tổng thời lượng dự kiến: khoảng 11–12 phút (10 slide). Thuật ngữ kỹ thuật giữ nguyên tiếng Anh như trên slide.
 
+> Ghi chú (2026-12-23): script này viết cho buổi checkpoint (2026-12-14); số liệu ở slide 2–9 là số liệu lúc đó.
+> Trạng thái và số liệu cuối cùng: `results/final-report.txt`, `results/final-checklist.txt` và bảng trạng thái
+> trong `docs/architecture.md` mục 7. Slide 10 đã được cập nhật phần sau checkpoint.
+
 ---
 
 ## Slide 1. Title (~20 giây)
@@ -182,9 +186,14 @@ Tóm lại, nhóm đã xây dựng một pipeline Lambda end-to-end, từ Kafka 
 Cassandra, lên Grafana; và pipeline vẫn đúng khi có retry, replay hay dữ liệu đến muộn, nhờ idempotency, dedupe,
 watermark và quarantine.
 
-Hướng phát triển tiếp theo: xây các bảng gold với chỉ báo kỹ thuật, đưa batch views vào Cassandra, thêm Hive
-Metastore; sau đó là cảnh báo dạng stateful, MLlib và dashboard phân tích bằng Streamlit; và cuối cùng là triển khai
-lên cluster cloud với replication 3, kèm kiểm thử tải và kiểm thử lỗi.
+Sau checkpoint, các hướng phát triển đã được hoàn thành: bảng gold với chỉ báo kỹ thuật, pivot và multi-join (đọc
+dữ liệu tham chiếu từ Kafka), batch views trong Cassandra, Hive Metastore với bảng bucketed; cảnh báo stateful, top
+movers, MLlib (GBT, KMeans), GraphFrames và ứng dụng Streamlit. Hệ thống chạy trên VM GCP với `PROFILE=local-ha`
+(Kafka 3 broker RF 3, HDFS 3 DataNode, replication 3). Một số kết quả đo: rebuild silver 30 ngày (364,6 triệu
+trade) trong 4.196 giây; HPA của Streamlit tăng từ 1 lên 4 replica trong 63 giây khi có tải; 6 bài kiểm thử lỗi
+đều phục hồi mà không mất dữ liệu (broker Kafka down: 0 trên 360.000 message bị mất); và một lần dựng cluster mới với
+`SECURE=1` qua 19/19 smoke test và 25/25 kiểm tra bảo mật. Hiện có **389 test** pass. Phần còn lại: chưa triển
+khai lên managed cloud cluster (vẫn là kind trên một VM).
 
 Phần trình bày của nhóm em đến đây là kết thúc. Cảm ơn thầy/cô và các bạn đã lắng nghe, nhóm em sẵn sàng nhận câu
 hỏi.

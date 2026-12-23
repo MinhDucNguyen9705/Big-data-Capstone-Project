@@ -4,8 +4,9 @@ A crypto market data pipeline built on the **Lambda architecture**. It collects 
 from Binance and Coinbase in real time, plus asset metadata (CoinGecko) and the Fear & Greed index, through
 **Kafka**. **Spark Structured Streaming** turns trades into live 1-minute OHLCV candles in **Cassandra** (speed
 layer). Every raw record also lands in an **HDFS** Parquet lake, which **Spark batch** jobs, together with years
-of Binance archive history, turn into clean silver and gold tables (batch layer). **Grafana** serves the results.
-Everything runs on **Kubernetes** (kind locally).
+of Binance archive history, turn into clean silver and gold tables: indicators, statistics, MLlib predictions and
+GraphFrames analytics (batch layer). **Grafana** and a **Streamlit** app serve the results. Everything runs on
+**Kubernetes** (kind, locally or on the team's GCP VM), with Prometheus, Loki, opt-in autoscaling, Avro and security.
 
 ```mermaid
 flowchart LR
@@ -19,28 +20,39 @@ flowchart LR
     T1[(raw.trades)]
     T2[(raw.klines)]
     T3[(ref.*)]
+    TA[(alerts)]
     DLQ[(dlq.ingest)]
   end
   subgraph Speed["Speed layer"]
     SO[stream_ohlcv]
+    SM[stream_market]
+    SA[stream_alerts]
   end
-  subgraph Batch["Batch layer (HDFS)"]
+  subgraph Batch["Batch layer (HDFS + Hive Metastore)"]
     SB[stream_bronze] --> BR[(bronze)]
     BLA[batch_load_archive] --> BR
-    BR --> BS[batch_silver] --> SI[(silver)] --> GO[(gold)]
+    BR --> BS[batch_silver hourly] --> SI[(silver)]
+    SI --> BG[batch_gold] --> GO[(gold)]
+    GO --> BX[batch_stats / batch_ml / batch_graph]
   end
   subgraph Serving
     CA[(Cassandra)]
     GR[Grafana]
+    ST[Streamlit]
   end
   BWS & CWS --> T1
   BWS --> T2
   REST --> T3
   BWS & CWS & REST -. invalid .-> DLQ
   ARC --> BLA
-  T1 --> SO --> CA --> GR
+  T1 --> SO --> CA
+  SO --> SM --> CA
+  SO --> SA --> TA & CA
   T1 & T2 --> SB
-  GO -. batch views .-> CA
+  T3 --> BG
+  BG & BX -. batch views .-> CA
+  CA --> GR & ST
+  GO --> ST
 ```
 
 More detail: [docs/architecture.md](docs/architecture.md).
@@ -52,15 +64,20 @@ More detail: [docs/architecture.md](docs/architecture.md).
 | `src/cryptopipe/` | the Python package and the `crypto` CLI |
 | ↳ `ingest/` | Binance/Coinbase WebSocket producers, CoinGecko and Fear & Greed pollers, archive download, replay |
 | ↳ `schemas/`, `contracts.py`, `config.py` | pydantic message models, topic/lake/table names, `CRYPTO_*` settings |
-| ↳ `transforms/` | pure `DataFrame -> DataFrame` functions (normalize, quality, dedupe, OHLCV, archive) |
-| ↳ `jobs/` | Spark jobs: `stream_bronze`, `stream_ohlcv`, `batch_load_archive`, `batch_silver`, `profile` |
-| ↳ `serving/` | Cassandra writer, Grafana checks, synthetic demo data |
+| ↳ `avro/` | Avro schemas of the raw topics, Confluent framing, Schema Registry client |
+| ↳ `transforms/` | pure `DataFrame -> DataFrame` functions (normalize, quality, dedupe, OHLCV, archive, market, alerts) |
+| ↳ `udfs/` | business rules as native expressions and Python / Arrow / pandas UDF variants |
+| ↳ `jobs/` | Spark jobs (`crypto job list`): `stream_bronze`, `stream_ohlcv`, `stream_market`, `stream_alerts`, `stream_load`, `batch_load_archive`, `batch_silver`, `batch_analytics`, `batch_stats`, `batch_ml`, `batch_graph`, `profile`, `udf_benchmark` |
+| ↳ `ml/`, `graph/` | MLlib features and models (GBT, KMeans); GraphFrames market graph, arbitrage motifs, correlation graph |
+| ↳ `serving/` | Cassandra writer, statistics, Streamlit app and views, Grafana checks, synthetic demo data |
 | `tests/` | unit tests (local Spark), integration tests (need the cluster), fixtures |
 | `conf/` | tracked symbols, `spark-defaults.conf` |
 | `cql/` | Cassandra schema |
-| `docker/` | `cryptopipe-spark` and `cryptopipe-ingest` images |
-| `deploy/` | kind cluster, Kafka (Strimzi), HDFS, Spark (spark-operator), Cassandra, monitoring, scripts |
+| `docker/` | `cryptopipe-spark`, `cryptopipe-ingest` and `cryptopipe-hive` images (`cryptopipe-serving`: `deploy/serving/Dockerfile`) |
+| `deploy/` | kind cluster, Kafka (Strimzi), HDFS, Hive, Spark jobs, Cassandra, ingest, serving, monitoring, scaling, Schema Registry, security, drills, VM, scripts |
 | `docs/` | architecture, deployment, data, getting-started guide |
+| `results/` | measured runs (T1–T6: scaling, performance, experiments, drills, Avro, clean-cluster check), `final-checklist.txt`, `final-report.txt` |
+| `slides/` | presentation script |
 
 ## Requirements
 
@@ -183,36 +200,31 @@ in the path and are harmless.
 
 ## Run the full pipeline (Kubernetes on kind)
 
-Complete walkthrough with checks and troubleshooting: **[docs/getting-started.md](docs/getting-started.md)**.
-Short version, from bash (Git Bash on Windows) with the virtual environment activated
-(`source .venv/Scripts/activate` in Git Bash, `source .venv/bin/activate` elsewhere):
+Complete walkthrough with checks and troubleshooting: **[docs/getting-started.md](docs/getting-started.md)**; the
+team's VM: [deploy/vm/README.md](deploy/vm/README.md). Short version, from bash (Git Bash on Windows) with the
+virtual environment activated (`source .venv/Scripts/activate` in Git Bash, `source .venv/bin/activate` elsewhere):
 
 ```bash
-make cluster-up                 # kind cluster, namespaces, Strimzi, spark-operator, Prometheus/Grafana (PROFILE=lite for small laptops)
-make build-images               # cryptopipe-spark + cryptopipe-ingest, loaded into kind
-docker tag cryptopipe-spark:latest cryptopipe-spark:dev
-bash -c '. deploy/scripts/lib.sh; kind_load cryptopipe-spark:dev'   # the Spark manifests use the :dev tag
-make deploy                     # Kafka + topics, HDFS + lake folders, History Server, Cassandra + schema, monitoring
-make smoke SKIP_SPARK=1         # PASS/FAIL per component
-
-# Spark jobs: speed layer, bronze landing, hourly batch refresh
-kubectl apply -f deploy/spark/stream-rbac.yaml -f deploy/spark/stream-config.yaml
-kubectl apply -f deploy/spark/stream-bronze.yaml -f deploy/spark/stream-ohlcv.yaml -f deploy/spark/batch-silver.yaml
-
-# producers run on the laptop, one terminal each
-echo CRYPTO_KAFKA_BOOTSTRAP=127.0.0.1:9092 >> .env          # 127.0.0.1, not localhost (IPv6 hangs on Windows)
-crypto ingest binance
-CRYPTO_METRICS_PORT=8001 crypto ingest coinbase
-crypto ingest coingecko && crypto ingest fear-greed
-
+make cluster-up                 # kind cluster, namespaces, Strimzi, spark-operator, Prometheus/Grafana (PROFILE=local-ha on the VM, lite for small laptops)
+make build-images               # cryptopipe-spark (+ :dev), -ingest, -hive, -serving, loaded into kind
+make deploy WITH_JOBS=1 WITH_SERVING=1 WITH_LOGGING=1
+                                # Kafka + topics, HDFS, Hive Metastore, History Server, Cassandra, monitoring + Loki,
+                                # Streamlit, producers and pollers in the cluster, the 4 streams and 5 batch schedules
+                                # optional: WITH_SCALING=1 (HPA, dynamic allocation), SECURE=1 or WITH_AVRO=1
+make smoke                      # PASS/FAIL per component
 make port-forward               # Grafana http://localhost:3000, NameNode :9870, History Server :18080
+kubectl -n serving port-forward svc/market-app 8501:8501   # Streamlit http://localhost:8501
+make batch-run JOB=batch-gold WAIT=1                       # a nightly job now instead of at 00:30 UTC
 make cluster-down               # delete the cluster and its data
 ```
+
+Flags, profiles and endpoints: [deploy/README.md](deploy/README.md); all jobs and their schedules:
+[deploy/spark/README.md](deploy/spark/README.md).
 
 Grafana's `admin` password is in a Secret:
 `kubectl -n monitoring get secret cryptopipe-grafana-admin -o jsonpath='{.data.admin-password}' | base64 --decode`.
 Open the **Crypto market** dashboard (dataset `crypto`, last hour); candles appear a minute or two after the
-producers start. Historical backfill from data.binance.vision: [deploy/spark/backfill/README.md](deploy/spark/backfill/README.md).
+deploy. Historical backfill from data.binance.vision: [deploy/spark/backfill/README.md](deploy/spark/backfill/README.md).
 
 ## Configuration
 
@@ -241,11 +253,14 @@ includes VM commands, monitoring/logging, access and evidence collection.
 
 * [docs/getting-started.md](docs/getting-started.md): install and run everything from zero, troubleshooting
 * [docs/architecture.md](docs/architecture.md): Lambda design, data flow, components, contracts summary
-* [docs/deployment.md](docs/deployment.md): cluster profiles, addressing, resource requests
+* [docs/deployment.md](docs/deployment.md): cluster profiles, addressing, resource requests, serving, rehearsal
 * [docs/data.md](docs/data.md): data sources, batch data flow, dataset numbers
-* [deploy/README.md](deploy/README.md): platform scripts and cluster troubleshooting; per-component runbooks in
-  [hdfs](deploy/hdfs/README.md), [spark](deploy/spark/README.md), [cassandra](deploy/cassandra/README.md),
-  [monitoring](deploy/monitoring/README.md)
+* [deploy/README.md](deploy/README.md): platform scripts, deploy flags and cluster troubleshooting; per-component
+  runbooks in [hdfs](deploy/hdfs/README.md), [hive](deploy/hive/README.md), [spark](deploy/spark/README.md),
+  [ingest](deploy/ingest/README.md), [cassandra](deploy/cassandra/README.md), [monitoring](deploy/monitoring/README.md),
+  [security](deploy/security/README.md), [drills](deploy/drills/README.md), [vm](deploy/vm/README.md)
+* [results/final-report.txt](results/final-report.txt) and [results/final-checklist.txt](results/final-checklist.txt):
+  every course requirement mapped to code and measured evidence
 * [CONTRIBUTING.md](CONTRIBUTING.md): branches, PRs, reviews, contract changes
 
 ## Team

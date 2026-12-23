@@ -1,11 +1,11 @@
 # deploy/spark/backfill/
 
 Owner: **D (Batch and data)**. One-off jobs that load history into the lake. They are **not** applied by
-`make deploy WITH_JOBS=1` (that only picks up `deploy/spark/batch-*.yaml`, here the hourly `batch-silver.yaml`):
+`make deploy WITH_JOBS=1` (that only picks up the streams and `deploy/spark/batch-*.yaml`, the hourly and nightly schedules):
 apply them by hand, in order, when you want to (re)load data.
 
 Prerequisites: `make cluster-up build-images deploy` (A), so namespace `spark`, the operator, ConfigMaps
-`cryptopipe-env` / `hadoop-conf`, images `cryptopipe-spark` / `cryptopipe-ingest` and the lake folders
+`cryptopipe-env` / `hadoop-conf`, images `cryptopipe-spark` / `cryptopipe-ingest`, the Hive Metastore and the lake folders
 (`hdfs-init-lake`, including `/lake/raw/archive`) exist.
 
 | Step | File | What it does | Output |
@@ -43,5 +43,8 @@ Notes:
   cluster run them one at a time and, for a big load, pause the streaming applications (C) first.
 * **Bucketed table.** `silver-rebuild.yaml` and `../batch-silver.yaml` set `spark.sql.warehouse.dir` to
   `hdfs://hdfs-namenode.storage:8020/user/spark/warehouse`, so `silver.trades_bucketed` survives the pod.
+* **Multi-day rebuilds** with more executors (how `results/T1/data-scaling` rebuilt 30 days, 364.6 M rows, in 70 min on
+  4 executors x 1 core x 2 GB): add `--write-partitions <8 x days>` to the `batch_silver` arguments and set
+  `spark.sql.shuffle.partitions` to about 8 x days; with the defaults, 7 days or more OOM-kill 2 GB executors.
 * **Quarantine.** `batch_silver` writes invalid archive trades to `quarantine/archive_trades` and never touches
   `quarantine/trades`, which is the streaming file sink of `stream_ohlcv` (C).

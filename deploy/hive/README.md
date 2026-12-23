@@ -28,6 +28,11 @@ spark.hadoop.hive.metastore.uris: thrift://hive-metastore.storage:9083
 spark.sql.warehouse.dir: hdfs://hdfs-namenode.storage:8020/lake/warehouse
 ```
 
+Exception: `batch-silver.yaml` (and the T2 performance runs that read its table) keep
+`spark.sql.warehouse.dir: hdfs://hdfs-namenode.storage:8020/user/spark/warehouse`, where `silver.trades_bucketed`
+was first created; the metastore records that location, so other jobs find the table either way. Moving it to
+`/lake/warehouse` means recreating the table.
+
 For local runs nothing changes: `get_spark(local=True)` uses a throw-away warehouse and no metastore.
 `CRYPTO_HIVE_METASTORE_URI` in `cryptopipe-env` holds the same URI for code that wants to read it.
 

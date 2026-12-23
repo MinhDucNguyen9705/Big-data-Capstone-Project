@@ -64,6 +64,10 @@ flowchart LR
   eo -.metrics.-> graf
 ```
 
+This is the base `local` profile with the platform only. The VM's `local-ha` deployment with every component
+(Hive Metastore, the four streams and five schedules, Streamlit + HPA, Loki, metrics-server, Schema Registry) is
+drawn in [architecture.md](architecture.md) section 4; the deploy flags are in [deploy/README.md](../deploy/README.md).
+
 **Addressing.** In-cluster clients use the contract names: `crypto-kafka-bootstrap.kafka:9092` and
 `hdfs://hdfs-namenode.storage:8020`. The NameNode Service is a normal ClusterIP Service, so its address does not
 change when the pod restarts. DataNodes register under their stable per-pod DNS names, which Spark pods in other
@@ -72,12 +76,12 @@ advertises `127.0.0.1:9093`, and the UIs through NodePorts mapped by kind.
 
 **Profiles.**
 
-| | `local` | `lite` | `cloud` (Q2) |
-|---|---|---|---|
-| Nodes | 1 control plane + 2 workers | 1 + 1 | managed node pools |
-| Kafka | 1 dual-role node, RF 1 | 1 node | 3 nodes, RF 3, `min.insync.replicas=2` |
-| HDFS | 1 NameNode, 2 DataNodes, replication 1 | 1 DataNode | 3 DataNodes, replication 3 |
-| Images | `kind load` | `kind load` | registry |
+| | `local` | `local-ha` (team VM) | `lite` | `cloud` (not run yet) |
+|---|---|---|---|---|
+| Nodes | 1 control plane + 2 workers | same as local | 1 + 1 | managed node pools |
+| Kafka | 1 dual-role node, RF 1 | 3 brokers, RF 3, `min.insync.replicas=2` | 1 node | 3 nodes, RF 3, `min.insync.replicas=2` |
+| HDFS | 1 NameNode, 2 DataNodes, replication 1 | 1 NameNode, 3 DataNodes, replication 3 | 1 DataNode | 3 DataNodes, replication 3 |
+| Images | `kind_load` | `kind_load` | `kind_load` | registry |
 
 **Resource requests (local profile, platform only).** Limits in parentheses. The sample SparkApplication adds
 2 cores and 2 × 1.4 GiB (1 GiB heap + 384 MiB overhead) while it runs.
@@ -104,8 +108,8 @@ The follow-up audit uses Python 3.11 / Java 17 / Spark 3.5, actual promtool 3.2.
 kubeconform 0.6.7 (including Spark Operator 2.5.2 schemas). Loki 3.7.0 and Alloy 1.9.2 also pass their native
 configuration validators. Container builds, live Cassandra/HDFS and the full VM rehearsal still require A's
 environment; these offline checks do not certify runtime deployment.
-Audit result (2026-12-20): 324 unit tests passed, 9 GraphFrames tests skipped without its JAR, 3 cluster tests
-deselected; the E suite has 46 passing tests including actual promtool cases. Helm/kubeconform validated 105
+Latest full suite on main (2026-12-23): 389 passed, 2 skipped. Audit result (2026-12-20): 324 unit tests passed,
+9 GraphFrames tests skipped without its JAR, 3 cluster tests deselected; the E suite has 46 passing tests including actual promtool cases. Helm/kubeconform validated 105
 resources with zero invalid/errors/skips. Ruff lint/format and native Loki/Alloy configuration checks passed.
 
 ## Local development
@@ -170,10 +174,9 @@ actual data dates are both shown.
 ## E2/E3: live app
 
 ```bash
-# Build/load on the x86 VM; the UI image needs no JVM.
-docker build -f deploy/serving/Dockerfile -t cryptopipe-serving:latest .
-kind load docker-image cryptopipe-serving:latest --name crypto
-WITH_SERVING=1 WITH_LOGGING=1 make deploy WITH_JOBS=1
+# make build-images builds and loads cryptopipe-serving with the other images (the UI image needs no JVM)
+make build-images
+make deploy WITH_JOBS=1 WITH_SERVING=1 WITH_LOGGING=1     # + WITH_SCALING=1 for the HPA (1-4 replicas)
 kubectl -n serving port-forward svc/market-app 8501:8501
 ```
 
@@ -262,8 +265,10 @@ and that no existing cluster named `crypto` is present. Do not delete the team's
 1. Record commit, VM CPU/RAM/disk, region, UTC time and versions. Run `make install lint test` with Python 3.11/
    Java 17 and `pip install -e '.[serving]'`. `bash deploy/monitoring/validate.sh` additionally needs Helm/kubectl/
    kubeconform. CI validates manifests and serving tests; a local skip is not a cluster pass.
-2. `make cluster-up`, `make build-images`, then build/load the serving image as above. Run
-   `WITH_LOGGING=1 WITH_SERVING=1 make deploy WITH_JOBS=1` and `make smoke`.
+2. `make cluster-up`, `make build-images` (includes the serving image). Run
+   `make deploy WITH_JOBS=1 WITH_SERVING=1 WITH_LOGGING=1` (optionally `WITH_SCALING=1`, `SECURE=1`) and `make smoke`.
+   Done on 2026-12-23 on a disposable cluster with every flag and `SECURE=1`: deploy 174 s, smoke 19/19, security
+   checks 25/25, live gate PASS (results/T6/summary.txt).
 3. Load/rebuild the chosen archive dates using the existing backfill runbook; run D's indicators/joins and E's
    statistics explicitly for those dates. Start live ingestion. Run B's ML/graph after their real inputs exist.
    C's alerts/top-movers remain C's responsibility; schema or fixture presence does not implement their producer.

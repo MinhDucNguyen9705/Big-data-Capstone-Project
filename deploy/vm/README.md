@@ -15,6 +15,10 @@ Measured on this VM (`PROFILE=local-ha`, both streams, producers, pollers, monit
 set and 16.0 GiB requested of 31.3 GiB (spark 4.3 / storage 3.6 / kafka 2.9 / kube-system 1.4 / monitoring
 0.8 GiB); disk 112 of 193 GB used (HDFS `/lake` 30.7 GB, of which the raw archive 26.7 GB; images 15.6 GB). First bring-up:
 `make build-images` 3 min, `make deploy` 328 s; after a VM start, `make vm-start` 30-40 s.
+With the whole system (four streams, nightly jobs, Streamlit, Loki; 2026-12-22) the steady state is ~21 GiB, which
+leaves room for one heavy batch job at a time: run multi-day rebuilds and load tests with the streams paused (a 7-day
+rebuild next to the streams froze the VM; there is no swap). Watch the disk too: the streams' event logs filled it on
+2026-12-23 (results/incident-2026-12-23-disk-full.txt).
 
 ## 1. Create the VM (once, from the laptop)
 
@@ -58,22 +62,22 @@ curl -fsSL https://raw.githubusercontent.com/MinhDucNguyen9705/Big-data-Capstone
 exit   # log in again so the docker group applies
 ```
 
-(Until the `platform` branch is merged into `main`: `git clone` the repo, `git checkout platform`, and run
-`bash deploy/scripts/vm-bootstrap.sh` from the clone.) [`vm-bootstrap.sh`](../scripts/vm-bootstrap.sh) is idempotent (rerun it any time; ~10 s when nothing is missing):
+[`vm-bootstrap.sh`](../scripts/vm-bootstrap.sh) is idempotent (rerun it any time; ~10 s when nothing is missing):
 Docker Engine (MTU set to the network's 1460, Docker Hub mirror `mirror.gcr.io`), kind 0.33.0, kubectl, helm 4.3.1,
 Python 3.11 venv, inotify limits, clone + `make install`. Then, inside `tmux new -s crypto`:
 
 ```bash
 cd ~/Big-data-Capstone-Project
+export PROFILE=local-ha     # 3 brokers RF 3, 3 DataNodes; use it for every make command on the VM
 make cluster-up
-make build-images
-docker tag cryptopipe-spark:latest cryptopipe-spark:dev && bash -c '. deploy/scripts/lib.sh; kind_load cryptopipe-spark:dev'
-make deploy WITH_JOBS=1      # the VM runs PROFILE=local-ha (3 brokers RF 3, 3 DataNodes): add PROFILE=local-ha
+make build-images           # also tags cryptopipe-spark:dev, which the streams use
+make deploy WITH_JOBS=1 WITH_SERVING=1 WITH_LOGGING=1 WITH_SCALING=1
 make smoke
 ```
 
-The stream manifests use `cryptopipe-spark:dev`, which `make build-images` does not produce: hence the tag line,
-also after every rebuild. Historical data: `docs/getting-started.md` section B9 (archive download Job straight into
+`SECURE=1` is supported too, but the team cluster runs PLAINTEXT so that laptop clients keep working; it was
+verified on a disposable cluster instead (results/T6/summary.txt). The bootstrap script's closing hint still shows
+a manual `:dev` tag line; it is no longer needed. Historical data: `docs/getting-started.md` section B9 (archive download Job straight into
 HDFS, then the backfill SparkApplications).
 
 ## 3. Every day
@@ -83,6 +87,7 @@ HDFS, then the backfill SparkApplications).
 | laptop | `gcloud compute instances start crypto-vm --zone=asia-southeast1-b` |
 | VM | `make vm-start`: waits for the cluster, removes Unknown/Failed pods and orphaned executors, re-applies a FAILED stream, smoke test |
 | laptop | `make vm-tunnel` (or `VM=user@host` for plain ssh): Grafana http://localhost:3000, HDFS http://localhost:9870, History Server http://localhost:18080, Kafka 127.0.0.1:9092 |
+| VM + laptop | Streamlit: on the VM `kubectl -n serving port-forward svc/market-app 8501:8501`, on the laptop `PORTS="3000 8501 9870 18080" make vm-tunnel`, then http://localhost:8501 (8501 is not in the default ports) |
 | laptop | `gcloud compute instances stop crypto-vm --zone=asia-southeast1-b` (or `sudo poweroff` on the VM); whoever is last says so in the chat |
 
 `gcloud compute instances ...` does not work from the VM itself (its service account has no Compute scope).
@@ -111,7 +116,10 @@ home (`bash deploy/scripts/vm-bootstrap.sh` does the clone and venv). One cluste
 |---|---|
 | image pulls stall (`ContainerCreating` for minutes) | MTU 1460 (bootstrap sets it; an existing `kind` network needs recreating). A hung pull blocks every later pull on that node: `docker exec <node> systemctl restart kubelet` |
 | `ghcr.io` pulls at ~40-500 KB/s (spark-operator image) | pull on the host or fetch the layers in parallel, `docker load`, then `kind_load` the image |
-| streams `ErrImageNeverPull` / old code after a rebuild | re-tag `cryptopipe-spark:dev` and `kind_load` it (section 2) |
+| streams `ErrImageNeverPull` / old code after a rebuild | `make build-images` (tags and loads `:dev`), then delete and re-apply the streams (`make deploy WITH_JOBS=1`) |
+| VM frozen, SSH dead, load in the hundreds | memory thrash (no swap): a heavy batch job next to the streams. Restart the VM; pause the streams for big runs |
+| SSH and DNS fail although the VM runs; `network is unreachable` | systemd-networkd lost its DHCP lease after a thrash; `sudo networkctl reconfigure ens4` (serial console) |
+| disk full, NameNode in safe mode | `/spark-events` event logs of the streams; see [../hdfs/README.md](../hdfs/README.md), "Watch the disk" |
 | nodes `NotReady` 10+ min after a start | `sudo systemctl restart docker`, then `make vm-start`. `make cluster-down` deletes all HDFS and Cassandra data |
 | `make install`: `requires a different Python` | `rm -rf .venv && make install PYTHON=python3.11` |
 

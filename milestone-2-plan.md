@@ -4,6 +4,11 @@ Updated 2026-11-30 from the checkpoint wrap-up notes (`project-context-2026-11-3
 
 **How it works:** the work is divided by member, not by week. Each member works through their own list at their own pace. Each list is in **start order**, and section 5 shows what each member needs from others and what to use until it exists, so nobody waits.
 
+**Status (2026-12-23):** every item of this plan is built and merged into `main`, and the course requirements are
+measured on the team VM: see the status table in `docs/architecture.md` section 7, `results/final-checklist.txt`
+(requirement → code → evidence) and `results/final-report.txt`. The contract summary referred to below as
+`docs/contracts.md` lives in `docs/architecture.md` section 6.
+
 **E implementation checkpoint (2026-12-20, branch `e/milestone-serving`):** E1 statistics and scheduled job,
 E2 UTC serving merge/Grafana panels, E3 fixture/live Streamlit app and Kubernetes image/manifests, and E4
 metrics/rules/Loki/Alloy are implemented with local tests. E5's VM rehearsal/evidence commands are in

@@ -1,5 +1,9 @@
 # Báo cáo: Batch layer và dữ liệu (thành viên D)
 
+> Ghi chú (2026-12-23): báo cáo này ghi lại công việc tới ngày 2026-12-15. `docs/journal/` và `docs/contracts.md`
+> chưa bao giờ được đưa vào repo; tóm tắt contract nằm ở `docs/architecture.md` mục 6. Số liệu dữ liệu hiện tại:
+> `docs/data.md`.
+
 Branch: `batchdata_update2` (tạo từ `main` mới nhất `2201bc0`, đã có PR #1–#4 của A, B, D, C) · Đợt 1:
 commit `e7f0a56 batch and data` (PR #3) · Task: **A4** (download + replay), **A6** (`batch_load_archive`,
 `batch_silver`, manifest deploy), **A8** (`profile`, `make data-download`, `docs/data.md`, chạy backfill trên cluster)
@@ -36,7 +40,7 @@ Sau khi `main` merge xong phần của A (platform), B (ingestion), C (speed lay
 | Code nguồn của D có bị ai sửa không | Không: mọi file của D giống commit `e7f0a56` |
 | Transform mới của C (luật `unknown_fields`, `unsupported_schema_version`, `invalid_timestamp`; `parse_trades` giữ cột lineage) | Tương thích: JSON archive của D có đúng các trường `Trade`, các test của D vẫn xanh |
 | `make lint` | **Đỏ**: `tests/unit/jobs/test_jobs_local.py` còn `import pytest` không dùng (mọi skip đã gỡ) |
-| `make test` | **Treo > 10 phút**: `test_stub_commands_exit_2_with_owner` bị merge đưa trở lại, coi mọi lệnh là stub; `ingest binance --dry-run` giờ mở WebSocket thật và không bao giờ dừng (chi tiết: [docs/journal/integration.md](docs/journal/integration.md)) |
+| `make test` | **Treo > 10 phút**: `test_stub_commands_exit_2_with_owner` bị merge đưa trở lại, coi mọi lệnh là stub; `ingest binance --dry-run` giờ mở WebSocket thật và không bao giờ dừng (chi tiết: `docs/journal/integration.md`, không có trong repo) |
 | Xung đột `quarantine/trades` (đã dự báo ở đợt 1) | **Có thật**: `stream_ohlcv` của C ghi thư mục này bằng *streaming file sink* (`_spark_metadata`); `batch_silver` ghi đè vào đó sẽ làm reader thiếu file hoặc lỗi |
 | A để lại chỗ cho D | `deploy/spark/batch-*.yaml` thuộc D, `make deploy WITH_JOBS=1` tự apply; có template `deploy/spark/examples/` |
 
@@ -672,7 +676,7 @@ Spark phân tán trên các executor.
 | [Makefile](Makefile) `data-download` | tải bộ dữ liệu checkpoint |
 | [deploy/spark/batch-silver.yaml](deploy/spark/batch-silver.yaml) (đợt 2) | `ScheduledSparkApplication` mỗi giờ, `--recent-days 2` |
 | [deploy/spark/backfill/](deploy/spark/backfill/) (đợt 2) | Job tải archive vào HDFS, `load-archive`, `silver-rebuild`, `profile`, README runbook |
-| [docs/data.md](docs/data.md), [docs/journal/](docs/journal/) | tài liệu dữ liệu, 4 entry journal |
+| [docs/data.md](docs/data.md), `docs/journal/` (không có trong repo) | tài liệu dữ liệu, 4 entry journal |
 | `tests/unit/ingest/test_archive_download.py`, `tests/unit/transforms/test_archive_transform.py`, `tests/unit/transforms/test_klines.py`, `tests/unit/jobs/test_batch_jobs.py`, `tests/unit/jobs/test_batch_manifests.py` (đợt 2), `tests/integration/test_batch_layer.py` (đợt 2) | 60 unit test + 1 integration test của D |
 
 **Thay đổi ngoài file của D** (cần owner liên quan review khi mở PR):
