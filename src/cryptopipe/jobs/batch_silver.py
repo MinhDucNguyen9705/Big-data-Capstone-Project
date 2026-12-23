@@ -177,6 +177,7 @@ def run_kind(
     root: str,
     dates: list[str],
     bucketed: bool,
+    write_partitions: int = 0,
 ) -> SilverResult:
     to_silver, _bronze, silver_rel, quarantine_rel, sort_cols = KINDS[kind]
     parsed, bad, silver = to_silver(raw, dates)
@@ -193,7 +194,17 @@ def run_kind(
     # One task per date, sorted inside: good min/max stats per row group for symbol and time pruning. The sort
     # starts with `date`: partitionBy(date) requires that ordering, and if it is not a prefix Spark (3.4+) adds
     # its own sort by date, which is not stable and scrambles the symbol/time order.
-    ordered = silver.repartition(contracts.PARTITION_DATE).sortWithinPartitions(contracts.PARTITION_DATE, *sort_cols)
+    # That caps a write task at one whole day, and hash partitioning can put several days in one task (7 dates in
+    # 8 partitions land 3/2/1/1: one task sorts ~45M trades). `write_partitions` N > 0 range-partitions on
+    # (date, *sort columns) instead: N balanced tasks, each a contiguous sorted slice, so a date spans several
+    # files but every file keeps tight min/max stats. Used for multi-day rebuilds (T1 data scaling).
+    if write_partitions > 0:
+        by = [contracts.PARTITION_DATE, *sort_cols]
+        ordered = silver.repartitionByRange(write_partitions, *by).sortWithinPartitions(*by)
+    else:
+        ordered = silver.repartition(contracts.PARTITION_DATE).sortWithinPartitions(
+            contracts.PARTITION_DATE, *sort_cols
+        )
     silver_path = lake_path(root, silver_rel)
     write_partitioned(ordered, silver_path)
     if invalid > invalid_stream:
@@ -227,6 +238,12 @@ def build_parser() -> argparse.ArgumentParser:
     window.add_argument("--dates", help="Comma-separated event dates yyyy-MM-dd to rebuild (default: all)")
     window.add_argument("--recent-days", type=int, help="Rebuild the last N UTC days, today included (schedules)")
     parser.add_argument("--no-bucketed", action="store_true", help=f"Skip the {BUCKETED_TABLE} catalog table")
+    parser.add_argument(
+        "--write-partitions",
+        type=int,
+        default=0,
+        help="Range-partition the silver write into N balanced sorted tasks (default 0: one task per date)",
+    )
     return parser
 
 
@@ -239,6 +256,8 @@ def main(argv: list[str] | None = None) -> int:
     root = lake_root(args)
     if args.recent_days is not None and args.recent_days < 1:
         parser.error("--recent-days must be >= 1")
+    if args.write_partitions < 0:
+        parser.error("--write-partitions must be >= 0")
     dates = recent_days(args.recent_days) if args.recent_days else split_csv_arg(args.dates)
     for d in dates:
         date.fromisoformat(d)  # fail fast on a typo
@@ -261,7 +280,10 @@ def main(argv: list[str] | None = None) -> int:
         if raw is None:  # the hourly schedule may run before any bronze exists: not an error
             print(f"batch_silver ({kind}): no bronze input under {root}, nothing to do")
             continue
-        print_result(run_kind(spark, kind, raw, root, dates, bucketed=not args.no_bucketed))
+        result = run_kind(
+            spark, kind, raw, root, dates, bucketed=not args.no_bucketed, write_partitions=args.write_partitions
+        )
+        print_result(result)
     print(f"  time                {time.perf_counter() - start:>10.1f} s")
     return 0
 
