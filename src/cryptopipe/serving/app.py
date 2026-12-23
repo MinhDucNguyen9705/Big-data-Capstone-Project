@@ -13,7 +13,13 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from cryptopipe.serving.data import default_fixture_dir, load_fixtures, load_snapshots, read_realtime
-from cryptopipe.serving.views import correlation_matrix, cutover_example, merge_candles, merge_daily
+from cryptopipe.serving.views import (
+    correlation_matrix,
+    cutover_example,
+    merge_candles,
+    merge_daily,
+    normalized_closes,
+)
 
 st.set_page_config(page_title="Crypto market lab", page_icon="📈", layout="wide")
 st.title("Crypto market lab")
@@ -141,6 +147,10 @@ with market:
             ),
             use_container_width=True,
         )
+    overview = normalized_closes(tables.get("close_matrix_1h", pd.DataFrame()))
+    if not overview.empty:
+        st.subheader("All symbols · hourly close rebased to 100 (gold/close_matrix_1h)")
+        st.line_chart(overview.pivot(index="ts", columns="symbol", values="index_100"))
     hourly = selected("indicators_1h")
     if not hourly.empty:
         st.subheader("Hourly indicators · Binance")

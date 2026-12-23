@@ -88,6 +88,7 @@ LAKE_GOLD_OHLCV_1M = "gold/ohlcv_1m"  # 1m candles (demo, stream_ohlcv append si
 LAKE_GOLD_INDICATORS_1M = "gold/indicators_1m"  # D (D2); see GOLD_TABLES
 LAKE_GOLD_INDICATORS_1H = "gold/indicators_1h"  # D (D2)
 LAKE_GOLD_SPREAD_1M = "gold/spread_1m"  # D (D3)
+LAKE_GOLD_CLOSE_MATRIX_1H = "gold/close_matrix_1h"  # D (T3): pivoted hourly closes, one column per symbol
 LAKE_GOLD_CORRELATIONS = "gold/correlations"  # E (E1)
 LAKE_GOLD_ML_PREDICTIONS = "gold/ml_predictions"  # B (B2)
 LAKE_GOLD_COIN_CLUSTERS = "gold/coin_clusters"  # B (B2)
@@ -116,6 +117,7 @@ LAKE_PATHS: dict[str, str] = {
     "gold_indicators_1m": LAKE_GOLD_INDICATORS_1M,
     "gold_indicators_1h": LAKE_GOLD_INDICATORS_1H,
     "gold_spread_1m": LAKE_GOLD_SPREAD_1M,
+    "gold_close_matrix_1h": LAKE_GOLD_CLOSE_MATRIX_1H,
     "gold_correlations": LAKE_GOLD_CORRELATIONS,
     "gold_ml_predictions": LAKE_GOLD_ML_PREDICTIONS,
     "gold_coin_clusters": LAKE_GOLD_COIN_CLUSTERS,
@@ -320,6 +322,24 @@ class GoldTable:
         return f"gold/{self.name}.jsonl"
 
 
+def close_matrix_column(symbol: str) -> str:
+    """Column of `symbol` in gold/close_matrix_1h: BTC-USDT -> btc_usdt (pivot output, unpivot input)."""
+    return symbol.lower().replace("-", "_")
+
+
+def _close_matrix_schema() -> StructType:
+    from cryptopipe.symbols import load_symbols
+
+    columns = [
+        _f(close_matrix_column(s), DoubleType(), True) for s in sorted(load_symbols().canonicals)
+    ]  # null: no bar
+    return StructType([_f("ts", TimestampType()), *columns, _f("date", StringType())])
+
+
+# T3: the pivot of indicators_1h close by symbol (wide, one row per hour, nulls where a symbol has no bar).
+# Columns follow conf/symbols.yaml, so adding a tracked symbol adds a column.
+CLOSE_MATRIX_1H_SCHEMA = _close_matrix_schema()
+
 GOLD_TABLES: dict[str, GoldTable] = {
     t.name: t
     for t in [
@@ -329,6 +349,8 @@ GOLD_TABLES: dict[str, GoldTable] = {
                   "D (D2)", "B (ML), E (stats, Streamlit), Cassandra indicators_1h", "silver/klines (1h bars)"),
         GoldTable(LAKE_GOLD_SPREAD_1M, SPREAD_1M_SCHEMA, ("symbol", "minute"), ("date",),
                   "D (D3)", "B (graph), E (Streamlit)", "bronze/trades (live, both exchanges)"),
+        GoldTable(LAKE_GOLD_CLOSE_MATRIX_1H, CLOSE_MATRIX_1H_SCHEMA, ("ts",), ("date",),
+                  "D (T3)", "E (Streamlit market overview)", "gold/indicators_1h (pivot of close by symbol)"),
         GoldTable(LAKE_GOLD_CORRELATIONS, CORRELATIONS_SCHEMA, ("date", "symbol_a", "symbol_b"), ("date",),
                   "E (E1)", "B (correlation graph), E (Streamlit)", "gold/indicators_1h"),
         GoldTable(LAKE_GOLD_ML_PREDICTIONS, ML_PREDICTIONS_SCHEMA, ("symbol", "ts", "model_version"), ("date",),

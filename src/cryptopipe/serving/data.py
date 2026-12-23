@@ -15,6 +15,7 @@ import pandas as pd
 TABLES = (
     "indicators_1m",
     "indicators_1h",
+    "close_matrix_1h",
     "spread_1m",
     "correlations",
     "ml_predictions",

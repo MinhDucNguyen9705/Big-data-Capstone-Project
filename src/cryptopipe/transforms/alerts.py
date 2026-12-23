@@ -27,8 +27,13 @@ class Minute:
     last: tuple = ()
     largest: tuple = ()
     whales: int = 0
+    # Business tier (udfs.business.whale_tier, native) of the largest whale trade. A separate field with a default,
+    # so state saved before T3 (without it) still loads.
+    tier: str = ""
 
-    def add(self, ts: int, venue: str, trade_id: str, price: float, qty: float, rules: Rules) -> None:
+    def add(
+        self, ts: int, venue: str, trade_id: str, price: float, qty: float, rules: Rules, tier: str | None = None
+    ) -> None:
         tick = (ts, venue, trade_id, price)
         self.first = min(tuple(self.first), tick) if self.first else tick
         self.last = max(tuple(self.last), tick)
@@ -36,7 +41,10 @@ class Minute:
         value = price * qty
         if value >= rules.whale_usd:
             self.whales += 1
-            self.largest = max(tuple(self.largest), (value, ts, venue, trade_id))
+            candidate = (value, ts, venue, trade_id)
+            if not self.largest or candidate > tuple(self.largest):
+                self.largest = candidate
+                self.tier = tier or ""
 
 
 class Detector:
@@ -51,11 +59,11 @@ class Detector:
     def save(self) -> dict:
         return {"pending": {t: asdict(m) for t, m in self.pending.items()}, "history": self.history}
 
-    def add(self, ts: int, venue: str, trade_id: str, price: float, qty: float) -> None:
+    def add(self, ts: int, venue: str, trade_id: str, price: float, qty: float, tier: str | None = None) -> None:
         minute = ts // MINUTE * MINUTE
         if minute not in self.pending:
             self.pending[minute] = Minute()
-        self.pending[minute].add(ts, venue, trade_id, price, qty, self.rules)
+        self.pending[minute].add(ts, venue, trade_id, price, qty, self.rules, tier)
 
     def _alert(self, kind, ts, value, threshold, window, **details):
         digest = hashlib.sha256(f"{kind}|{self.symbol}|{ts}".encode()).hexdigest()[:24]
@@ -86,6 +94,7 @@ class Detector:
                     trade_id=trade_id,
                     whales=str(bar.whales),
                     burst=str(bar.whales >= 2).lower(),
+                    **({"tier": bar.tier} if bar.tier else {}),
                 )
             )
         prior = [self.history[t] for t in sorted(self.history) if start - 5 * MINUTE <= t < start]
@@ -150,7 +159,7 @@ def detect_alerts(trades, watermark: str = "30 seconds", rules: Rules = Rules())
         for pdf in frames:
             for row in pdf.itertuples(index=False):
                 if row.event_ts > clock:
-                    detector.add(row.event_ts, row.exchange, row.trade_id, row.price, row.qty)
+                    detector.add(row.event_ts, row.exchange, row.trade_id, row.price, row.qty, row.tier)
         alerts = detector.advance(clock)
         wake = detector.next_timeout()
         if wake is None:
@@ -161,8 +170,14 @@ def detect_alerts(trades, watermark: str = "30 seconds", rules: Rules = Rules())
         if alerts:
             yield pd.DataFrame.from_records([a.model_dump() for a in alerts])
 
+    from pyspark.sql import functions as F
+
+    from cryptopipe.udfs.business import whale_tier_native
+
+    # B1's benchmark: the native expression is the fastest correct implementation (no Python round trip).
+    tier = whale_tier_native(F.col("price"), F.col("qty")).alias("tier")
     return (
-        trades.select("symbol", "exchange", "trade_id", "event_ts", "event_time", "price", "qty")
+        trades.select("symbol", "exchange", "trade_id", "event_ts", "event_time", "price", "qty", tier)
         .withWatermark("event_time", watermark)
         .groupBy("symbol")
         .applyInPandasWithState(

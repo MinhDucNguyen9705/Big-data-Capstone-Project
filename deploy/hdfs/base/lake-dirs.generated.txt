@@ -10,6 +10,7 @@
 /lake/bronze/trades
 /lake/gold
 /lake/gold/arbitrage_cycles
+/lake/gold/close_matrix_1h
 /lake/gold/coin_clusters
 /lake/gold/correlations
 /lake/gold/graph_components

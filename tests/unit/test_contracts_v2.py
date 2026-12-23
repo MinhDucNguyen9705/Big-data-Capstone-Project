@@ -123,3 +123,15 @@ def test_avro_and_security_settings():
     with pytest.raises(ValidationError):
         Settings(_env_file=None, kafka_value_format="avro")
     assert Settings(_env_file=None, kafka_value_format="avro", schema_registry_url="http://r:8080").kafka_value_format
+
+
+@pytest.mark.parametrize("generator", ["deploy/kafka/gen_topics.py", "deploy/hdfs/gen_lake_dirs.py"])
+def test_generated_deploy_files_match_contracts(generator):
+    """make deploy refuses stale generated files; catch a contracts change that skipped the generator here."""
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2]
+    result = subprocess.run([sys.executable, str(root / generator), "--check"], capture_output=True, text=True)
+    assert result.returncode == 0, result.stdout + result.stderr
