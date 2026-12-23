@@ -1,0 +1,2 @@
+{"topic": "raw.trades", "sampled": 500, "avro": 500, "json": 0, "schema_ids": [1], "decoded_ok": 500}
+{"topic": "raw.klines", "sampled": 332, "avro": 110, "json": 222, "schema_ids": [2], "decoded_ok": 110}

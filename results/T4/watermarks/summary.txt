@@ -1,0 +1,22 @@
+T4 – Candle watermark experiment (C3): 10 s vs 30 s vs 2 min on stream OHLCV 1m
+Date: 2026-12-22 19:11 UTC, crypto-vm, local Spark (pytest, local[*] session of the test suite), main + T1 branch code.
+Command: CRYPTO_TEST_GRAPHFRAMES=0 .venv/bin/python -m pytest -s -m integration tests/integration/test_watermarks.py
+Setup: the same three files arrive in order (maxFilesPerTrigger 1, trigger availableNow), BTC-USDT,
+       100 trades per minute (CRYPTO_WATERMARK_TRADES_PER_MINUTE): batch 0 = minutes 0-4 on time; batch 1 = more of
+       minute 4 (advances the watermark); batch 2 = minutes 0-3 arriving late (ingest at origin + 261 s).
+       ohlcv_1m(withWatermark("event_time", delay)), update mode; JVM warmed before the three runs.
+
+watermark  input rows  rows dropped (late)  windows dropped  state rows kept  peak state  median trigger
+10 s       1,000       400 (40 %)            4                1                4,072 B     984 ms
+30 s       1,000       300 (30 %)            3                2                4,104 B     827 ms
+2 min      1,000       200 (20 %)            2                3                4,136 B     828 ms
+(rows dropped = input - trades in the final candles; windows dropped = numRowsDroppedByWatermark of the
+ aggregation, one row per late minute window; all assertions of the test passed)
+
+Findings: the late batch covers 4 minute windows; 10 s accepts none of them, 30 s one, 2 min two. Completeness grows
+  with the delay, and so does state: the operator keeps one more
+  open window (1 / 2 / 3 rows) and its memory grows slightly. Trigger time is the same order (~0.8-1.0 s): on this
+  data size the cost of a longer watermark is state and output latency (a candle is final only `delay` after its
+  window end), not CPU. The pipeline uses 30 s for live candles (latency) and 2 min for dedupe; late trades are
+  never lost: batch_silver rebuilds them without a watermark (docs/architecture.md L1/L4).
+Files: run.log (pytest output with the three JSON reports)

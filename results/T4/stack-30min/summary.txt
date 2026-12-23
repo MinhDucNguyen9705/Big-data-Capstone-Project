@@ -1,0 +1,31 @@
+T4 – 30 minutes of the whole stack (velocity under the live Binance + Coinbase feeds)
+Date: 2026-12-22 15:52:05–16:22:09 UTC, crypto-vm e2-standard-8, kind-crypto PROFILE=local-ha, main stack +
+      WITH_SCALING=1 (metrics-server, HPA, dynamic allocation), PLAINTEXT, JSON on Kafka.
+Command: ~/results/T4/stack-30min/run.sh  (kubectl top nodes every 60 s; then Prometheus query_range, step 60 s,
+         through the API-server service proxy; Alertmanager /api/v2/alerts)
+Running: binance-producer, coinbase-producer, coingecko-poller (every 10 min), stream-bronze, stream-ohlcv,
+         stream-market, stream-alerts (1 executor each), Streamlit (HPA min 1), Loki/Alloy, Prometheus/Grafana;
+         hourly batch-silver ran 15:42–15:52:28 (overlapping the first 30 s) and again from 16:20:00 (DA 1–4).
+
+Ingest (producers -> Kafka):
+  raw.trades     avg 149 msg/s (min 108, max 237), ~276,600 messages in the window
+  raw.klines     0.11 msg/s (~206)
+  event lag (exchange event time -> produced): binance_ws avg 42 ms (max 47), coinbase_ws avg 212 ms (max 260)
+  delivery errors 0; websocket reconnects 1 in 30 min
+Speed layer (Spark Structured Streaming):
+  stream-bronze raw.trades: input avg 151 rows/s (max 236), processing capacity avg 2,570 rows/s (max 4,620)
+    = ~17x headroom over the live rate
+  Kafka offset lag (consumer behind latest): 0 for every measured query (bronze trades/klines, ohlcv dedupe,
+    ohlcv quarantine) over all 31 samples
+  trigger duration (s, avg / max): bronze trades 3.89 / 8.07, bronze klines 3.73 / 8.45, ohlcv candles 7.00 / 12.7,
+    ohlcv dedupe 4.84 / 10.1, ohlcv gold 6.55 / 10.5, ohlcv latest price 6.51 / 10.8, market volatility 3.76 / 7.12,
+    market movers 4.99 / 9.89, alerts 3.31 / 4.77
+  quarantine rejects 0
+Alerts: none firing (Prometheus ALERTS and Alertmanager both empty).
+Nodes (kubectl top, 30 samples): control-plane cpu avg 507m (max 1,983m), mem max 5.1 GiB;
+  worker cpu avg 1,259m (max 2,504m), mem max 10.3 GiB; worker2 cpu avg 1,735m (max 2,538m), mem max 9.3 GiB.
+  Steady stack ~3.5 of 8 vCPU and ~21 GiB of 31 GB.
+Caveat: the live feeds give ~150 trades/s, far below capacity; the capacity numbers come from the T1 load tests
+  (~26–53k rows/s drain, ~/results/T1/stream-scaling-summary.txt). Offset lag is not exported for stream-market and
+  stream-alerts (no crypto_stream_offset_lag series); their trigger durations are shown instead.
+Files: window.txt, top-nodes.txt, nodes-summary.txt, <metric>.json (Prometheus range results), alertmanager-alerts.json

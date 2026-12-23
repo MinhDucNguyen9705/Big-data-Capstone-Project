@@ -1,0 +1,18 @@
+JOB="batch-graph" ARGS="--stage all --dates 2025-09-01,2025-09-02,2025-09-03" WAIT="1" bash deploy/scripts/batch-run.sh
+ok  submitted SparkApplication batch-graph-run-1221152403 (template from cluster, arguments: ["--stage","all","--dates","2025-09-01,2025-09-02,2025-09-03"])
+      :           :- Project [id#34468, struct(date, date#34445, symbol, symbol#34452, id, id#34468) AS attr#34491]
+      :           :  +- HashAggregate(keys=[date#34445, symbol#34452], functions=[], output=[date#34445, symbol#34452, id#34468])
+      :           :     +- Exchange hashpartitioning(date#34445, symbol#34452, 8), ENSURE_REQUIREMENTS, [plan_id=8144]
+      :           :        +- HashAggregate(keys=[date#34445, symbol#34452], functions=[], output=[date#34445, symbol#344... MapPartitionsRDD[654] at count at ConnectedComponents.scala:214), which has no missing parents
++- Project [attr#34491.date AS date#34760, attr#34491.symbol AS symbol#34761, attr#34491.id AS id#34762, graphx_attr#34738.component AS component#34763L]
+   +- SortMergeJoin [new_id#34478L], [new_id#34733L], Inner
+      :- Sort [new_id#34478L ASC NULLS FIRST], false, 0
+      :  +- Exchange hashpartitioning(new_id#34478L, 8), ENSURE_REQUIREMENTS, [plan_id=8153]
+      :     +- Project [new_id#34478L, attr#34491]
+      :        +- BroadcastHashJoin [id#34468], [id#34504], Inner, BuildRight, false
+      :           :- Project [id#34468, struct(date, date#34445, symbol, symbol#34452, id, id#34468) AS attr#34491]
+      :           :  +- HashAggregate(keys=[date#34445, symbol#34452], functions=[], output=[date#34445, symbol#34452, id#34468])
+      :           :     +- Exchange hashpartitioning(date#34445, symbol#34452, 8), ENSURE_REQUIREMENTS, [plan_id=8144]
+      :           :        +- HashAggregate(keys=[date#34445, symbol#34452], functions=[], output=[date#34445, symbol#344... MapPartitionsRDD[654] at count at ConnectedComponents.scala:214) (first 15 tasks are for partitions Vector(0, 1, 2, 3, 4, 5, 6, 7))
+{"job": "batch_graph", "pagerank": {"dates": ["2025-09-01", "2025-09-02", "2025-09-03"], "rows": 0}, "arbitrage": {"dates": ["2025-09-01", "2025-09-02", "2025-09-03"], "rows": 0, "gross_positive": null, "net_positive": null, "max_gross_bps": null, "max_net_bps": null}, "components": {"dates": ["2025-09-01", "2025-09-02", "2025-09-03"], "rows": 30}}
+ok  batch-graph-run-1221152403 COMPLETED in 132s

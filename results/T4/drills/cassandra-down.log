@@ -1,0 +1,16 @@
+20:23:34 T+-       before: stream-ohlcv RUNNING attempts=1, latest candle write_ts 1797971005242002, nodes: 1 UN
+20:23:34 T+0.0     FAULT: kubectl delete pod cassandra-0
+20:23:46 T+11.3    stream-ohlcv during the outage: PENDING_RERUN attempts=1, Cassandra errors in the driver log so far: 61
+20:24:29 T+54.1    CQL answers again
+20:24:29 T+54.2    RESULT Cassandra down (CQL unavailable): 54.2 s
+20:24:32 T+57.3    nodetool status: UN 10.244.1.64 
+20:25:46 T+131.6   stream-ohlcv wrote new candles
+20:25:46 T+131.6   RESULT candles written again: 131.6 s
+20:25:46 T+131.9   RESULT Cassandra errors in stream-ohlcv driver log: 0 lines (current driver)
+20:25:46 T+132.1   RESULT stream-ohlcv before / after: RUNNING attempts=1 / RUNNING attempts=2
+
+== RESULT (Cassandra node down (single node), 2026-12-22)
+  Cassandra down (CQL unavailable)   54.2 s
+  candles written again              131.6 s
+  Cassandra errors in stream-ohlcv driver log 0 lines (current driver)
+  stream-ohlcv before / after        RUNNING attempts=1 / RUNNING attempts=2

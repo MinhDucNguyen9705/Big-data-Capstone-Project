@@ -1,0 +1,36 @@
+== Physical Plan ==
+* HashAggregate (5)
++- Exchange (4)
+   +- * HashAggregate (3)
+      +- * ColumnarToRow (2)
+         +- Scan parquet  (1)
+
+
+(1) Scan parquet 
+Output [3]: [symbol#1, qty#4, date#10]
+Batched: true
+Location: InMemoryFileIndex [hdfs://hdfs-namenode.storage:8020/lake/silver/trades]
+PartitionFilters: [cast(date#10 as string) IN (2025-09-01,2025-09-02)]
+ReadSchema: struct<symbol:string,qty:double>
+
+(2) ColumnarToRow [codegen id : 1]
+Input [3]: [symbol#1, qty#4, date#10]
+
+(3) HashAggregate [codegen id : 1]
+Input [3]: [symbol#1, qty#4, date#10]
+Keys [2]: [symbol#1, date#10]
+Functions [2]: [partial_count(1), partial_sum(qty#4)]
+Aggregate Attributes [2]: [count#12364L, sum#12365]
+Results [4]: [symbol#1, date#10, count#12366L, sum#12367]
+
+(4) Exchange
+Input [4]: [symbol#1, date#10, count#12366L, sum#12367]
+Arguments: hashpartitioning(symbol#1, date#10, 8), ENSURE_REQUIREMENTS, [plan_id=2243]
+
+(5) HashAggregate [codegen id : 2]
+Input [4]: [symbol#1, date#10, count#12366L, sum#12367]
+Keys [2]: [symbol#1, date#10]
+Functions [2]: [count(1), sum(qty#4)]
+Aggregate Attributes [2]: [count(1)#12356L, sum(qty#4)#12358]
+Results [4]: [symbol#1, date#10, count(1)#12356L AS n#12357L, sum(qty#4)#12358 AS qty#12359]
+

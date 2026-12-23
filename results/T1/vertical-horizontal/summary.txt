@@ -1,0 +1,28 @@
+T1 – Vertical vs horizontal scaling, batch_silver one day (2025-09-01, 14,828,314 trades)
+Date: 2026-12-22 11:42–12:21 UTC, crypto-vm e2-standard-8 (8 vCPU, 31 GB), kind-crypto PROFILE=local-ha
+Command: ~/results/T1/fixed-run.sh <name> <executors> <cores> <memory> <overhead> -- --kind trades --dates 2025-09-01 --no-bucketed
+         (SparkApplication from the live batch-silver template, dynamic allocation off, restartPolicy Never)
+Setup: the 4 streams were paused (SparkApplications deleted, restored from checkpoints at 12:21) so the 4 x 4g
+       shape fits; hourly batch-silver suspended; nothing else heavy ran. Driver 1g. Same input and output each run.
+
+shape (executors x cores, heap+overhead)   job s    wall s   VM-hours   executor vCPU-h   executor GB-h
+1 x 4c, 2g + 384m                          848.5    873      0.2425     0.970             0.578
+4 x 1c, 2g + 384m                          452.7    474      0.1317     0.527             1.255
+1 x 4c, 4g + 512m                          477.2    505      0.1403     0.561             0.631
+4 x 1c, 4g + 512m                          446.0    474      0.1317     0.527             2.369
+(VM-hours = wall / 3600 on the one VM; vCPU-h and GB-h = requested executor resources x wall)
+
+Findings:
+ * Same 4 cores: horizontal (4 x 1c) is 1.87x faster than vertical (1 x 4c) at 2 GB per executor. The vertical
+   shape is memory-starved: 4 concurrent tasks share one 2 GB heap (0.5 GB/task). Its only executor was
+   OOMKilled at 11:51:16 (exit 137, container limit 2432 MiB; kernel log + vh-1x4c-2g.log) and Spark started
+   exec-2, recomputing the lost tasks: the 848.5 s includes that failure. 2 GB for 4 cores is not a viable shape.
+ * Give the vertical executor 4 GB and it is within 7 % of horizontal (477 vs 446 s): with enough memory per
+   task the shapes are close; horizontal still wins a little (4 JVMs = 4 independent GC heaps).
+ * Doubling memory for 4 x 1c gains only 1.5 % (453 -> 446 s): 2 GB per single-core executor is enough.
+ * Best value: 4 x 1c x 2g (fastest-but-one, half the memory of 4 x 4g).
+Cost per run: VM-hours x the e2-standard-8 on-demand hourly price (asia-southeast1). The price could not be
+  fetched from here (pricing pages unreachable); multiply the VM-hours column by the price from the billing console.
+  The whole VM is billed regardless of the shape, so the cheapest run is the fastest one.
+Note: ~25 s of local unit tests ran on the VM during 1 x 4c x 4g (12:12–12:13 UTC); its time may be slightly high.
+Files: results.txt, <name>.json (exact app spec), <name>.log (driver output), <name>.top (kubectl top every 15 s)

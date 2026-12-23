@@ -1,0 +1,18 @@
+2026-12-22T19:38:27Z
+JOB="udf-benchmark" ARGS="--source silver --dates 2025-09-01 --repeats 3" WAIT="1" bash deploy/scripts/batch-run.sh
+ok  submitted SparkApplication udf-benchmark-run-1222193827 (template from deploy/spark/udf-benchmark.yaml, arguments: ["--source","silver","--dates","2025-09-01","--repeats","3"])
+| rule | impl | plan node | rows | median s | rows/s | x native | mismatches |
+|---|---|---|---|---|---|---|---|
+| whale_tier | python_udf | BatchEvalPython | 14,828,314 | 25.224 | 587,862 | 9.21 | 0 |
+| whale_tier | arrow_udf | ArrowEvalPython | 14,828,314 | 16.541 | 896,447 | 6.04 | 0 |
+| whale_tier | pandas_udf | ArrowEvalPython | 14,828,314 | 11.649 | 1,272,908 | 4.25 | 0 |
+| whale_tier | native | Project | 14,828,314 | 2.738 | 5,416,260 | 1.0 | 0 |
+| normalize_symbol | python_udf | BatchEvalPython | 14,828,314 | 32.697 | 453,514 | 5.13 | 0 |
+| normalize_symbol | arrow_udf | ArrowEvalPython | 14,828,314 | 20.837 | 711,643 | 3.27 | 0 |
+| normalize_symbol | pandas_udf | ArrowEvalPython | 14,828,314 | 72.548 | 204,393 | 11.38 | 0 |
+| normalize_symbol | native | Project | 14,828,314 | 6.377 | 2,325,191 | 1.0 | 0 |
+| normalize_symbol | native_inline | Project | 14,828,314 | 45.359 | 326,911 | 7.11 | 0 |
+{"job": "udf_benchmark", "run_id": "20261222T200204Z", "source": "silver", "dates": ["2025-09-01"], "repeats": 3, "spark": {"version": "3.5.9", "master": "k8s://https://10.96.0.1:443", "default_parallelism": 2, "executor_instances": "1", "executor_cores": "2", "executor_memory": "2g", "arrow_batch_size": "10000"}, "written_to": "hdfs://hdfs-namenode.storage:8020/lake/_dev/b/udf_benchmark/20261222T200204Z.json"}
+ok  udf-benchmark-run-1222193827 COMPLETED in 1427s
+EXIT=0
+2026-12-22T20:02:14Z

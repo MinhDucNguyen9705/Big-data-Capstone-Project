@@ -1,0 +1,112 @@
+Final report: course-guideline gaps T1-T6 (Big-data Capstone, member A / integrator)
+Date: 2026-12-23. VM crypto-vm (GCP e2-standard-8, asia-southeast1-b), team cluster kind-crypto PROFILE=local-ha.
+Every branch is rebased on main 61b7c6a and pushed; none is merged. Open the PRs from ~/results/prs/T<n>.md
+(title, compare link, body). Per-guideline mapping: ~/results/final-checklist.txt. Per-task numbers:
+~/results/T<n>/summary.txt.
+
+=== PRs ===
+T1  final/T1-autoscaling      7826148  5 commits  make lint test 366 passed, 2 skipped
+    https://github.com/MinhDucNguyen9705/Big-data-Capstone-Project/compare/main...final/T1-autoscaling?expand=1
+T2  final/T2-perf-experiment  97372a2  3 commits  363 passed, 2 skipped
+    https://github.com/MinhDucNguyen9705/Big-data-Capstone-Project/compare/main...final/T2-perf-experiment?expand=1
+T3  final/T3-wire-features    9b898f3  5 commits  367 passed, 2 skipped  (contracts.py changed: reason in the PR)
+    https://github.com/MinhDucNguyen9705/Big-data-Capstone-Project/compare/main...final/T3-wire-features?expand=1
+T4  final/T4-experiments      c242a34  1 commit   355 passed, 2 skipped  (docs only)
+    https://github.com/MinhDucNguyen9705/Big-data-Capstone-Project/compare/main...final/T4-experiments?expand=1
+T5  final/T5-avro             15b08f4  1 commit   358 passed, 2 skipped
+    https://github.com/MinhDucNguyen9705/Big-data-Capstone-Project/compare/main...final/T5-avro?expand=1
+T6  final/T6-final-check      709ef85  2 commits  355 passed, 2 skipped
+    https://github.com/MinhDucNguyen9705/Big-data-Capstone-Project/compare/main...final/T6-final-check?expand=1
+All merged (local branch local/t6-integration in ~/wt-int, not pushed): 389 passed, 2 skipped.
+Merge conflicts to expect, all small:
+  - deploy/README.md: the T1 and T5 bullets are adjacent; keep both.
+  - deploy-all.sh: T1 step 5b and T5 step 5c; keep both.
+  - Makefile deploy help: list both flags.
+  - batch_analytics.py imports (T2 and T3): union of the imports.
+New behaviour is opt-in (WITH_SCALING=1, WITH_AVRO=1, --write-partitions); make deploy without flags is unchanged.
+
+=== Passes, with the key numbers ===
+T1 Autoscaling and scaling
+  HPA (Streamlit, CPU 60 %, 1-4): 1 -> 3 replicas at +33 s, -> 4 at +63 s; p50 162 -> 90 ms; 0 errors in ~104,900
+    requests; back to 1 replica 3.6 min after the load stopped.
+  Dynamic allocation (batch-silver): 14.8M rows in 653 s, executors 1 -> 3 -> 4.
+  Speed layer on K8s (30 runs): drain 26.6k rows/s (1 executor, 6 partitions) to 52.8k rows/s (4 executors,
+    12 partitions); exactly-once counts held in all 30.
+  Vertical vs horizontal (1 day of silver):
+    1x4c 2g  848.5 s (executor OOMKilled)
+    4x1c 2g  452.7 s
+    1x4c 4g  477.2 s
+    4x1c 4g  446.0 s
+    Horizontal is 1.87x faster at equal memory per executor.
+  Data scaling (4x1c 2g, streams paused):
+    1 day    14,828,314 rows    309.1 s   48.0k rows/s   0.093 VM-h
+    7 days   73,243,770 rows    878.0 s   83.4k rows/s   0.250 VM-h
+    30 days  364,602,050 rows  4195.6 s   86.9k rows/s   1.175 VM-h
+    Near linear past 7 days.
+  Found and fixed on the way:
+    - repartition(date) put 3 dates in one task -> OOM at 7 days -> --write-partitions (947bdce).
+    - The fixed 8 shuffle partitions OOMKilled 3 executors at 30 days -> 240 partitions (documented in 7826148).
+T2 Performance matrix on the cluster with Hive
+  Pruning:            1.58 s vs 5.75 s (12 vs 96 files)
+  Cache:              none 1.20 s vs cached 0.90-1.16 s (125 MB)
+  Bucketing:          18.83 vs 17.38 s; 0 vs 2 Exchanges (6 of 16 buckets non-empty, largest 28.7 %)
+  CBO:                9.84 -> 8.13 s
+  Shuffle partitions: 8 -> 3.12 s, 64 -> 2.43 s, 200 -> 3.19 s, AQE 1.31 s
+  The first run's numbers were invalid (a reused DataFrame; metadata-only counts); fixed in c7ad983 and re-measured.
+T3 Wired features
+  indicators_1m 10,549,291 rows; close_matrix_1h 17,603 h x 10 symbols (pivot), unpivot round trip 176,030 =
+    indicators_1h (written to Cassandra, write time checked); native UDFs in stream_alerts and batch_silver.
+  Multi-join with ref.* read from Kafka: 10,266 / 10,957 rows. Joins 57 -> 9.4 min after persisting the parsed
+    trades once.
+T4 Experiments recorded and the Velocity row filled
+  Velocity: 149 trades/s, producer lag 42/212 ms, 0 delivery errors, bronze up to 4,620 rows/s, Kafka lag 0.
+  Watermarks: 10 s / 30 s / 2 min drop 400 / 300 / 200 late rows.
+  Drills, all recovered with 0 lost:
+    snapshot restore        8.9 s
+    driver kill             9.6 s, 0 duplicates or gaps
+    broker down             0 of 360,000 lost, ISR full in 39.8 s
+    DataNode down           18.1 s
+    Cassandra down          54.2 s outage
+    NameNode down           safe mode off in 57.6 s
+  UDF benchmark: native 5.42M / 2.33M rows/s, 3.3-11.4x faster than the Python variants, 0 mismatches.
+  Stack 30 min: lag 0, no alerts.
+T5 Avro (opt-in)
+  10 min on Avro: 500/500 sampled trades Avro-framed and decoded; 0 DLQ; lag 0.
+  BACKWARD change: a required field was refused (HTTP 409); an optional v2 field was read by the v1 consumer.
+  disable-avro.sh brought everything back to JSON with no overrides left.
+T6 Clean cluster, every flag + SECURE=1 (disposable crypto-t6 on the scratch disk; team cluster stopped, restarted)
+  deploy 174 s, 46 NetworkPolicies; smoke 19/19 PASS; security 25/25 PASS.
+  Serving: live gate PASS; Grafana 19 PASS / 6 EMPTY / 0 FAIL.
+  batch-silver with dynamic allocation COMPLETED; HPA, metrics-server and Loki (418k lines in 10 min) working;
+    audit log on.
+  Found two real bugs, both fixed on the branches:
+    - T3 did not regenerate lake-dirs.generated.txt: 9b898f3, plus a test that runs both generators' --check.
+    - On main, E's podSelector {} policies isolated spark/monitoring/storage on a fresh secure deploy (the
+      spark-operator webhook timed out): 709ef85 applies the A5 set first.
+  Diagrams: docs/architecture.md section 2 (Lambda) and section 4 (deployment) redrawn.
+  Team cluster after the restart: smoke 18/19, then 19/19 after deleting 8 dead executor pods left by the stop.
+  Streams back at 09:31 UTC.
+
+=== Failures, gaps and caveats ===
+- Nightly batch-gold/stats/ml of 2026-12-23 failed during the disk-full incident (~/results/incident-2026-12-23-
+  disk-full.txt). I did not re-run them; they rebuild at the next schedule (00:50 / 01:10 / 01:30 UTC).
+- Root cause of that incident: streaming .inprogress event logs grow without bound. /spark-events is now
+  replication 1 (you approved). spark.eventLog.rolling.enabled is recommended, not applied.
+- Three VM incidents during the work, root causes recorded:
+    - memory freeze on 12-22 (7-day job with the streams up, no swap);
+    - disk full on 12-23;
+    - network loss on 12-23 (DHCP renewal failed during a memory thrash).
+  Mitigations: big runs pause the streams and run under a memory guard; ~/m2-tools/net-watchdog.sh (not
+  persistent; restart it after each reboot).
+- Cost is VM-hours only; multiply by the e2-standard-8 on-demand price.
+- No screenshots of Grafana, the Spark UI or Streamlit; the evidence is CLI output and logs.
+- Kubernetes is kind on one VM, not a managed cloud cluster.
+- Single NameNode and single Cassandra node remain SPOFs.
+- Not repeated on the final tree: the exactly-once run, batch-ml and batch-graph (evidence from 2026-12-21).
+- The team cluster stays PLAINTEXT. SECURE=1 was verified only on the disposable cluster.
+- The hourly batch-silver keeps its defaults; multi-day rebuilds need --write-partitions and shuffle partitions of
+  about 8 x days.
+- Host image tags cryptopipe-hive:latest and cryptopipe-ingest:latest now point at the integration build (the old
+  images were gone). The team cluster's nodes keep their own copies, so nothing running changed.
+- Process note: the deploy step failed 3 times on the clean cluster, each with a different cause. Two were real bugs
+  (above), and one was my setup (no venv in the worktree). The 5th attempt passed.

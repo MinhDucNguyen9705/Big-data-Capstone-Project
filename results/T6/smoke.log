@@ -1,0 +1,43 @@
+bash deploy/scripts/smoke-test.sh
+PASS  nodes Ready: 3/3
+PASS  pods kafka: 6 Ready
+PASS  pods storage: 7 Ready
+PASS  pods spark: 14 Ready
+PASS  pods ingest: 2 Ready
+PASS  pods serving: 1 Ready
+PASS  pods monitoring: 11 Ready
+PASS  kafka messages raw.trades: 112928
+PASS  kafka messages raw.klines: 260
+PASS  kafka messages ref.asset_meta: 50
+PASS  kafka messages ref.fear_greed: 6488
+PASS  kafka messages alerts: 27
+PASS  kafka messages dlq.ingest: 0
+PASS  kafka topics vs contracts: 6 topics, partitions match
+PASS  hdfs live DataNodes: 3/3
+PASS  hdfs /lake usage: 18.1M total (by folder: _checkpoints=15.5M _dev=0 _preview=60.3K _profile=0 bronze=1.6M gold=207.5K models=0 quarantine=118 raw=0 silver=851.2K warehouse=0)
+PASS  spark sample job: COMPLETED in 108s, listed by History Server
+PASS  cassandra ohlcv_1m rows: 604
+PASS  grafana reachable: http://localhost:3000
+
+RESULT CHECK                            DETAIL
+PASS  nodes Ready                      3/3
+PASS  pods kafka                       6 Ready
+PASS  pods storage                     7 Ready
+PASS  pods spark                       14 Ready
+PASS  pods ingest                      2 Ready
+PASS  pods serving                     1 Ready
+PASS  pods monitoring                  11 Ready
+PASS  kafka messages raw.trades        112928
+PASS  kafka messages raw.klines        260
+PASS  kafka messages ref.asset_meta    50
+PASS  kafka messages ref.fear_greed    6488
+PASS  kafka messages alerts            27
+PASS  kafka messages dlq.ingest        0
+PASS  kafka topics vs contracts        6 topics, partitions match
+PASS  hdfs live DataNodes              3/3
+PASS  hdfs /lake usage                 18.1M total (by folder: _checkpoints=15.5M _dev=0 _preview=60.3K _profile=0 bronze=1.6M gold=207.5K models=0 quarantine=118 raw=0 silver=851.2K warehouse=0)
+PASS  spark sample job                 COMPLETED in 108s, listed by History Server
+PASS  cassandra ohlcv_1m rows          604
+PASS  grafana reachable                http://localhost:3000
+
+smoke test passed

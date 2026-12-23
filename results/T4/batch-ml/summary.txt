@@ -1,0 +1,14 @@
+T4 – batch_ml (B2): GBT next-hour direction + KMeans coin clusters
+Runs: (a) E5 clean-cluster rehearsal 2026-12-21 14:31–15:24 UTC (crypto-e5, PROFILE=local-ha),
+      (b) team cluster 2026-12-21 03:55–04:46 UTC (ml-archive) – identical numbers (deterministic)
+Command: make batch-run JOB=batch-ml ARGS="--stage all --write-cassandra --run-date 2025-09-30 --fear-greed <ref jsonl>"
+Setup: 1 executor x 2 cores, 3g + 1536m overhead (2g + 512m was OOMKilled 3x: fixed in batch-ml.yaml), driver 1500m
+Input: gold/indicators_1h, 2023-10-01..2025-09-30, 10 symbols; test window = last 60 days (chronological holdout)
+Result (18-ml.log):
+  GBT direction  AUC 0.5396, accuracy 0.5272, best params maxDepth 3 / maxIter 80 / stepSize 0.05,
+                 14,410 gold prediction rows, 1,690 Cassandra rows, model gbt-20250930-2
+  Baselines (same holdout): majority AUC 0.5000, momentum 0.4713, logistic regression 0.5466
+  -> GBT beats the naive baselines (majority +0.040, momentum +0.068) but not logistic regression (-0.007)
+  KMeans         k = 2, silhouette 0.4768, 10 symbols clustered, model kmeans-20250930-1
+Caveat: an as-of-today run (2026-12-20) gave AUC 0.364 because its test window falls on the live outage gap
+  (Dec 9–14, 16–18); the archive evaluation above is the valid one.

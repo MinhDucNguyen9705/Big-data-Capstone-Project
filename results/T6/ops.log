@@ -1,0 +1,6 @@
+team cluster kind-crypto docker-stopped 2026-12-23T07:58:05Z for T6
+2026-12-23T09:08:39Z deleted the 4 E NetworkPolicies left by deploy attempt 3 (they isolated storage; hdfs-init-lake hung) before attempt 5
+crypto-t6 deleted 2026-12-23T09:28:28Z
+team cluster kind-crypto started 2026-12-23T09:28:29Z
+scratch disk cleared (t6/) and unmounted 2026-12-23T09:30:51Z
+2026-12-23T09:56:31Z deleted 8 dead executor pods (Unknown/Error) left by the docker stop; smoke pods-spark re-checked

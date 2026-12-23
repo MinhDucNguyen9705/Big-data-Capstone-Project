@@ -1,0 +1,156 @@
+=== 2026-12-23T09:08:45Z make deploy WITH_JOBS=1 WITH_SERVING=1 WITH_LOGGING=1 WITH_SCALING=1 SECURE=1 (attempt 5: T6 709ef85, leftover E policies of attempt 3 removed)
+bash deploy/scripts/deploy-all.sh
+ok  namespaces and cryptopipe-env applied
+==> Kafka (overlay local-ha-secure)
+ok  Kafka crypto Ready, 6 topics Ready
+ok  synced 8 Kafka user Secrets (kafka-user-<user>) to ingest, spark, serving
+ok  synced the Kafka cluster CA (Secret kafka-cluster-ca, key ca.crt) to ingest, spark, serving
+==> HDFS (overlay local-ha)
+==> waiting for statefulset/hdfs-namenode in storage (timeout 600s)
+partitioned roll out complete: 1 new pods have been updated...
+==> waiting for statefulset/hdfs-datanode in storage (timeout 600s)
+partitioned roll out complete: 3 new pods have been updated...
+ok  HDFS ready, lake folders created
+ok  HDFS permissions per component (stream, batch; deploy/security/hdfs-permissions-job.yaml)
+==> running deploy/hive/install.sh
+==> waiting for statefulset/hive-postgres in storage (timeout 300s)
+partitioned roll out complete: 1 new pods have been updated...
+==> waiting for deployment/hive-metastore in storage (timeout 600s)
+deployment "hive-metastore" successfully rolled out
+ok  Hive Metastore ready: thrift://hive-metastore.storage:9083 (warehouse hdfs:///lake/warehouse)
+ok  ConfigMap hadoop-conf (spark) synced from hdfs-config (storage)
+==> waiting for deployment/spark-history-server in spark (timeout 600s)
+deployment "spark-history-server" successfully rolled out
+==> running deploy/cassandra/install.sh
+service/cassandra unchanged
+service/cassandra-headless unchanged
+statefulset.apps/cassandra configured
+==> waiting for statefulset/cassandra in storage (timeout 1000s)
+partitioned roll out complete: 1 new pods have been updated...
+configmap/cassandra-schema unchanged
+job.batch "cassandra-schema" deleted from storage namespace
+job.batch/cassandra-schema created
+job.batch/cassandra-schema condition met
+partitioned roll out complete: 1 new pods have been updated...
+
+Warning: Using a password on the command line interface can be insecure.
+Recommendation: use the credentials file to securely provide the password.
+
+ok  Cassandra table crypto.ohlcv_1m is queryable
+
+Warning: Using a password on the command line interface can be insecure.
+Recommendation: use the credentials file to securely provide the password.
+
+ok  Cassandra table crypto.latest_price is queryable
+
+Warning: Using a password on the command line interface can be insecure.
+Recommendation: use the credentials file to securely provide the password.
+
+ok  Cassandra table crypto.alerts is queryable
+
+Warning: Using a password on the command line interface can be insecure.
+Recommendation: use the credentials file to securely provide the password.
+
+ok  Cassandra table crypto.daily_stats is queryable
+ok  Cassandra role Secrets synced (writer -> spark, reader -> serving, monitoring)
+==> waiting for statefulset/cassandra in storage (timeout 1000s)
+partitioned roll out complete: 1 new pods have been updated...
+Role 'writer' was already granted MODIFY on <keyspace crypto>
+Role 'writer' was already granted SELECT on <keyspace crypto>
+Role 'reader' was already granted SELECT on <keyspace crypto>
+ok  Cassandra roles: admin (superuser), writer (MODIFY+SELECT crypto), reader (SELECT crypto); default login disabled
+ok  NetworkPolicies applied: default deny + allowed flows in ingest kafka spark storage serving monitoring (40 policies)
+==> running deploy/monitoring/install.sh
+Grafana dashboards and ConfigMap match the generator
+configmap/cryptopipe-dashboards unchanged
+Release "crypto-monitoring" has been upgraded. Happy Helming!
+NAME: crypto-monitoring
+LAST DEPLOYED: Wed Dec 23 09:10:29 2026
+NAMESPACE: monitoring
+STATUS: deployed
+REVISION: 3
+DESCRIPTION: Upgrade complete
+NOTES:
+kube-prometheus-stack has been installed. Check its status by running:
+  kubectl --namespace monitoring get pods -l "release=crypto-monitoring"
+
+Get Grafana 'admin' user password by running:
+
+  kubectl --namespace monitoring get secrets crypto-monitoring-grafana -o jsonpath="{.data.admin-password}" | base64 -d ; echo
+
+Access Grafana local instance:
+
+  export POD_NAME=$(kubectl --namespace monitoring get pod -l "app.kubernetes.io/name=grafana,app.kubernetes.io/instance=crypto-monitoring" -oname)
+  kubectl --namespace monitoring port-forward $POD_NAME 3000
+
+Visit https://github.com/prometheus-operator/kube-prometheus for instructions on how to create & configure Alertmanager and Prometheus instances using the Operator.
+podmonitor.monitoring.coreos.com/cryptopipe-kafka-exporter unchanged
+prometheusrule.monitoring.coreos.com/cryptopipe-alerts unchanged
+deployment.apps/batch-metrics unchanged
+service/batch-metrics unchanged
+servicemonitor.monitoring.coreos.com/batch-metrics unchanged
+networkpolicy.networking.k8s.io/spark-progress-metrics created
+networkpolicy.networking.k8s.io/monitoring-progress-metrics created
+configmap/cryptopipe-loki unchanged
+statefulset.apps/cryptopipe-loki configured
+service/cryptopipe-loki unchanged
+serviceaccount/cryptopipe-alloy unchanged
+role.rbac.authorization.k8s.io/cryptopipe-log-reader unchanged
+rolebinding.rbac.authorization.k8s.io/cryptopipe-log-reader unchanged
+configmap/cryptopipe-alloy unchanged
+deployment.apps/cryptopipe-alloy unchanged
+role.rbac.authorization.k8s.io/cryptopipe-log-reader unchanged
+rolebinding.rbac.authorization.k8s.io/cryptopipe-log-reader unchanged
+role.rbac.authorization.k8s.io/cryptopipe-log-reader unchanged
+rolebinding.rbac.authorization.k8s.io/cryptopipe-log-reader unchanged
+role.rbac.authorization.k8s.io/cryptopipe-log-reader unchanged
+rolebinding.rbac.authorization.k8s.io/cryptopipe-log-reader unchanged
+role.rbac.authorization.k8s.io/cryptopipe-log-reader unchanged
+rolebinding.rbac.authorization.k8s.io/cryptopipe-log-reader unchanged
+==> waiting for statefulset/cryptopipe-loki in monitoring (timeout 300s)
+partitioned roll out complete: 1 new pods have been updated...
+==> waiting for deployment/cryptopipe-alloy in monitoring (timeout 300s)
+deployment "cryptopipe-alloy" successfully rolled out
+deployment.apps/market-app configured
+service/market-app configured
+networkpolicy.networking.k8s.io/serving-webhdfs created
+networkpolicy.networking.k8s.io/webhdfs-serving-reader created
+==> waiting for deployment/market-app in serving (timeout 300s)
+deployment "market-app" successfully rolled out
+ok  Market app ready: kubectl -n serving port-forward svc/market-app 8501:8501
+ok  Monitoring deployed. Grafana: http://localhost:3000 (or bash deploy/monitoring/port-forward.sh)
+ok  Read the generated admin password with the command in deploy/monitoring/README.md
+==> running deploy/ingest/install.sh
+deployment.apps/binance-producer configured
+deployment.apps/coinbase-producer configured
+cronjob.batch/coingecko-poller configured
+cronjob.batch/fear-greed-poller configured
+==> waiting for deployment/binance-producer in ingest (timeout 300s)
+deployment "binance-producer" successfully rolled out
+==> waiting for deployment/coinbase-producer in ingest (timeout 300s)
+deployment "coinbase-producer" successfully rolled out
+ok  coingecko-poller: first poll done
+ok  fear-greed-poller: first poll done
+ok  PASS binance-producer: 53652 messages sent, 0 to DLQ, 0 delivery errors
+ok  PASS coinbase-producer: 11108 messages sent, 0 to DLQ, 0 delivery errors
+ok  cronjob coingecko-poller present (last success: 2026-12-23T09:10:58Z)
+ok  cronjob fear-greed-poller present (last success: 2026-12-23T09:11:03Z)
+sparkapplication.sparkoperator.k8s.io/stream-bronze created
+configmap/crypto-streaming-env created
+sparkapplication.sparkoperator.k8s.io/stream-ohlcv created
+serviceaccount/cryptopipe-streaming created
+role.rbac.authorization.k8s.io/cryptopipe-streaming created
+rolebinding.rbac.authorization.k8s.io/cryptopipe-streaming created
+sparkapplication.sparkoperator.k8s.io/stream-alerts created
+sparkapplication.sparkoperator.k8s.io/stream-market created
+scheduledsparkapplication.sparkoperator.k8s.io/batch-gold created
+scheduledsparkapplication.sparkoperator.k8s.io/batch-graph created
+scheduledsparkapplication.sparkoperator.k8s.io/batch-ml created
+scheduledsparkapplication.sparkoperator.k8s.io/batch-silver created
+scheduledsparkapplication.sparkoperator.k8s.io/batch-stats created
+==> metrics-server 3.14.0 (kube-system)
+ok  metrics-server ready: kubectl top nodes / kubectl top pods -A
+ok  HPA serving/market-app: CPU 60%, 1-4 replicas (kubectl -n serving get hpa market-app -w)
+ok  NetworkPolicies applied: default deny + allowed flows in ingest kafka spark storage serving monitoring (46 policies)
+ok  deploy done in 174 s (PROFILE=local-ha, SECURE=1). Next: make smoke
+=== 2026-12-23T09:11:39Z BRINGUP_OK deploy 174 s

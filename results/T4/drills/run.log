@@ -1,0 +1,20 @@
+20:04:03 streams RUNNING=yes after 0s
+2026-12-22T20:06:04Z START hdfs-snapshot-restore
+2026-12-22T20:07:33Z END hdfs-snapshot-restore rc=0
+20:07:33 streams RUNNING=yes after 0s
+2026-12-22T20:09:33Z START stream-driver-kill
+2026-12-22T20:13:26Z END stream-driver-kill rc=0
+20:13:27 streams RUNNING=yes after 0s
+2026-12-22T20:15:27Z START kafka-broker-down
+2026-12-22T20:19:04Z END kafka-broker-down rc=0
+20:19:04 streams RUNNING=yes after 0s
+2026-12-22T20:21:04Z START datanode-down
+2026-12-22T20:21:30Z END datanode-down rc=0
+20:21:30 streams RUNNING=yes after 0s
+2026-12-22T20:23:30Z START cassandra-down
+2026-12-22T20:25:47Z END cassandra-down rc=0
+20:25:47 streams RUNNING=yes after 0s
+2026-12-22T20:27:47Z START namenode-down
+2026-12-22T20:32:12Z END namenode-down rc=0
+20:32:12 streams RUNNING=yes after 0s
+DRILLS_DONE

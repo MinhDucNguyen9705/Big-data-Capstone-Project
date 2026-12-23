@@ -1,0 +1,124 @@
+{
+  "rows": [
+    {
+      "component_id": 0,
+      "component_size": 10,
+      "date": "2026-12-20",
+      "symbol": "SOL-USDT"
+    },
+    {
+      "component_id": 0,
+      "component_size": 10,
+      "date": "2026-12-20",
+      "symbol": "XRP-USDT"
+    },
+    {
+      "component_id": 0,
+      "component_size": 10,
+      "date": "2026-12-20",
+      "symbol": "LINK-USDT"
+    },
+    {
+      "component_id": 0,
+      "component_size": 10,
+      "date": "2026-12-20",
+      "symbol": "ADA-USDT"
+    },
+    {
+      "component_id": 0,
+      "component_size": 10,
+      "date": "2026-12-20",
+      "symbol": "AVAX-USDT"
+    },
+    {
+      "component_id": 0,
+      "component_size": 10,
+      "date": "2026-12-20",
+      "symbol": "ETH-USDT"
+    },
+    {
+      "component_id": 0,
+      "component_size": 10,
+      "date": "2026-12-20",
+      "symbol": "BNB-USDT"
+    },
+    {
+      "component_id": 0,
+      "component_size": 10,
+      "date": "2026-12-20",
+      "symbol": "DOGE-USDT"
+    },
+    {
+      "component_id": 0,
+      "component_size": 10,
+      "date": "2026-12-20",
+      "symbol": "LTC-USDT"
+    },
+    {
+      "component_id": 0,
+      "component_size": 10,
+      "date": "2026-12-20",
+      "symbol": "BTC-USDT"
+    },
+    {
+      "component_id": 0,
+      "component_size": 10,
+      "date": "2026-12-19",
+      "symbol": "XRP-USDT"
+    },
+    {
+      "component_id": 0,
+      "component_size": 10,
+      "date": "2026-12-19",
+      "symbol": "BNB-USDT"
+    },
+    {
+      "component_id": 0,
+      "component_size": 10,
+      "date": "2026-12-19",
+      "symbol": "BTC-USDT"
+    },
+    {
+      "component_id": 0,
+      "component_size": 10,
+      "date": "2026-12-19",
+      "symbol": "DOGE-USDT"
+    },
+    {
+      "component_id": 0,
+      "component_size": 10,
+      "date": "2026-12-19",
+      "symbol": "LTC-USDT"
+    },
+    {
+      "component_id": 0,
+      "component_size": 10,
+      "date": "2026-12-19",
+      "symbol": "SOL-USDT"
+    },
+    {
+      "component_id": 0,
+      "component_size": 10,
+      "date": "2026-12-19",
+      "symbol": "ADA-USDT"
+    },
+    {
+      "component_id": 0,
+      "component_size": 10,
+      "date": "2026-12-19",
+      "symbol": "AVAX-USDT"
+    },
+    {
+      "component_id": 0,
+      "component_size": 10,
+      "date": "2026-12-19",
+      "symbol": "ETH-USDT"
+    },
+    {
+      "component_id": 0,
+      "component_size": 10,
+      "date": "2026-12-19",
+      "symbol": "LINK-USDT"
+    }
+  ]
+}

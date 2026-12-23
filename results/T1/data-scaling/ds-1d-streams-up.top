@@ -1,0 +1,241 @@
+12:23:42
+12:23:57
+12:24:13
+12:24:28
+ds-1d-driver                                   900m    184Mi    
+12:24:43
+ds-1d-driver                                   802m    281Mi    
+12:24:59
+batch-silver-8b0314a29db5a884-exec-1           788m    197Mi    
+batch-silver-8b0314a29db5a884-exec-2           745m    210Mi    
+batch-silver-8b0314a29db5a884-exec-3           522m    217Mi    
+batch-silver-8b0314a29db5a884-exec-4           493m    215Mi    
+ds-1d-driver                                   270m    305Mi    
+12:25:14
+batch-silver-8b0314a29db5a884-exec-1           136m    214Mi    
+batch-silver-8b0314a29db5a884-exec-2           2m      205Mi    
+batch-silver-8b0314a29db5a884-exec-3           14m     216Mi    
+batch-silver-8b0314a29db5a884-exec-4           158m    247Mi    
+ds-1d-driver                                   662m    375Mi    
+12:25:29
+batch-silver-8b0314a29db5a884-exec-1           19m     217Mi    
+batch-silver-8b0314a29db5a884-exec-2           21m     210Mi    
+batch-silver-8b0314a29db5a884-exec-3           408m    328Mi    
+batch-silver-8b0314a29db5a884-exec-4           401m    327Mi    
+ds-1d-driver                                   662m    375Mi    
+12:25:45
+batch-silver-8b0314a29db5a884-exec-1           273m    282Mi    
+batch-silver-8b0314a29db5a884-exec-2           3m      210Mi    
+batch-silver-8b0314a29db5a884-exec-3           446m    453Mi    
+batch-silver-8b0314a29db5a884-exec-4           287m    397Mi    
+ds-1d-driver                                   510m    443Mi    
+12:26:00
+batch-silver-8b0314a29db5a884-exec-1           912m    818Mi    
+batch-silver-8b0314a29db5a884-exec-2           882m    784Mi    
+batch-silver-8b0314a29db5a884-exec-3           920m    833Mi    
+batch-silver-8b0314a29db5a884-exec-4           888m    831Mi    
+ds-1d-driver                                   24m     443Mi    
+12:26:16
+batch-silver-8b0314a29db5a884-exec-1           912m   818Mi    
+batch-silver-8b0314a29db5a884-exec-2           901m   807Mi    
+batch-silver-8b0314a29db5a884-exec-3           805m   834Mi    
+batch-silver-8b0314a29db5a884-exec-4           804m   831Mi    
+ds-1d-driver                                   24m    443Mi    
+12:26:31
+batch-silver-8b0314a29db5a884-exec-1           869m   818Mi    
+batch-silver-8b0314a29db5a884-exec-2           765m   808Mi    
+batch-silver-8b0314a29db5a884-exec-3           559m   833Mi    
+batch-silver-8b0314a29db5a884-exec-4           631m   831Mi    
+ds-1d-driver                                   25m    444Mi    
+12:26:47
+batch-silver-8b0314a29db5a884-exec-1           877m   851Mi    
+batch-silver-8b0314a29db5a884-exec-2           894m   828Mi    
+batch-silver-8b0314a29db5a884-exec-3           779m   901Mi    
+batch-silver-8b0314a29db5a884-exec-4           814m   872Mi    
+ds-1d-driver                                   25m    445Mi    
+12:27:02
+batch-silver-8b0314a29db5a884-exec-1           3m     851Mi    
+batch-silver-8b0314a29db5a884-exec-2           296m   828Mi    
+batch-silver-8b0314a29db5a884-exec-3           868m   901Mi    
+batch-silver-8b0314a29db5a884-exec-4           517m   872Mi    
+ds-1d-driver                                   29m    445Mi    
+12:27:17
+batch-silver-8b0314a29db5a884-exec-1           3m     851Mi    
+batch-silver-8b0314a29db5a884-exec-2           527m   895Mi    
+batch-silver-8b0314a29db5a884-exec-3           681m   914Mi    
+batch-silver-8b0314a29db5a884-exec-4           338m   883Mi    
+ds-1d-driver                                   249m   459Mi    
+12:27:33
+batch-silver-8b0314a29db5a884-exec-1           769m   885Mi    
+batch-silver-8b0314a29db5a884-exec-2           862m   895Mi    
+batch-silver-8b0314a29db5a884-exec-3           775m   949Mi    
+batch-silver-8b0314a29db5a884-exec-4           670m   941Mi    
+ds-1d-driver                                   19m    460Mi    
+12:27:48
+batch-silver-8b0314a29db5a884-exec-1           908m   896Mi    
+batch-silver-8b0314a29db5a884-exec-2           943m   911Mi    
+batch-silver-8b0314a29db5a884-exec-3           800m   949Mi    
+batch-silver-8b0314a29db5a884-exec-4           828m   941Mi    
+ds-1d-driver                                   21m    460Mi    
+12:28:03
+batch-silver-8b0314a29db5a884-exec-1           908m   896Mi    
+batch-silver-8b0314a29db5a884-exec-2           943m   911Mi    
+batch-silver-8b0314a29db5a884-exec-3           854m   949Mi    
+batch-silver-8b0314a29db5a884-exec-4           870m   937Mi    
+ds-1d-driver                                   12m    460Mi    
+12:28:19
+batch-silver-8b0314a29db5a884-exec-1           826m   916Mi    
+batch-silver-8b0314a29db5a884-exec-2           841m   907Mi    
+batch-silver-8b0314a29db5a884-exec-3           699m   948Mi    
+batch-silver-8b0314a29db5a884-exec-4           715m   967Mi    
+ds-1d-driver                                   34m    458Mi    
+12:28:34
+batch-silver-8b0314a29db5a884-exec-1           866m    916Mi    
+batch-silver-8b0314a29db5a884-exec-2           924m    921Mi    
+batch-silver-8b0314a29db5a884-exec-3           792m    970Mi    
+batch-silver-8b0314a29db5a884-exec-4           808m    965Mi    
+ds-1d-driver                                   34m     458Mi    
+12:28:49
+batch-silver-8b0314a29db5a884-exec-1           3m     916Mi    
+batch-silver-8b0314a29db5a884-exec-2           492m   919Mi    
+batch-silver-8b0314a29db5a884-exec-3           958m   970Mi    
+batch-silver-8b0314a29db5a884-exec-4           2m     965Mi    
+ds-1d-driver                                   17m    458Mi    
+12:29:05
+batch-silver-8b0314a29db5a884-exec-1           563m   1000Mi   
+batch-silver-8b0314a29db5a884-exec-2           416m   928Mi    
+batch-silver-8b0314a29db5a884-exec-3           819m   1073Mi   
+batch-silver-8b0314a29db5a884-exec-4           434m   1009Mi   
+ds-1d-driver                                   186m   466Mi    
+12:29:20
+batch-silver-8b0314a29db5a884-exec-1           789m   1034Mi   
+batch-silver-8b0314a29db5a884-exec-2           803m   950Mi    
+batch-silver-8b0314a29db5a884-exec-3           717m   1087Mi   
+batch-silver-8b0314a29db5a884-exec-4           718m   1009Mi   
+ds-1d-driver                                   11m    466Mi    
+12:29:35
+batch-silver-8b0314a29db5a884-exec-1           854m   1147Mi   
+batch-silver-8b0314a29db5a884-exec-2           803m   950Mi    
+batch-silver-8b0314a29db5a884-exec-3           749m   1224Mi   
+batch-silver-8b0314a29db5a884-exec-4           737m   1009Mi   
+ds-1d-driver                                   11m    466Mi    
+12:29:51
+batch-silver-8b0314a29db5a884-exec-1           888m   1274Mi   
+batch-silver-8b0314a29db5a884-exec-2           928m   1065Mi   
+batch-silver-8b0314a29db5a884-exec-3           870m   1417Mi   
+batch-silver-8b0314a29db5a884-exec-4           847m   1010Mi   
+ds-1d-driver                                   13m    466Mi    
+12:30:06
+batch-silver-8b0314a29db5a884-exec-1           934m   1391Mi   
+batch-silver-8b0314a29db5a884-exec-2           916m   1238Mi   
+batch-silver-8b0314a29db5a884-exec-3           870m   1417Mi   
+batch-silver-8b0314a29db5a884-exec-4           890m   1040Mi   
+ds-1d-driver                                   11m    464Mi    
+12:30:22
+batch-silver-8b0314a29db5a884-exec-1           802m   1455Mi   
+batch-silver-8b0314a29db5a884-exec-2           834m   1398Mi   
+batch-silver-8b0314a29db5a884-exec-3           820m   1448Mi   
+batch-silver-8b0314a29db5a884-exec-4           742m   1041Mi   
+ds-1d-driver                                   13m    464Mi    
+12:30:37
+batch-silver-8b0314a29db5a884-exec-1           796m   1520Mi   
+batch-silver-8b0314a29db5a884-exec-2           836m   1430Mi   
+batch-silver-8b0314a29db5a884-exec-3           731m   1705Mi   
+batch-silver-8b0314a29db5a884-exec-4           830m   1088Mi   
+ds-1d-driver                                   14m    465Mi    
+12:30:52
+batch-silver-8b0314a29db5a884-exec-1           889m   1704Mi   
+batch-silver-8b0314a29db5a884-exec-2           898m   1495Mi   
+batch-silver-8b0314a29db5a884-exec-3           836m   1769Mi   
+batch-silver-8b0314a29db5a884-exec-4           887m   1158Mi   
+ds-1d-driver                                   9m     465Mi    
+12:31:08
+batch-silver-8b0314a29db5a884-exec-1           924m   1734Mi   
+batch-silver-8b0314a29db5a884-exec-2           931m   1733Mi   
+batch-silver-8b0314a29db5a884-exec-3           836m   1769Mi   
+batch-silver-8b0314a29db5a884-exec-4           238m   1157Mi   
+ds-1d-driver                                   31m    465Mi    
+12:31:23
+batch-silver-8b0314a29db5a884-exec-1           387m   1770Mi   
+batch-silver-8b0314a29db5a884-exec-2           905m   1861Mi   
+batch-silver-8b0314a29db5a884-exec-3           817m   1897Mi   
+batch-silver-8b0314a29db5a884-exec-4           3m     1157Mi   
+ds-1d-driver                                   18m    465Mi    
+12:31:38
+batch-silver-8b0314a29db5a884-exec-1           2m     1770Mi   
+batch-silver-8b0314a29db5a884-exec-2           983m   1929Mi   
+batch-silver-8b0314a29db5a884-exec-3           920m   2078Mi   
+batch-silver-8b0314a29db5a884-exec-4           2m     1158Mi   
+ds-1d-driver                                   12m    466Mi    
+12:31:54
+batch-silver-8b0314a29db5a884-exec-1           2m      1769Mi   
+batch-silver-8b0314a29db5a884-exec-2           226m    1928Mi   
+batch-silver-8b0314a29db5a884-exec-3           922m    2114Mi   
+batch-silver-8b0314a29db5a884-exec-4           2m      1157Mi   
+ds-1d-driver                                   14m     467Mi    
+12:32:09
+batch-silver-8b0314a29db5a884-exec-1           2m     1769Mi   
+batch-silver-8b0314a29db5a884-exec-2           3m     1928Mi   
+batch-silver-8b0314a29db5a884-exec-3           922m   2114Mi   
+batch-silver-8b0314a29db5a884-exec-4           2m     1157Mi   
+ds-1d-driver                                   9m     467Mi    
+12:32:24
+batch-silver-8b0314a29db5a884-exec-1           2m     1769Mi   
+batch-silver-8b0314a29db5a884-exec-2           2m     1928Mi   
+batch-silver-8b0314a29db5a884-exec-3           903m   2113Mi   
+batch-silver-8b0314a29db5a884-exec-4           2m     1157Mi   
+ds-1d-driver                                   7m     467Mi    
+12:32:39
+batch-silver-8b0314a29db5a884-exec-1           2m     1769Mi   
+batch-silver-8b0314a29db5a884-exec-2           2m     1928Mi   
+batch-silver-8b0314a29db5a884-exec-3           947m   2133Mi   
+batch-silver-8b0314a29db5a884-exec-4           2m     1157Mi   
+ds-1d-driver                                   10m    467Mi    
+12:32:55
+batch-silver-8b0314a29db5a884-exec-1           439m   1772Mi   
+batch-silver-8b0314a29db5a884-exec-2           813m   1964Mi   
+batch-silver-8b0314a29db5a884-exec-3           860m   2112Mi   
+batch-silver-8b0314a29db5a884-exec-4           447m   1239Mi   
+ds-1d-driver                                   40m    468Mi    
+12:33:10
+batch-silver-8b0314a29db5a884-exec-1           917m   1903Mi   
+batch-silver-8b0314a29db5a884-exec-2           923m   2020Mi   
+batch-silver-8b0314a29db5a884-exec-3           880m   2167Mi   
+batch-silver-8b0314a29db5a884-exec-4           868m   1656Mi   
+ds-1d-driver                                   23m    469Mi    
+12:33:25
+batch-silver-8b0314a29db5a884-exec-1           425m   1934Mi   
+batch-silver-8b0314a29db5a884-exec-2           611m   2061Mi   
+batch-silver-8b0314a29db5a884-exec-3           612m   2209Mi   
+batch-silver-8b0314a29db5a884-exec-4           845m   1750Mi   
+ds-1d-driver                                   21m    469Mi    
+12:33:41
+batch-silver-8b0314a29db5a884-exec-1           425m   1934Mi   
+batch-silver-8b0314a29db5a884-exec-2           519m   2083Mi   
+batch-silver-8b0314a29db5a884-exec-3           617m   2231Mi   
+batch-silver-8b0314a29db5a884-exec-4           725m   1786Mi   
+ds-1d-driver                                   325m   490Mi    
+12:33:56
+batch-silver-8b0314a29db5a884-exec-1           530m   1915Mi   
+batch-silver-8b0314a29db5a884-exec-2           6m     2083Mi   
+batch-silver-8b0314a29db5a884-exec-3           802m   2307Mi   
+batch-silver-8b0314a29db5a884-exec-4           136m   1787Mi   
+ds-1d-driver                                   325m   490Mi    
+12:34:11
+batch-silver-8b0314a29db5a884-exec-1           3m      1915Mi   
+batch-silver-8b0314a29db5a884-exec-2           2m      2082Mi   
+batch-silver-8b0314a29db5a884-exec-3           960m    2301Mi   
+batch-silver-8b0314a29db5a884-exec-4           2m      1786Mi   
+ds-1d-driver                                   43m     495Mi    
+12:34:26
+batch-silver-8b0314a29db5a884-exec-1           2m     1914Mi   
+batch-silver-8b0314a29db5a884-exec-2           3m     2082Mi   
+batch-silver-8b0314a29db5a884-exec-3           924m   2340Mi   
+batch-silver-8b0314a29db5a884-exec-4           2m     1786Mi   
+ds-1d-driver                                   25m    495Mi    
+12:34:42
+batch-silver-8b0314a29db5a884-exec-1           3m     1913Mi   
+batch-silver-8b0314a29db5a884-exec-2           2m     2080Mi   
+batch-silver-8b0314a29db5a884-exec-3           985m   2338Mi   
+batch-silver-8b0314a29db5a884-exec-4           3m     1781Mi   
+ds-1d-driver                                   11m    487Mi    

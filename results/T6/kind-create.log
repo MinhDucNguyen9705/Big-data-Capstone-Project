@@ -1,0 +1,5 @@
+You can now use your cluster with:
+
+kubectl cluster-info --context kind-crypto-t6
+
+Have a question, bug, or feature request? Let us know! https://kind.sigs.k8s.io/#community 🙂

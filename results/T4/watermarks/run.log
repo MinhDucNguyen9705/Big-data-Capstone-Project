@@ -1,0 +1,26 @@
+2026-12-22T19:11:08Z
+/home/minhducnguyen9705_gmail_com/Big-data-Capstone-Project/.venv/lib/python3.11/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0
+rootdir: /home/minhducnguyen9705_gmail_com/Big-data-Capstone-Project
+configfile: pyproject.toml
+plugins: asyncio-1.5.0, platformdirs-4.14.9, anyio-4.16.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collected 1 item
+
+tests/integration/test_watermarks.py Setting default log level to "WARN".
+To adjust logging level use sc.setLogLevel(newLevel). For SparkR, use setLogLevel(newLevel).
+26/12/22 19:11:14 WARN NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+26/12/22 19:11:21 WARN ResolveWriteToStream: spark.sql.adaptive.enabled is not supported in streaming DataFrames/Datasets and will be disabled.
+26/12/22 19:11:32 WARN ResolveWriteToStream: spark.sql.adaptive.enabled is not supported in streaming DataFrames/Datasets and will be disabled.
+26/12/22 19:11:35 WARN ResolveWriteToStream: spark.sql.adaptive.enabled is not supported in streaming DataFrames/Datasets and will be disabled.
+26/12/22 19:11:38 WARN ResolveWriteToStream: spark.sql.adaptive.enabled is not supported in streaming DataFrames/Datasets and will be disabled.
+{"delay_s": 10, "input_rows": 1000, "dropped": 400, "operator_drops": 4, "peak_rows": 5, "retained_rows": 1, "peak_bytes": 4072, "batch_ms": [1095, 785, 984], "median_trigger_ms": 984}
+{"delay_s": 30, "input_rows": 1000, "dropped": 300, "operator_drops": 3, "peak_rows": 5, "retained_rows": 2, "peak_bytes": 4104, "batch_ms": [1022, 827, 801], "median_trigger_ms": 827}
+{"delay_s": 120, "input_rows": 1000, "dropped": 200, "operator_drops": 2, "peak_rows": 5, "retained_rows": 3, "peak_bytes": 4136, "batch_ms": [1005, 707, 828], "median_trigger_ms": 828}
+.
+
+============================== 1 passed in 32.45s ==============================

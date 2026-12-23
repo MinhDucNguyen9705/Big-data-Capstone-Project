@@ -1,0 +1,11 @@
+=== 2026-12-23T08:30:41Z make deploy WITH_JOBS=1 WITH_SERVING=1 WITH_LOGGING=1 WITH_SCALING=1 SECURE=1 (attempt 2)
+bash deploy/scripts/deploy-all.sh
+ok  namespaces and cryptopipe-env applied
+==> Kafka (overlay local-ha-secure)
+ok  Kafka crypto Ready, 6 topics Ready
+ok  synced 8 Kafka user Secrets (kafka-user-<user>) to ingest, spark, serving
+ok  synced the Kafka cluster CA (Secret kafka-cluster-ca, key ca.crt) to ingest, spark, serving
+==> HDFS (overlay local-ha)
+error deploy/hdfs/base/lake-dirs.generated.txt is out of date: run python deploy/hdfs/gen_lake_dirs.py
+make: *** [Makefile:74: deploy] Error 1
+FAIL deploy rc=2

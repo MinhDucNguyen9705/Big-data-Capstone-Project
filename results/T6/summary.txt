@@ -1,0 +1,51 @@
+T6 – Clean cluster with every flag + SECURE=1: smoke, security and serving checks
+Date: 2026-12-23, crypto-vm e2-standard-8. Disposable kind cluster crypto-t6 (1 control plane + 2 workers, node
+containerd and PVs on the 250 GB scratch disk /dev/sdb at /mnt/scratch; config ~/results/T6/cluster-t6.yaml with the
+A5 audit policy). Team cluster kind-crypto docker-stopped meanwhile (data kept), PLAINTEXT, restarted afterwards.
+Code: ~/wt-int, local branch local/t6-integration = main 61b7c6a + final/T1..T6 merged (images built at 471846e;
+later merges only touched deploy data, tests and deploy-all.sh). PROFILE=local-ha.
+Commands (cd ~/wt-int, CLUSTER_NAME=crypto-t6 PROFILE=local-ha, venv on PATH):
+  kind create cluster --name crypto-t6 --config ~/results/T6/cluster-t6.yaml
+  make cluster-up build-images
+  make deploy WITH_JOBS=1 WITH_SERVING=1 WITH_LOGGING=1 WITH_SCALING=1 SECURE=1
+  make smoke; bash deploy/security/check.sh; EVIDENCE_DIR=~/results/T6/evidence bash deploy/serving/evidence.sh
+  (WITH_AVRO=1 is refused under SECURE=1 by design: the registry uses the PLAINTEXT listener; Avro was verified on
+  the team cluster in T5.)
+
+Result: PASS after two fixes the clean run found (both now on the PR branches):
+  deploy attempt 1  FAIL  "topics.generated.yaml is out of date": my setup, not the repo. The worktree has no .venv,
+                          so python_bin fell back to system python3 (no pyspark) and gen_topics.py --check failed at
+                          import; the message names the wrong cause. Fix: venv on PATH.
+  deploy attempt 2  FAIL  "lake-dirs.generated.txt is out of date": REAL (T3). T3 added gold/close_matrix_1h to
+                          contracts.LAKE_PATHS without regenerating the file; no test covered it. Fix 9b898f3 on
+                          final/T3-wire-features: regenerated + test_generated_deploy_files_match_contracts.
+  deploy attempt 3  FAIL  spark-operator webhook "context deadline exceeded" when applying the stream jobs: REAL,
+                          pre-existing on main (E's bfa73cf). Under SECURE=1 monitoring/install.sh applies its own
+                          NetworkPolicies with podSelector {} in spark, monitoring and storage in step 5; any policy
+                          isolates the pods it selects, so those namespaces lost DNS, API-server/node traffic and the
+                          A5 flows until step 6. Only a FRESH secure deploy hits it (a re-deploy already has the full
+                          set). Fix 709ef85 on final/T6-final-check: deploy-all.sh applies the A5 set (flows, then
+                          default deny) before monitoring/install.sh as well; idempotent; no change without SECURE=1.
+  deploy attempt 4  stopped by me: attempt 3's leftover E policies isolated storage (hdfs-init-lake hung). Deleted
+                          those 4 policies (created by this task) so the order matched a fresh cluster.
+  deploy attempt 5  PASS  174 s (09:08:45-09:11:39 UTC); 46 NetworkPolicies; 4 streams RUNNING at 09:11.
+  Timings: image preload 11 min, cluster-up 2 min, build+load 9 min.
+
+Smoke (09:21-09:24, 10 min after deploy): 19/19 PASS. 3/3 nodes; pods kafka 6, storage 7, spark 14, ingest 2,
+  serving 1, monitoring 11 Ready; raw.trades 112,928 msgs, raw.klines 260, ref.asset_meta 50, ref.fear_greed 6,488,
+  alerts 27, dlq.ingest 0; topics match contracts; 3/3 DataNodes; /lake 18.1M; sample Spark job COMPLETED in 108 s
+  and listed by the History Server; cassandra ohlcv_1m 604 rows; Grafana reachable.
+Security (check.sh, 09:24-09:27): 25/25 PASS, 0 FAIL: Kafka TLS+SCRAM (no-credential client refused, PLAINTEXT
+  9092 closed, producer cannot read raw.trades, stream-bronze reads its group / cannot write alerts); NetworkPolicies
+  (ingest -> Cassandra 9042 and NameNode 8020 blocked, ingest -> Kafka 9093 and spark -> NameNode allowed); RBAC
+  (8 can-i checks, ingest pods without SA token); Cassandra (default superuser refused, reader SELECT only, writer
+  MODIFY); HDFS (sticky /lake, stream cannot write silver, can write its bronze, can read silver).
+  API audit log on: 8,379 lines in /var/log/kubernetes/audit.log on the control plane.
+Serving (evidence.sh + serving.check): app /_stcore/health ok; live data gate PASS; Grafana 19 PASS, 6 EMPTY, 0 FAIL
+  (EMPTY = stateful alerts table, daily batch history, batch-stats duration, DLQ, delivery errors, WS reconnects:
+  nothing of that kind 15 min into a fresh cluster with no nightly run). Files: evidence/, grafana-check.txt.
+Also on the secure cluster: batch-silver (hourly) ran 09:20-09:23 COMPLETED with dynamic allocation (min 1, max 4,
+  shuffle tracking); HPA market-app 1-4 replicas, cpu 9%/60%; metrics-server ready; Loki 45 streams / 418,466
+  lines from namespace spark in 10 min (loki-check.txt).
+Files: bringup.log, deploy-attempt{2,3,4-stopped}.log, deploy.log, smoke.log, security.log, evidence.log,
+  evidence/, grafana-check.txt, pods.txt, pods-final.txt, netpol.txt, hpa.txt, spark-jobs.txt, kafka.txt, ops.log.

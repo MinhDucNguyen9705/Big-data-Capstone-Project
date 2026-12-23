@@ -1,0 +1,5 @@
+cryptopipe-spark:dev 9db5f99424a0
+cryptopipe-spark:latest 9db5f99424a0
+cryptopipe-serving:latest 76d3350ff090
+cryptopipe-hive:latest b69fc96468ae
+cryptopipe-ingest:latest ff5988c6ee38

@@ -1,0 +1,9 @@
+{"step": "register_v1", "subject": "tmp.avro-evolution-value", "id": 7, "compatibility": "BACKWARD", "live_subject_versions": [1]}
+{"step": "check_required_field", "compatible": false}
+{"step": "register_required_field", "accepted": false, "error": "POST /subjects/tmp.avro-evolution-value/versions: HTTP 409 {\"error_code\":409,\"message\":\"io.apicurio.registry.rules.RuleViolationException: Incompatible artifact: tmp.avro-evolution-value [AVRO], num o"}
+{"step": "check_optional_field", "compatible": true}
+{"step": "register_v2", "id": 8, "versions": [1, 2]}
+{"step": "produced", "records": ["evo-v1", "evo-v2"], "writer_ids": [7, 8]}
+{"step": "decoded_by_v1_consumer", "writer_id": 7, "trade_id": "evo-v1", "has_raw_symbol": false, "fields": ["event_ts", "exchange", "ingest_ts", "price", "qty", "schema_version", "side", "symbol", "trade_id"]}
+{"step": "decoded_by_v1_consumer", "writer_id": 8, "trade_id": "evo-v2", "has_raw_symbol": false, "fields": ["event_ts", "exchange", "ingest_ts", "price", "qty", "schema_version", "side", "symbol", "trade_id"]}
+{"step": "cleanup", "deleted_subject": "tmp.avro-evolution-value", "result": "PASS"}

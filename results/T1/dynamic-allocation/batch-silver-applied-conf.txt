@@ -1,0 +1,11 @@
+{
+ "spark.dynamicAllocation.enabled": "true",
+ "spark.dynamicAllocation.executorIdleTimeout": "30s",
+ "spark.dynamicAllocation.initialExecutors": "1",
+ "spark.dynamicAllocation.maxExecutors": "4",
+ "spark.dynamicAllocation.minExecutors": "1",
+ "spark.dynamicAllocation.schedulerBacklogTimeout": "5s",
+ "spark.dynamicAllocation.shuffleTracking.enabled": "true",
+ "spark.dynamicAllocation.shuffleTracking.timeout": "120s"
+}
+executor {'annotations': {'prometheus.io/path': '/metrics/executors/prometheus/', 'prometheus.io/port': '4040', 'prometheus.io/scrape': 'true'}, 'coreLimit': '1', 'cores': 1, 'envFrom': [{'configMapRef': {'name': 'cryptopipe-env'}}], 'instances': 1, 'labels': {'app.kubernetes.io/part-of': 'crypto-pipeline'}, 'memory': '1500m', 'memoryOverhead': '384m', 'tolerations': [{'effect': 'NoSchedule', 'key': 'node-role.kubernetes.io/control-plane', 'operator': 'Exists'}]}

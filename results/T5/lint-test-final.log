@@ -1,0 +1,99 @@
+.venv/bin/ruff check .
+All checks passed!
+.venv/bin/ruff format --check .
+191 files already formatted
+.venv/bin/python -m pytest -m "not integration"
+/home/minhducnguyen9705_gmail_com/wt-T5/.venv/lib/python3.11/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0
+rootdir: /home/minhducnguyen9705_gmail_com/wt-T5
+configfile: pyproject.toml
+testpaths: tests
+plugins: asyncio-1.5.0, platformdirs-4.14.9, anyio-4.16.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collected 367 items / 7 deselected / 360 selected
+
+tests/unit/avro/test_avro_deploy.py ...                                  [  0%]
+tests/unit/avro/test_evolution.py .....                                  [  2%]
+tests/unit/avro/test_kafka_io_avro.py ...                                [  3%]
+tests/unit/avro/test_registry_manifest.py .                              [  3%]
+tests/unit/avro/test_schemas.py ...............                          [  7%]
+tests/unit/avro/test_spark_decode.py .                                   [  7%]
+tests/unit/graph/test_graph_job.py ....                                  [  8%]
+tests/unit/graph/test_market_graph.py ......                             [ 10%]
+tests/unit/ingest/test_archive_download.py ....................          [ 16%]
+tests/unit/ingest/test_binance_ws.py ...                                 [ 16%]
+tests/unit/ingest/test_coinbase_ws.py ..                                 [ 17%]
+tests/unit/ingest/test_http_resilience.py .........                      [ 20%]
+tests/unit/ingest/test_kafka_io.py ..                                    [ 20%]
+tests/unit/ingest/test_pollers.py ..                                     [ 21%]
+tests/unit/jobs/test_batch_jobs.py .............                         [ 24%]
+tests/unit/jobs/test_batch_manifests.py ....................             [ 30%]
+tests/unit/jobs/test_entrypoints.py ...                                  [ 31%]
+tests/unit/jobs/test_jobs_local.py ....                                  [ 32%]
+tests/unit/jobs/test_speed_manifests.py .....                            [ 33%]
+tests/unit/jobs/test_stream_alerts.py ..                                 [ 34%]
+tests/unit/jobs/test_stream_market.py .                                  [ 34%]
+tests/unit/jobs/test_stream_metrics.py ......                            [ 36%]
+tests/unit/jobs/test_stream_quality.py ..                                [ 36%]
+tests/unit/jobs/test_streaming.py .......                                [ 38%]
+tests/unit/ml/test_batch_ml_job.py ......                                [ 40%]
+tests/unit/ml/test_features.py .......                                   [ 42%]
+tests/unit/ml/test_models.py ....                                        [ 43%]
+tests/unit/serving/test_alerts.py .s                                     [ 43%]
+tests/unit/serving/test_app.py ..                                        [ 44%]
+tests/unit/serving/test_cassandra_io.py ...                              [ 45%]
+tests/unit/serving/test_data.py ...                                      [ 46%]
+tests/unit/serving/test_deployment.py .............s                     [ 50%]
+tests/unit/serving/test_statistics.py .........                          [ 52%]
+tests/unit/serving/test_telemetry.py .........                           [ 55%]
+tests/unit/serving/test_views.py .....                                   [ 56%]
+tests/unit/test_cli.py .......................                           [ 62%]
+tests/unit/test_config.py ..                                             [ 63%]
+tests/unit/test_config_security.py ....                                  [ 64%]
+tests/unit/test_contracts_v2.py ................                         [ 68%]
+tests/unit/test_demo_local.py .                                          [ 69%]
+tests/unit/test_fixtures.py ..                                           [ 69%]
+tests/unit/test_logging.py .                                             [ 70%]
+tests/unit/test_orchestration.py ....                                    [ 71%]
+tests/unit/test_schemas.py .................                             [ 75%]
+tests/unit/test_spark.py ..                                              [ 76%]
+tests/unit/transforms/test_alerts.py ..                                  [ 76%]
+tests/unit/transforms/test_archive_transform.py .......                  [ 78%]
+tests/unit/transforms/test_klines.py ...                                 [ 79%]
+tests/unit/transforms/test_market.py ..                                  [ 80%]
+tests/unit/transforms/test_pipeline_transforms.py ...................... [ 86%]
+...                                                                      [ 87%]
+tests/unit/udfs/test_business_udfs.py .................................. [ 96%]
+......                                                                   [ 98%]
+tests/unit/udfs/test_udf_benchmark.py ......                             [100%]
+
+=============================== warnings summary ===============================
+tests/unit/avro/test_spark_decode.py: 4 warnings
+tests/unit/jobs/test_batch_manifests.py: 4 warnings
+tests/unit/jobs/test_stream_alerts.py: 10 warnings
+tests/unit/udfs/test_business_udfs.py: 24 warnings
+tests/unit/udfs/test_udf_benchmark.py: 32 warnings
+  /home/minhducnguyen9705_gmail_com/wt-T5/.venv/lib/python3.11/site-packages/pyspark/sql/pandas/utils.py:37: DeprecationWarning: distutils Version classes are deprecated. Use packaging.version instead.
+    if LooseVersion(pandas.__version__) < LooseVersion(minimum_pandas_version):
+
+tests/unit/avro/test_spark_decode.py: 2 warnings
+tests/unit/jobs/test_batch_manifests.py: 2 warnings
+tests/unit/jobs/test_stream_alerts.py: 10 warnings
+tests/unit/udfs/test_business_udfs.py: 16 warnings
+tests/unit/udfs/test_udf_benchmark.py: 20 warnings
+  /home/minhducnguyen9705_gmail_com/wt-T5/.venv/lib/python3.11/site-packages/pyspark/sql/pandas/utils.py:64: DeprecationWarning: distutils Version classes are deprecated. Use packaging.version instead.
+    if LooseVersion(pyarrow.__version__) < LooseVersion(minimum_pyarrow_version):
+
+tests/unit/jobs/test_stream_alerts.py: 30 warnings
+  /home/minhducnguyen9705_gmail_com/wt-T5/.venv/lib/python3.11/site-packages/pyspark/sql/pandas/types.py:107: DeprecationWarning: distutils Version classes are deprecated. Use packaging.version instead.
+    if LooseVersion(pa.__version__) < LooseVersion("2.0.0"):
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+SKIPPED [1] tests/unit/serving/test_alerts.py:23: promtool is supplied by serving CI
+SKIPPED [1] tests/unit/serving/test_deployment.py:177: promtool not installed; serving CI supplies Prometheus 3.2.1
+==== 358 passed, 2 skipped, 7 deselected, 154 warnings in 522.91s (0:08:42) ====

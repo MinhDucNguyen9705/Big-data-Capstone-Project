@@ -1,0 +1,40 @@
+T4 – The six failure drills (deploy/drills/*.sh) on local-ha
+Date: 2026-12-22 20:06–20:32 UTC, crypto-vm e2-standard-8, kind-crypto PROFILE=local-ha (3 Kafka brokers RF 3,
+      min.insync.replicas 2; 3 HDFS DataNodes, dfs.replication 3 for bronze/checkpoints/silver), PLAINTEXT,
+      main stack + WITH_SCALING=1.
+Command: ~/results/T4/drills/run-drills.sh: the drills one at a time with default arguments. Before each one it
+  waits until the 4 streams are RUNNING, then 2 more minutes. The hourly batch-silver was suspended
+  20:04:03–20:34:12 (resumed afterwards; one catch-up run followed). Nothing else heavy ran (*.pre.txt = kubectl
+  top nodes + Spark apps at each start).
+
+1. hdfs-snapshot-restore (silver/klines date=2023-10-01, oldest partition)
+   restore from .snapshot (cp -p)          8.9 s
+   before / after                         files=1 bytes=321,254 rows=14,400 / identical -> match yes
+   (snapshot deleted afterwards; /lake/silver stays snapshottable)
+2. stream-driver-kill (stream-bronze driver deleted right after batch 2147)
+   application restarted                  9.6 s (attempts 1 -> 2)
+   first batch after restart              46.2 s (batch 2148: resumes at the next batch id from the checkpoint)
+   duplicates (topic, partition, offset) in today's bronze   0;  offset gaps per raw.trades partition   0
+3. kafka-broker-down (broker 2 deleted at T=45 s of a 2,000 msg/s acks=all producer run on tmp.drill-broker, RF 3)
+   broker pod Ready again                 31.2 s;  ISR full again   39.8 s
+   records acknowledged / in topic        360,000 / 360,000 -> 0 messages lost
+   producer errors                        14 lines, all retried (acks=all, idempotent); live producers: 0 delivery errors
+   producer latency                       19.25 ms avg, 1,829 ms max (leader failover)
+4. datanode-down (hdfs-datanode-2 pod deleted, HOLD=0)
+   new DataNode pod Ready 15.6 s; back in the cluster (block report) 18.1 s; under-replicated blocks back to 0 in 20.0 s
+   streams unaffected (bronze attempts 2 -> 2, ohlcv 1 -> 1). A quick restart re-replicates nothing: the NameNode
+   only declares a DataNode dead after 10.5 min (HOLD=720 would show re-replication; not run here).
+5. cassandra-down (cassandra-0 deleted; single node = full serving-store outage)
+   CQL unavailable                        54.2 s
+   candles written again                  131.6 s after the fault
+   stream-ohlcv restarted once (attempts 1 -> 2) and resumed from its checkpoint; 0 Cassandra errors in the new driver
+6. namenode-down (hdfs-namenode-0 deleted; single NameNode, no HA = HDFS down)
+   NameNode Ready 15.8 s; HDFS writable (safe mode off) 57.6 s
+   stream-bronze resumed 130.4 s (batch 2166); stream-ohlcv resumed 157.5 s (batch 11351)
+   both apps restarted twice (attempts 2 -> 4) while HDFS was unavailable, then recovered on their own
+   bronze raw.trades partition 0 today: 0 duplicates, 0 gaps
+Overall: every fault recovered without manual action and without data loss or duplicates (Kafka 0 lost, bronze
+  0 duplicates / 0 gaps after the driver kill and the NameNode outage). The single points of failure are the
+  NameNode (~2 min of stream downtime) and the single Cassandra node (~2 min until candles are written again);
+  the replicated layers (Kafka RF 3, DataNodes x3) lose nothing, and the producers never see an error.
+Files: <drill>.log (full timestamped output + RESULT block), <drill>.pre.txt, run.log, runner.out, run-drills.sh

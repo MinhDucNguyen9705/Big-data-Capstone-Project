@@ -1,0 +1,36 @@
+T1 – Speed-layer horizontal scaling on Kubernetes (stream_load: replay -> Kafka -> bronze query -> HDFS)
+Date: 2026-12-22. concurrent matrix 10:36–11:10 UTC, prefill matrix 11:20–11:42 UTC. crypto-vm e2-standard-8,
+kind-crypto PROFILE=local-ha (3 brokers). The 4 production streams ran alongside; hourly batch-silver suspended.
+Command: EXECUTORS={1,2,4} PARTITIONS="6 12" bash deploy/scaling/stream-load.sh
+         concurrent: SPEEDS="10 50 100 0" MINUTES=30   prefill: SPEEDS=0 MINUTES=180 PREFILL=1
+Setup: SparkApplication deploy/scaling/stream-load.yaml, executors 1 core (coreLimit 1), 1g + 384m; driver 1 core
+       1g + 1g (runs the Python replayer); trigger 1 s; maxOffsetsPerTrigger 100,000; shuffle partitions = topic
+       partitions; fresh RF-1 topic per measurement, deleted afterwards. Input: Binance archive trades of
+       2025-09-01 for all 10 symbols, first 30 min (509,441 rows) / first 180 min (2,597,228 rows).
+Exactly-once check: every one of the 30 measurements persisted exactly `sent` rows with unique (partition, offset).
+Full table: stream-throughput-matrix.csv (+ per-run results.jsonl, top.txt, driver.log in stream-load*/e*/).
+
+1) Concurrent replay (pipeline at a given input rate), rows/s end to end incl. drain, peak lag:
+   speed       1 exec (6p / 12p)    2 exec (6p / 12p)    4 exec (6p / 12p)    peak offset lag
+   10x          2,771 / 2,774        2,803 / 2,793        2,805 / 2,808        0
+   50x         12,696 / 12,557      13,414 / 13,263      12,878 / 12,968      0
+   100x        22,032 / 20,134      22,013 / 20,672      18,986 / 22,492      0
+   max (0)     26,016 / 25,164      24,044 / 21,185      20,636 / 20,674      0
+   -> Spark keeps up at every speed (lag 0). The ceiling of ~20–26k rows/s is the single-threaded Python
+      replayer in the driver, so executors cannot change these numbers.
+
+2) Prefill (whole backlog in Kafka first, then time the drain = Spark's capacity):
+   executors  partitions(active)  drain s   rows/s   Spark max rows/s per batch   mean batch ms   max exec CPU/pod
+   1          6 (4)               97.8      26,551   67,203                       3,750           903m
+   1          12 (6)              64.1      40,518   60,569                       2,461           903m
+   2          6 (4)               82.2      31,613   88,572                       3,151           991m
+   2          12 (6)              51.7      50,248   81,365                       1,985           991m
+   4          6 (4)               76.6      33,905   92,505                       2,935           969m
+   4          12 (6)              49.1      52,847   93,195                       1,886           969m
+   Peak lag = the whole backlog (2,497,232 offsets) by design.
+   -> Partitions: 12 vs 6 is 1.5x faster at every executor count. Executors: 1 -> 2 is +24 % (12p),
+      2 -> 4 only +5 %. A 1-core executor is CPU-bound (~900m of 1000m); beyond 2 executors the
+      6 active partitions (6 parallel tasks) and the per-batch driver overhead limit the gain.
+Caveat: the topic is keyed by symbol and there are only 10 symbols, so hashing fills 4 of 6 and 6 of 12
+  partitions ("active"). More symbols (or a random key) would spread load further. CPU columns are the max
+  over the whole app run, sampled every 15 s with kubectl top (metrics-server).

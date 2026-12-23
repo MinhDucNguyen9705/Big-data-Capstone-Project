@@ -1,0 +1,75 @@
+== Physical Plan ==
+AdaptiveSparkPlan (11)
++- == Final Plan ==
+   * HashAggregate (7)
+   +- AQEShuffleRead (6)
+      +- ShuffleQueryStage (5), Statistics(sizeInBytes=1688.0 B, rowCount=34)
+         +- Exchange (4)
+            +- * HashAggregate (3)
+               +- * ColumnarToRow (2)
+                  +- Scan parquet  (1)
++- == Initial Plan ==
+   HashAggregate (10)
+   +- Exchange (9)
+      +- HashAggregate (8)
+         +- Scan parquet  (1)
+
+
+(1) Scan parquet 
+Output [3]: [symbol#1, qty#4, date#10]
+Batched: true
+Location: InMemoryFileIndex [hdfs://hdfs-namenode.storage:8020/lake/silver/trades]
+PartitionFilters: [cast(date#10 as string) IN (2025-09-01,2025-09-02)]
+ReadSchema: struct<symbol:string,qty:double>
+
+(2) ColumnarToRow [codegen id : 1]
+Input [3]: [symbol#1, qty#4, date#10]
+
+(3) HashAggregate [codegen id : 1]
+Input [3]: [symbol#1, qty#4, date#10]
+Keys [2]: [symbol#1, date#10]
+Functions [2]: [partial_count(1), partial_sum(qty#4)]
+Aggregate Attributes [2]: [count#12436L, sum#12437]
+Results [4]: [symbol#1, date#10, count#12438L, sum#12439]
+
+(4) Exchange
+Input [4]: [symbol#1, date#10, count#12438L, sum#12439]
+Arguments: hashpartitioning(symbol#1, date#10, 200), ENSURE_REQUIREMENTS, [plan_id=2344]
+
+(5) ShuffleQueryStage
+Output [4]: [symbol#1, date#10, count#12438L, sum#12439]
+Arguments: 0
+
+(6) AQEShuffleRead
+Input [4]: [symbol#1, date#10, count#12438L, sum#12439]
+Arguments: coalesced
+
+(7) HashAggregate [codegen id : 2]
+Input [4]: [symbol#1, date#10, count#12438L, sum#12439]
+Keys [2]: [symbol#1, date#10]
+Functions [2]: [count(1), sum(qty#4)]
+Aggregate Attributes [2]: [count(1)#12428L, sum(qty#4)#12430]
+Results [4]: [symbol#1, date#10, count(1)#12428L AS n#12429L, sum(qty#4)#12430 AS qty#12431]
+
+(8) HashAggregate
+Input [3]: [symbol#1, qty#4, date#10]
+Keys [2]: [symbol#1, date#10]
+Functions [2]: [partial_count(1), partial_sum(qty#4)]
+Aggregate Attributes [2]: [count#12436L, sum#12437]
+Results [4]: [symbol#1, date#10, count#12438L, sum#12439]
+
+(9) Exchange
+Input [4]: [symbol#1, date#10, count#12438L, sum#12439]
+Arguments: hashpartitioning(symbol#1, date#10, 200), ENSURE_REQUIREMENTS, [plan_id=2330]
+
+(10) HashAggregate
+Input [4]: [symbol#1, date#10, count#12438L, sum#12439]
+Keys [2]: [symbol#1, date#10]
+Functions [2]: [count(1), sum(qty#4)]
+Aggregate Attributes [2]: [count(1)#12428L, sum(qty#4)#12430]
+Results [4]: [symbol#1, date#10, count(1)#12428L AS n#12429L, sum(qty#4)#12430 AS qty#12431]
+
+(11) AdaptiveSparkPlan
+Output [4]: [symbol#1, date#10, n#12429L, qty#12431]
+Arguments: isFinalPlan=true
+

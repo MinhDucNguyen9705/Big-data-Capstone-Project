@@ -1,0 +1,17 @@
+sparkapplication.sparkoperator.k8s.io "stream-bronze" deleted from spark namespace
+sparkapplication.sparkoperator.k8s.io "stream-ohlcv" deleted from spark namespace
+sparkapplication.sparkoperator.k8s.io "stream-market" deleted from spark namespace
+sparkapplication.sparkoperator.k8s.io "stream-alerts" deleted from spark namespace
+sparkapplication.sparkoperator.k8s.io "t2-perf" deleted from spark namespace
+sparkapplication.sparkoperator.k8s.io/t2-perf created
+2026-12-22T16:45:57Z submitted t2-perf image=cryptopipe-spark:t2-c7ad983 2 x 2c x 3g+1g
+2026-12-22T16:53:35Z t2-perf state=COMPLETED wall_s=458
+T2_DONE
+sparkapplication.sparkoperator.k8s.io/stream-bronze created
+configmap/crypto-streaming-env unchanged
+sparkapplication.sparkoperator.k8s.io/stream-ohlcv created
+serviceaccount/cryptopipe-streaming unchanged
+role.rbac.authorization.k8s.io/cryptopipe-streaming unchanged
+rolebinding.rbac.authorization.k8s.io/cryptopipe-streaming unchanged
+sparkapplication.sparkoperator.k8s.io/stream-alerts created
+sparkapplication.sparkoperator.k8s.io/stream-market created

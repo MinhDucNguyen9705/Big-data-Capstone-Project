@@ -1,0 +1,15 @@
+20:06:46 T+-       partition /lake/silver/klines/date=2023-10-01: files=1 bytes=321254 rows=14400
+20:06:49 T+-       snapshot /lake/silver/.snapshot/drill-20261222200607 created
+20:06:49 T+0.0     FAULT: delete /lake/silver/klines/date=2023-10-01 (skipTrash)
+20:06:55 T+5.7     after delete: gone
+20:06:58 T+9.0     RESULT restore time (cp -p from .snapshot): 8.9 s
+20:07:30 T+40.7    RESULT partition before: files=1 bytes=321254 rows=14400
+20:07:30 T+40.8    RESULT partition after: files=1 bytes=321254 rows=14400
+20:07:30 T+40.8    RESULT match: yes
+20:07:33 T+43.9    snapshot drill-20261222200607 deleted (the folder stays snapshottable)
+
+== RESULT (HDFS snapshot + restore (/lake/silver/klines/date=2023-10-01), 2026-12-22)
+  restore time (cp -p from .snapshot) 8.9 s
+  partition before                   files=1 bytes=321254 rows=14400
+  partition after                    files=1 bytes=321254 rows=14400
+  match                              yes

@@ -1,0 +1,22 @@
+T1 – Spark dynamic allocation on Kubernetes, batch_silver one day
+Date: 2026-12-22 10:06:43–10:18:06 UTC, crypto-vm (e2-standard-8), kind-crypto PROFILE=local-ha
+Command: ~/results/T1/da-run.sh  ->  make batch-run JOB=batch-silver ARGS="--kind trades --dates 2025-09-01 --no-bucketed"
+         (template copied from the live batch-silver schedule, applied with WITH_SCALING=1)
+Setup: spark.dynamicAllocation.enabled=true, shuffleTracking.enabled=true, min 1 / initial 1 / max 4,
+       executorIdleTimeout 30s, schedulerBacklogTimeout 5s, shuffleTracking.timeout 120s;
+       executor 1 core, 1500m + 384m overhead; driver 1g. 4 streams running alongside (1 executor each).
+Input: 14,828,314 bronze trades (2025-09-01) -> 14,828,314 silver rows, 1 date partition
+Result: COMPLETED, job time 653.2 s (batch-run wall 683 s)
+Executor count (5 s samples of running executor pods, executor-count.txt):
+  10:07:19  1  (initial)
+  10:08:06  3  (+47 s, backlog > 5 s: Spark requested more; exponential ramp 1 -> 3)
+  10:10:12  4  (+2 min 53 s, reached maxExecutors)
+  10:18:01  2  (end of job: executors released before the driver exits)
+  time at 1/3/4 executors: 45 s / 120 s / 440 s
+Spark executor list (History Server REST /allexecutors = the Executors tab, allexecutors.json):
+  exec 1 added 10:07:24 (14 tasks), exec 2 10:08:12 (12), exec 3 10:08:15 (13), exec 4 10:10:17 (12)
+Notes: no scale-in mid-job because every stage kept all executors busy; shuffle tracking would hold executors
+  with live shuffle files up to 120 s. The live hourly batch-silver run at 09:50 (re-apply catch-up) also scaled
+  1 -> 4 executors in 54 s while batch-ml ran; VM MemAvailable stayed >= 3.9 GB.
+  Spark UI screenshot not taken (no browser on the VM); allexecutors.json is the same data as the Executors tab.
+Files: executor-samples.txt (raw), executor-count.txt, allexecutors.json, batch-run.log, batch-silver-applied-conf.txt

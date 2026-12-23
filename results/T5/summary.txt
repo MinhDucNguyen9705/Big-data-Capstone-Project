@@ -1,0 +1,43 @@
+T5 – Opt-in Avro (WITH_AVRO=1 path) on the live topics for 10 minutes + a BACKWARD-compatible schema change
+Date: 2026-12-22 19:09–19:30 UTC, crypto-vm, kind-crypto PROFILE=local-ha, PLAINTEXT (Avro + SECURE=1 is refused).
+Command: ~/results/T5/run-t5.sh. It runs deploy/schema-registry/enable-avro.sh and disable-avro.sh from branch
+  final/T5-avro (15b08f4), which are what `make deploy WITH_AVRO=1` calls. The checks are Jobs in ns ingest
+  (image cryptopipe-ingest:latest) running wire_check.py and evolution.py. Images unchanged: the Avro code
+  (cryptopipe.avro, producers, stream decoder) is already in main.
+Setup: Apicurio Registry 2.6.13 (kafkasql, Confluent-compatible API), subjects <topic>-value, BACKWARD.
+  Avro on: binance/coinbase producers + stream-bronze / stream-ohlcv. Everything else stays JSON (pollers, ref.*,
+  alerts, batch jobs). Hourly batch-silver ran at 19:20 inside the window.
+
+Timeline: baseline 19:09:04 | enable-avro 19:09:42 -> 19:12:01 (rc 0: registry up, 6 subjects registered, streams
+  then producers switched) | Avro window 19:12:01–19:22:05 | evolution 19:22:45–19:22:57 | disable-avro
+  19:22:57 -> 19:27:32 (producers first, 180 s drain, then streams) | final check 19:29:32.
+Wire format (newest messages per topic; decoded with the streams' decoder and the committed .avsc as reader):
+  before (JSON)   raw.trades 300/300 JSON; raw.klines 200/200 JSON
+  during (Avro)   raw.trades 500/500 Confluent-framed Avro, schema id 1, 500/500 decoded to contract JSON;
+                  raw.klines 110 Avro (schema id 2, 110/110 decoded) + 222 older JSON (klines are 0.1 msg/s, so
+                  the newest 332 reach back before the switch)
+  after (JSON)    raw.trades 300/300 JSON (the Avro records had drained); raw.klines 112 JSON + 98 Avro still in
+                  retention, already consumed
+Pipeline in the Avro window (Prometheus, 60 s steps):
+  producer raw.trades avg 53.3 msg/s (39.6–73.6); delivery errors 0; DLQ 0
+  Kafka offset lag 0 for bronze trades/klines, ohlcv dedupe and quarantine; quarantine rejects 0
+    (a value the decoder could not read would arrive as raw bytes, fail the JSON parse and be counted here)
+  stream-bronze processing avg 518 rows/s (max 1,040): catching up after the T3 pause and the 19:20 batch run
+  trigger duration avg/max s: bronze trades 8.1/28.7, ohlcv candles 10.8/36 (higher than in the 30-min run because
+    of that catch-up and batch-silver; no backlog left at the end, lag 0)
+  every stream RUNNING with 1 attempt and both producers Running in all 10 per-minute samples (during.txt)
+  The trade rate before (18:40–19:05: 78–140 msg/s) and after (19:25–19:30, JSON again: 56–67) shows the lower
+  rate is market volume, not Avro (producer-rate-around.txt).
+Schema evolution on the real registry (scratch subject tmp.avro-evolution-value + topic tmp.avro-evolution, both
+  deleted after; the live raw.trades-value subject was not touched, still versions [1]):
+  1. v1 = committed raw.trades .avsc registered (id 7), compatibility BACKWARD
+  2. v1 + a required field `venue` (no default): compatibility check false, register -> HTTP 409
+     RuleViolationException (rejected)
+  3. v2 = v1 + optional `raw_symbol` ["null","string"] default null: compatible, registered (id 8), versions [1, 2]
+  4. one v1-encoded and one v2-encoded trade produced (writer ids 7 and 8)
+  5. the old consumer (make_decoder knowing only v1 as writer and reader) decoded both. It fetched writer 8 from
+     the registry by id, dropped raw_symbol, and returned the v1 contract fields. Result PASS.
+Left running: the registry (harmless; `kubectl delete -k deploy/schema-registry` removes it). Default stays JSON
+  (cryptopipe-env CRYPTO_KAFKA_VALUE_FORMAT=json, no env overrides left on the four workloads).
+Files: timeline.txt, enable-avro.log, disable-avro.log, during.txt, t5-wire-{before,avro,after}.log, t5-evolution.log,
+       prom-*.json, producer-rate-around.txt, evolution.py, wire_check.py, job.yaml, run-t5.sh

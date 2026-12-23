@@ -1,0 +1,13 @@
+=== 2026-12-23T09:00:30Z make deploy WITH_JOBS=1 WITH_SERVING=1 WITH_LOGGING=1 WITH_SCALING=1 SECURE=1 (attempt 4: + T6 709ef85, A5 policies before monitoring)
+bash deploy/scripts/deploy-all.sh
+ok  namespaces and cryptopipe-env applied
+==> Kafka (overlay local-ha-secure)
+ok  Kafka crypto Ready, 6 topics Ready
+ok  synced 8 Kafka user Secrets (kafka-user-<user>) to ingest, spark, serving
+ok  synced the Kafka cluster CA (Secret kafka-cluster-ca, key ca.crt) to ingest, spark, serving
+==> HDFS (overlay local-ha)
+==> waiting for statefulset/hdfs-namenode in storage (timeout 600s)
+partitioned roll out complete: 1 new pods have been updated...
+==> waiting for statefulset/hdfs-datanode in storage (timeout 600s)
+partitioned roll out complete: 3 new pods have been updated...
+make: *** [Makefile:74: deploy] Terminated

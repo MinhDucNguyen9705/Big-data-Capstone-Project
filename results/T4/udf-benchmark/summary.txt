@@ -1,0 +1,32 @@
+T4 – Business-rule UDF benchmark (B1) on silver trades
+Date: 2026-12-22 19:38:27–20:02:06 UTC (1,427 s app time), crypto-vm, kind-crypto PROFILE=local-ha, streams running.
+Command: PROFILE=local-ha make batch-run JOB=udf-benchmark ARGS="--source silver --dates 2025-09-01 --repeats 3" WAIT=1
+Setup: deploy/spark/udf-benchmark.yaml, image cryptopipe-spark:latest. 1 executor x 2 cores x 2g + 1g overhead
+       (the Python workers live in the overhead), driver 1g, Arrow batch 10,000. Input: silver/trades 2025-09-01,
+       14,828,314 rows (one full archive day). Median of 3 repeats per implementation; each result is checked
+       row by row against native (mismatches column).
+
+rule              impl           plan node        median s   rows/s       x native   mismatches
+whale_tier        python_udf     BatchEvalPython  25.224       587,862     9.21       0
+whale_tier        arrow_udf      ArrowEvalPython  16.541       896,447     6.04       0
+whale_tier        pandas_udf     ArrowEvalPython  11.649     1,272,908     4.25       0
+whale_tier        native         Project           2.738     5,416,260     1.00       0
+normalize_symbol  python_udf     BatchEvalPython  32.697       453,514     5.13       0
+normalize_symbol  arrow_udf      ArrowEvalPython  20.837       711,643     3.27       0
+normalize_symbol  pandas_udf     ArrowEvalPython  72.548       204,393    11.38       0
+normalize_symbol  native         Project           6.377     2,325,191     1.00       0
+normalize_symbol  native_inline  Project          45.359       326,911     7.11       0
+
+Findings:
+ * Native Spark expressions win both rules: 4.3-9.2x faster than any Python UDF for whale_tier, 3.3-11.4x for
+   normalize_symbol, with identical results (0 mismatches on 14.8M rows). That is why T3 wires
+   whale_tier_native into stream_alerts and normalize_symbol_native into batch_silver.
+ * Arrow-batched UDFs beat row-at-a-time Python UDFs (whale_tier 1.5-2.2x). The exception is pandas_udf for
+   normalize_symbol (72.5 s, slowest): _normalize_series runs a regex extract over the whole batch for every
+   quote suffix, even for rows the direct lookup already resolved, so it does more work than the per-row UDFs
+   that stop at the first match.
+ * How an expression is written matters as much as native vs UDF: the single-expression `native_inline`
+   normalize_symbol is 7.1x slower than the staged `native` one, because Spark does not eliminate common
+   subexpressions inside CASE WHEN / COALESCE branches (~20 regex evaluations per row).
+Files: driver-full.log (full driver output with the table), result.json (/lake/_dev/b/udf_benchmark/20261222T200204Z.json),
+       batch-run.log

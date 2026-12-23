@@ -1,0 +1,22 @@
+20:15:27 T+-       setup: topic tmp.drill-broker RF 3, min.insync.replicas 2; 360000 records at 2000/s, acks=all
+20:16:30 T+0.0     FAULT: kubectl delete pod crypto-brokers-2 (broker 2)
+20:16:40 T+9.6     ISR shrank (under-replicated partitions > 0)
+20:17:01 T+31.1    broker 2 pod Ready again
+20:17:01 T+31.2    RESULT broker pod back (Ready): 31.2 s
+20:17:10 T+39.7    ISR full again (0 under-replicated partitions)
+20:17:10 T+39.8    RESULT ISR full again: 39.8 s
+20:18:51 T+140.4   producer: 360000 records sent, 1999.822238 records/sec (0.38 MB/sec), 19.25 ms avg latency, 1829.00 ms max latency, 7 ms 50th, 36 ms 95th, 233 ms 99th, 1625 ms 99.9th.
+20:18:57 T+146.4   RESULT records acknowledged / in topic: 360000 / 360000
+20:18:57 T+146.4   RESULT messages lost: 0
+20:18:57 T+146.4   RESULT producer error lines: 14 (retried: acks=all, idempotent)
+20:18:57 T+147.0   RESULT live producers' delivery errors: 0 during the drill
+20:18:57 T+147.0   RESULT producer latency: 19.25 ms avg latency, 1829.00 ms max latency
+
+== RESULT (Kafka broker down under load, 2026-12-22)
+  broker pod back (Ready)            31.2 s
+  ISR full again                     39.8 s
+  records acknowledged / in topic    360000 / 360000
+  messages lost                      0
+  producer error lines               14 (retried: acks=all, idempotent)
+  live producers' delivery errors    0 during the drill
+  producer latency                   19.25 ms avg latency, 1829.00 ms max latency

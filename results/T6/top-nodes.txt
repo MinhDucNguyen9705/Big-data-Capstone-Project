@@ -1,0 +1,4 @@
+NAME                      CPU(cores)   CPU(%)   MEMORY(bytes)   MEMORY(%)   
+crypto-t6-control-plane   2248m        28%      4635Mi          14%         
+crypto-t6-worker          1767m        22%      6595Mi          20%         
+crypto-t6-worker2         1293m        16%      8777Mi          27%         

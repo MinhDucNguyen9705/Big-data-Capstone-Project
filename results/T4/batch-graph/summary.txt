@@ -1,0 +1,14 @@
+T4 – batch_graph (B3): PageRank of the pair-rate graph, triangular arbitrage cycles, correlation components
+Runs: E5 rehearsal 2026-12-21 16:01–16:06 UTC (live date 2026-12-21, 21-graph-live.log); team cluster
+      2026-12-21 03:13–03:16 UTC for 2026-12-19/20 (tables below from the serving snapshot of 03:18 UTC)
+Command: make batch-run JOB=batch-graph ARGS="--stage all --dates <live dates>"
+Setup: GraphFrames 0.12.3, 1 executor; fees Binance 10 bps, Coinbase 60 bps, peg 1 bps (defaults)
+Arbitrage cycles: 2026-12-21: 2,656 cycles, 1,328 gross-positive, 0 net-positive (max gross 19.96 bps, max net -51.1 bps)
+                  2026-12-19/20: 3,680 cycles, 1,840 gross-positive, 0 net-positive (max gross 21.97 bps, net -49.1 bps)
+                  -> no triangular arbitrage survives exchange fees
+Top PageRank assets (2026-12-20, 11 nodes): USD 2.7255, USDT 2.7255 (the quote hubs), then every base asset
+  (BTC, ETH, SOL, XRP, ADA, DOGE, AVAX, LINK, LTC) 0.6165 – a star graph: each base trades against both quotes
+Correlation components (edge when the 30-day hourly-return correlation > 0.8, CORRELATION_EDGE_MIN): 2026-12-19 and 2026-12-20
+  each one component of size 10 (all tracked symbols connected). Archive dates 2025-09-01..03: 30 rows.
+Note: PageRank/arbitrage need gold/spread_1m (Binance x Coinbase), which only exists for live dates.
+Files: 19-graph.log, 21-graph-live.log, graph_pagerank.json, graph_components.json

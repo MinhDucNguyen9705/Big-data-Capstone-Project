@@ -1,0 +1,5 @@
+sha256:a00bd3db9fd824e869c420edc280171081e1c047b0847514f3409153f2b90082
+ok  loaded into crypto-control-plane: cryptopipe-spark:t3-4099064
+ok  loaded into crypto-worker2: cryptopipe-spark:t3-4099064
+ok  loaded into crypto-worker: cryptopipe-spark:t3-4099064
+BUILD_OK

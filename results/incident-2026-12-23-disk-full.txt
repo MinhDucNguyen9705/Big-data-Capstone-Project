@@ -1,0 +1,32 @@
+Incident 2026-12-23 ~00:57–01:41 UTC: host disk full -> HDFS NameNode safe mode -> streams and nightly jobs failed
+Cause: Spark event logs in HDFS /spark-events (15.7 GB x replication 3 = 51 GB of the 193 GB host disk, all kind
+  volumes share it). The 4 streaming apps each write one ever-growing .inprogress event log (up to 3.3 GB;
+  spark.eventLog.rolling is not enabled); the History Server cleaner (maxAge 7d) never removes running apps' logs.
+  Free space went 9.4 GB (2026-12-22 17:31) -> 6.1 GB (20:45) -> 1.6 GB (01:38).
+Impact: NameNode "Resources are low on NN" -> safe mode (read-only). Failed: batch-gold (00:30 run, ~00:57),
+  batch-stats (01:10), batch-silver (01:20), batch-ml (01:30); stream-bronze / stream-ohlcv / stream-alerts
+  FAILING (~25 attempts), stream-market kept running.
+Detected: 01:38 (when the session resumed after waiting for the user's answers).
+Fix (user-approved option "replication 1 on /spark-events"):
+  01:39 docker builder prune (own image build cache, 3.3 GB) -> 4.7 GB free, above the NameNode reserve
+  01:40 hdfs dfsadmin -safemode leave; hdfs dfs -setrep -R 1 /spark-events
+  01:42 39 GB free (81 %); /spark-events 17.4 G logical / 17.8 G stored
+  01:44 streams RUNNING again (bronze PENDING_RERUN -> RUNNING), resuming from their checkpoints
+Follow-up: rerun the failed nightly jobs one at a time (gold -> stats -> ml -> graph); recommended code fix (not in
+  any T-task, not applied): spark.eventLog.rolling.enabled=true + spark.eventLog.rolling.maxFileSize for the
+  streaming apps, plus spark.history.fs.eventLog.rolling.maxFilesToRetain, so the cleaner can compact them.
+Growth now ~1/3 of before (one copy instead of three).
+Aftermath 01:50–03:10 UTC: memory thrash (MemAvailable 0.56 GB at 02:07, load average up to ~630, no samples
+  02:07–03:10) while the 4 streams restarted after the outage, the scheduled batch-graph (01:50) ran and my one-off
+  batch-gold rerun (01:54, live template with dynamic allocation) started together. The Claude session ended;
+  kube-apiserver, spark-operator (41 restarts), webhook and History Server restarted. 03:12: my rerun script stopped
+  and the gold rerun deleted; everything RUNNING again by 03:12.
+  Decision: no further reruns of the failed nightly jobs (batch-gold/stats/ml of 2026-12-23); the 00:30–01:50
+  schedule of 2026-12-24 rebuilds the same outputs. Lesson: after an outage, restart streams first and run no batch
+  job until they are stable; one-off reruns of DA-enabled jobs need the streams paused.
+Network loss 03:26–03:46 UTC (VM then restarted by the user, back 03:48): during the thrash systemd-networkd failed
+  the DHCP renewal on ens4 (02:27 "Could not set DHCPv4 address: Connection timed out"); when the lease expired
+  (~03:26) the VM lost all routes ("dial tcp 169.254.169.254:80: connect: network is unreachable"), so SSH, DNS
+  and the Claude session died. The 30-day run (started 03:27) and the stream restore were cut off by the restart.
+  Fix: ~/m2-tools/net-watchdog.sh (every 20 s; `networkctl reconfigure ens4` when ens4 is not routable, the
+  default route is gone or the metadata server fails twice), started 03:54.

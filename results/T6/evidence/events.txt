@@ -1,0 +1,446 @@
+NAMESPACE            LAST SEEN   TYPE      REASON                      OBJECT                                                           MESSAGE
+storage              38m         Normal    SuccessfulCreate            job/hdfs-init-lake                                               Created pod: hdfs-init-lake-hv87c
+storage              38m         Normal    WaitForFirstConsumer        persistentvolumeclaim/data-hdfs-datanode-0                       waiting for first consumer to be created before binding
+storage              38m         Normal    ExternalProvisioning        persistentvolumeclaim/data-hdfs-datanode-0                       Waiting for a volume to be created either by the external provisioner 'rancher.io/local-path' or manually by the system administrator. If volume creation is delayed, please verify that the provisioner is running and correctly registered.
+storage              38m         Normal    Provisioning                persistentvolumeclaim/data-hdfs-datanode-0                       External provisioner is provisioning volume for claim "storage/data-hdfs-datanode-0"
+storage              38m         Normal    SuccessfulCreate            statefulset/hdfs-datanode                                        Create Pod hdfs-datanode-1 in StatefulSet hdfs-datanode successful
+storage              38m         Normal    WaitForFirstConsumer        persistentvolumeclaim/data-hdfs-datanode-1                       waiting for first consumer to be created before binding
+storage              38m         Normal    ExternalProvisioning        persistentvolumeclaim/data-hdfs-datanode-1                       Waiting for a volume to be created either by the external provisioner 'rancher.io/local-path' or manually by the system administrator. If volume creation is delayed, please verify that the provisioner is running and correctly registered.
+storage              38m         Normal    Provisioning                persistentvolumeclaim/data-hdfs-datanode-1                       External provisioner is provisioning volume for claim "storage/data-hdfs-datanode-1"
+storage              38m         Normal    SuccessfulCreate            statefulset/hdfs-datanode                                        Create Pod hdfs-datanode-2 in StatefulSet hdfs-datanode successful
+storage              38m         Normal    WaitForFirstConsumer        persistentvolumeclaim/data-hdfs-datanode-2                       waiting for first consumer to be created before binding
+storage              38m         Normal    ExternalProvisioning        persistentvolumeclaim/data-hdfs-datanode-2                       Waiting for a volume to be created either by the external provisioner 'rancher.io/local-path' or manually by the system administrator. If volume creation is delayed, please verify that the provisioner is running and correctly registered.
+storage              38m         Normal    Provisioning                persistentvolumeclaim/data-hdfs-datanode-2                       External provisioner is provisioning volume for claim "storage/data-hdfs-datanode-2"
+storage              38m         Normal    SuccessfulCreate            statefulset/hdfs-namenode                                        Create Pod hdfs-namenode-0 in StatefulSet hdfs-namenode successful
+storage              38m         Normal    WaitForFirstConsumer        persistentvolumeclaim/data-hdfs-namenode-0                       waiting for first consumer to be created before binding
+storage              38m         Normal    ExternalProvisioning        persistentvolumeclaim/data-hdfs-namenode-0                       Waiting for a volume to be created either by the external provisioner 'rancher.io/local-path' or manually by the system administrator. If volume creation is delayed, please verify that the provisioner is running and correctly registered.
+storage              38m         Normal    Provisioning                persistentvolumeclaim/data-hdfs-namenode-0                       External provisioner is provisioning volume for claim "storage/data-hdfs-namenode-0"
+storage              38m         Normal    SuccessfulCreate            statefulset/hdfs-datanode                                        Create Claim data-hdfs-datanode-2 Pod hdfs-datanode-2 in StatefulSet hdfs-datanode success
+storage              38m         Normal    SuccessfulCreate            statefulset/hdfs-namenode                                        Create Claim data-hdfs-namenode-0 Pod hdfs-namenode-0 in StatefulSet hdfs-namenode success
+storage              38m         Normal    SuccessfulCreate            statefulset/hdfs-datanode                                        Create Claim data-hdfs-datanode-1 Pod hdfs-datanode-1 in StatefulSet hdfs-datanode success
+storage              38m         Normal    SuccessfulCreate            statefulset/hdfs-datanode                                        Create Pod hdfs-datanode-0 in StatefulSet hdfs-datanode successful
+storage              38m         Normal    SuccessfulCreate            statefulset/hdfs-datanode                                        Create Claim data-hdfs-datanode-0 Pod hdfs-datanode-0 in StatefulSet hdfs-datanode success
+storage              38m         Normal    Scheduled                   pod/hdfs-init-lake-hv87c                                         Successfully assigned storage/hdfs-init-lake-hv87c to crypto-t6-worker2
+storage              38m         Normal    Started                     pod/hdfs-init-lake-hv87c                                         Container started
+local-path-storage   38m         Normal    Pulled                      pod/helper-pod-create-pvc-c0e134ed-cea8-4116-ad8a-7a31770901ff   Container image "docker.io/kindest/local-path-helper:v20260131-7181c60a" already present on machine and can be accessed by the pod
+local-path-storage   38m         Normal    Started                     pod/helper-pod-create-pvc-c0e134ed-cea8-4116-ad8a-7a31770901ff   Container started
+storage              38m         Normal    Created                     pod/hdfs-init-lake-hv87c                                         Container created
+storage              38m         Normal    Pulled                      pod/hdfs-init-lake-hv87c                                         Container image "apache/hadoop:3.3.6" already present on machine and can be accessed by the pod
+local-path-storage   38m         Normal    Created                     pod/helper-pod-create-pvc-c0e134ed-cea8-4116-ad8a-7a31770901ff   Container created
+local-path-storage   38m         Normal    Pulled                      pod/helper-pod-create-pvc-60333b4e-36ed-4e1a-9397-3566108c954b   Container image "docker.io/kindest/local-path-helper:v20260131-7181c60a" already present on machine and can be accessed by the pod
+local-path-storage   38m         Normal    Started                     pod/helper-pod-create-pvc-8b09a1b3-4207-4cc2-ba43-f27de283ca6e   Container started
+local-path-storage   38m         Normal    Created                     pod/helper-pod-create-pvc-8b09a1b3-4207-4cc2-ba43-f27de283ca6e   Container created
+local-path-storage   38m         Normal    Pulled                      pod/helper-pod-create-pvc-8b09a1b3-4207-4cc2-ba43-f27de283ca6e   Container image "docker.io/kindest/local-path-helper:v20260131-7181c60a" already present on machine and can be accessed by the pod
+local-path-storage   38m         Normal    Started                     pod/helper-pod-create-pvc-85532d03-008f-44e2-a281-c53e7c50353e   Container started
+local-path-storage   38m         Normal    Created                     pod/helper-pod-create-pvc-60333b4e-36ed-4e1a-9397-3566108c954b   Container created
+local-path-storage   38m         Normal    Started                     pod/helper-pod-create-pvc-60333b4e-36ed-4e1a-9397-3566108c954b   Container started
+local-path-storage   38m         Normal    Pulled                      pod/helper-pod-create-pvc-85532d03-008f-44e2-a281-c53e7c50353e   Container image "docker.io/kindest/local-path-helper:v20260131-7181c60a" already present on machine and can be accessed by the pod
+local-path-storage   38m         Normal    Created                     pod/helper-pod-create-pvc-85532d03-008f-44e2-a281-c53e7c50353e   Container created
+storage              38m         Normal    Scheduled                   pod/hdfs-datanode-1                                              Successfully assigned storage/hdfs-datanode-1 to crypto-t6-worker2
+storage              38m         Normal    ProvisioningSucceeded       persistentvolumeclaim/data-hdfs-datanode-1                       Successfully provisioned volume pvc-8b09a1b3-4207-4cc2-ba43-f27de283ca6e
+storage              38m         Normal    Started                     pod/hdfs-datanode-1                                              Container started
+storage              38m         Normal    Created                     pod/hdfs-datanode-1                                              Container created
+storage              38m         Normal    Pulled                      pod/hdfs-datanode-1                                              Container image "apache/hadoop:3.3.6" already present on machine and can be accessed by the pod
+storage              38m         Normal    Scheduled                   pod/hdfs-namenode-0                                              Successfully assigned storage/hdfs-namenode-0 to crypto-t6-worker
+storage              38m         Normal    ProvisioningSucceeded       persistentvolumeclaim/data-hdfs-namenode-0                       Successfully provisioned volume pvc-85532d03-008f-44e2-a281-c53e7c50353e
+storage              38m         Normal    Pulled                      pod/hdfs-namenode-0                                              Container image "apache/hadoop:3.3.6" already present on machine and can be accessed by the pod
+storage              38m         Normal    Scheduled                   pod/hdfs-datanode-0                                              Successfully assigned storage/hdfs-datanode-0 to crypto-t6-worker2
+storage              38m         Normal    Created                     pod/hdfs-namenode-0                                              Container created
+storage              38m         Normal    Started                     pod/hdfs-namenode-0                                              Container started
+storage              38m         Normal    ProvisioningSucceeded       persistentvolumeclaim/data-hdfs-datanode-0                       Successfully provisioned volume pvc-60333b4e-36ed-4e1a-9397-3566108c954b
+storage              38m         Normal    Pulled                      pod/hdfs-datanode-0                                              Container image "apache/hadoop:3.3.6" already present on machine and can be accessed by the pod
+storage              38m         Normal    ProvisioningSucceeded       persistentvolumeclaim/data-hdfs-datanode-2                       Successfully provisioned volume pvc-c0e134ed-cea8-4116-ad8a-7a31770901ff
+storage              38m         Normal    Created                     pod/hdfs-datanode-0                                              Container created
+storage              38m         Normal    Started                     pod/hdfs-datanode-0                                              Container started
+storage              38m         Normal    Scheduled                   pod/hdfs-datanode-2                                              Successfully assigned storage/hdfs-datanode-2 to crypto-t6-worker
+storage              38m         Normal    Pulled                      pod/hdfs-datanode-2                                              Container image "apache/hadoop:3.3.6" already present on machine and can be accessed by the pod
+storage              38m         Normal    Started                     pod/hdfs-datanode-2                                              Container started
+storage              38m         Normal    Created                     pod/hdfs-datanode-2                                              Container created
+storage              38m         Normal    Created                     pod/hdfs-namenode-0                                              Container created
+storage              38m         Normal    Started                     pod/hdfs-namenode-0                                              Container started
+storage              38m         Normal    Pulled                      pod/hdfs-namenode-0                                              Container image "apache/hadoop:3.3.6" already present on machine and can be accessed by the pod
+storage              37m         Normal    Started                     pod/hdfs-datanode-0                                              Container started
+storage              37m         Normal    Created                     pod/hdfs-datanode-0                                              Container created
+storage              37m         Normal    Pulled                      pod/hdfs-datanode-0                                              Container image "apache/hadoop:3.3.6" already present on machine and can be accessed by the pod
+storage              37m         Normal    Pulled                      pod/hdfs-datanode-2                                              Container image "apache/hadoop:3.3.6" already present on machine and can be accessed by the pod
+storage              37m         Normal    Started                     pod/hdfs-datanode-1                                              Container started
+storage              37m         Normal    Created                     pod/hdfs-datanode-1                                              Container created
+storage              37m         Normal    Pulled                      pod/hdfs-datanode-1                                              Container image "apache/hadoop:3.3.6" already present on machine and can be accessed by the pod
+storage              37m         Normal    Created                     pod/hdfs-datanode-2                                              Container created
+storage              37m         Normal    Started                     pod/hdfs-datanode-2                                              Container started
+storage              37m         Normal    Completed                   job/hdfs-init-lake                                               Job completed
+storage              37m         Normal    Started                     pod/hdfs-permissions-ltqt7                                       Container started
+storage              37m         Normal    Created                     pod/hdfs-permissions-ltqt7                                       Container created
+storage              37m         Normal    Pulled                      pod/hdfs-permissions-ltqt7                                       Container image "apache/hadoop:3.3.6" already present on machine and can be accessed by the pod
+storage              37m         Normal    Scheduled                   pod/hdfs-permissions-ltqt7                                       Successfully assigned storage/hdfs-permissions-ltqt7 to crypto-t6-worker2
+storage              37m         Normal    SuccessfulCreate            job/hdfs-permissions                                             Created pod: hdfs-permissions-ltqt7
+storage              36m         Normal    Completed                   job/hdfs-permissions                                             Job completed
+storage              36m         Normal    WaitForFirstConsumer        persistentvolumeclaim/data-hive-postgres-0                       waiting for first consumer to be created before binding
+storage              36m         Normal    Provisioning                persistentvolumeclaim/data-hive-postgres-0                       External provisioner is provisioning volume for claim "storage/data-hive-postgres-0"
+storage              36m         Normal    SuccessfulCreate            statefulset/hive-postgres                                        Create Pod hive-postgres-0 in StatefulSet hive-postgres successful
+storage              36m         Normal    Scheduled                   pod/hive-metastore-7d45bcb5c6-bxlvg                              Successfully assigned storage/hive-metastore-7d45bcb5c6-bxlvg to crypto-t6-worker2
+storage              36m         Normal    SuccessfulCreate            statefulset/hive-postgres                                        Create Claim data-hive-postgres-0 Pod hive-postgres-0 in StatefulSet hive-postgres success
+storage              36m         Normal    SuccessfulCreate            replicaset/hive-metastore-7d45bcb5c6                             Created pod: hive-metastore-7d45bcb5c6-bxlvg
+storage              36m         Normal    ScalingReplicaSet           deployment/hive-metastore                                        Scaled up replica set hive-metastore-7d45bcb5c6 from 0 to 1
+storage              36m         Normal    ExternalProvisioning        persistentvolumeclaim/data-hive-postgres-0                       Waiting for a volume to be created either by the external provisioner 'rancher.io/local-path' or manually by the system administrator. If volume creation is delayed, please verify that the provisioner is running and correctly registered.
+storage              36m         Normal    Created                     pod/hive-metastore-7d45bcb5c6-bxlvg                              Container created
+storage              36m         Normal    Pulled                      pod/hive-metastore-7d45bcb5c6-bxlvg                              Container image "cryptopipe-hive:latest" already present on machine and can be accessed by the pod
+local-path-storage   36m         Normal    Pulled                      pod/helper-pod-create-pvc-9fde159d-c309-4282-a025-e027c9eb71f3   Container image "docker.io/kindest/local-path-helper:v20260131-7181c60a" already present on machine and can be accessed by the pod
+local-path-storage   36m         Normal    Created                     pod/helper-pod-create-pvc-9fde159d-c309-4282-a025-e027c9eb71f3   Container created
+local-path-storage   36m         Normal    Started                     pod/helper-pod-create-pvc-9fde159d-c309-4282-a025-e027c9eb71f3   Container started
+storage              36m         Normal    Started                     pod/hive-metastore-7d45bcb5c6-bxlvg                              Container started
+storage              36m         Normal    ProvisioningSucceeded       persistentvolumeclaim/data-hive-postgres-0                       Successfully provisioned volume pvc-9fde159d-c309-4282-a025-e027c9eb71f3
+storage              36m         Normal    Scheduled                   pod/hive-postgres-0                                              Successfully assigned storage/hive-postgres-0 to crypto-t6-worker2
+storage              36m         Normal    Created                     pod/hive-postgres-0                                              Container created
+storage              36m         Normal    Started                     pod/hive-postgres-0                                              Container started
+storage              36m         Normal    Pulled                      pod/hive-postgres-0                                              Container image "postgres:16-alpine" already present on machine and can be accessed by the pod
+storage              36m         Normal    Pulled                      pod/hive-metastore-7d45bcb5c6-bxlvg                              Container image "cryptopipe-hive:latest" already present on machine and can be accessed by the pod
+storage              36m         Normal    Created                     pod/hive-metastore-7d45bcb5c6-bxlvg                              Container created
+storage              36m         Normal    Started                     pod/hive-metastore-7d45bcb5c6-bxlvg                              Container started
+spark                35m         Normal    SuccessfulCreate            replicaset/spark-history-server-86cc5b5dc                        Created pod: spark-history-server-86cc5b5dc-pk2qd
+spark                35m         Normal    Scheduled                   pod/spark-history-server-86cc5b5dc-pk2qd                         Successfully assigned spark/spark-history-server-86cc5b5dc-pk2qd to crypto-t6-worker
+spark                35m         Normal    Pulled                      pod/spark-history-server-86cc5b5dc-pk2qd                         Container image "cryptopipe-spark:latest" already present on machine and can be accessed by the pod
+spark                35m         Normal    ScalingReplicaSet           deployment/spark-history-server                                  Scaled up replica set spark-history-server-86cc5b5dc from 0 to 1
+spark                35m         Normal    Created                     pod/spark-history-server-86cc5b5dc-pk2qd                         Container created
+spark                35m         Normal    Started                     pod/spark-history-server-86cc5b5dc-pk2qd                         Container started
+local-path-storage   35m         Normal    Created                     pod/helper-pod-create-pvc-fd0b07f3-be4f-40f6-ae14-b738957ef25b   Container created
+local-path-storage   35m         Normal    Started                     pod/helper-pod-create-pvc-fd0b07f3-be4f-40f6-ae14-b738957ef25b   Container started
+storage              35m         Normal    ExternalProvisioning        persistentvolumeclaim/data-cassandra-0                           Waiting for a volume to be created either by the external provisioner 'rancher.io/local-path' or manually by the system administrator. If volume creation is delayed, please verify that the provisioner is running and correctly registered.
+local-path-storage   35m         Normal    Pulled                      pod/helper-pod-create-pvc-fd0b07f3-be4f-40f6-ae14-b738957ef25b   Container image "docker.io/kindest/local-path-helper:v20260131-7181c60a" already present on machine and can be accessed by the pod
+storage              35m         Normal    SuccessfulCreate            statefulset/cassandra                                            Create Claim data-cassandra-0 Pod cassandra-0 in StatefulSet cassandra success
+storage              35m         Normal    WaitForFirstConsumer        persistentvolumeclaim/data-cassandra-0                           waiting for first consumer to be created before binding
+storage              35m         Normal    Provisioning                persistentvolumeclaim/data-cassandra-0                           External provisioner is provisioning volume for claim "storage/data-cassandra-0"
+storage              35m         Normal    ProvisioningSucceeded       persistentvolumeclaim/data-cassandra-0                           Successfully provisioned volume pvc-fd0b07f3-be4f-40f6-ae14-b738957ef25b
+storage              35m         Normal    Scheduled                   pod/cassandra-0                                                  Successfully assigned storage/cassandra-0 to crypto-t6-worker2
+storage              35m         Normal    Created                     pod/cassandra-0                                                  Container created
+storage              35m         Normal    Pulled                      pod/cassandra-0                                                  Container image "cassandra:5.0.6" already present on machine and can be accessed by the pod
+storage              35m         Normal    Started                     pod/cassandra-0                                                  Container started
+storage              34m         Warning   Unhealthy                   pod/cassandra-0                                                  Startup probe failed: ...
+storage              34m         Normal    SuccessfulCreate            job/cassandra-schema                                             Created pod: cassandra-schema-7zhkq
+storage              34m         Normal    Scheduled                   pod/cassandra-schema-7zhkq                                       Successfully assigned storage/cassandra-schema-7zhkq to crypto-t6-worker
+storage              34m         Normal    Pulled                      pod/cassandra-schema-7zhkq                                       Container image "cassandra:5.0.6" already present on machine and can be accessed by the pod
+storage              34m         Normal    Started                     pod/cassandra-schema-7zhkq                                       Container started
+storage              34m         Normal    Created                     pod/cassandra-schema-7zhkq                                       Container created
+storage              33m         Normal    Completed                   job/cassandra-schema                                             Job completed
+storage              33m         Normal    Killing                     pod/cassandra-0                                                  Stopping container cassandra
+storage              33m         Normal    Scheduled                   pod/cassandra-0                                                  Successfully assigned storage/cassandra-0 to crypto-t6-worker2
+storage              33m         Normal    Pulled                      pod/cassandra-0                                                  Container image "cassandra:5.0.6" already present on machine and can be accessed by the pod
+storage              33m         Normal    Created                     pod/cassandra-0                                                  Container created
+storage              33m         Normal    SuccessfulCreate            statefulset/cassandra                                            Create Pod cassandra-0 in StatefulSet cassandra successful
+storage              33m         Normal    Started                     pod/cassandra-0                                                  Container started
+storage              33m         Warning   Unhealthy                   pod/cassandra-0                                                  Startup probe failed: ...
+monitoring           33m         Normal    SuccessfulCreate            job/crypto-monitoring-admission-create                           Created pod: crypto-monitoring-admission-create-mfpss
+monitoring           33m         Normal    Started                     pod/crypto-monitoring-admission-create-mfpss                     Container started
+monitoring           33m         Normal    Scheduled                   pod/crypto-monitoring-admission-create-mfpss                     Successfully assigned monitoring/crypto-monitoring-admission-create-mfpss to crypto-t6-worker
+monitoring           33m         Normal    Created                     pod/crypto-monitoring-admission-create-mfpss                     Container created
+monitoring           33m         Normal    Pulled                      pod/crypto-monitoring-admission-create-mfpss                     Container image "registry.k8s.io/ingress-nginx/kube-webhook-certgen:v1.5.1" already present on machine and can be accessed by the pod
+monitoring           33m         Normal    Completed                   job/crypto-monitoring-admission-create                           Job completed
+monitoring           33m         Normal    Scheduled                   pod/crypto-monitoring-grafana-75bb4466cd-f5c5f                   Successfully assigned monitoring/crypto-monitoring-grafana-75bb4466cd-f5c5f to crypto-t6-worker2
+monitoring           33m         Normal    SuccessfulCreate            replicaset/crypto-monitoring-grafana-75bb4466cd                  Created pod: crypto-monitoring-grafana-75bb4466cd-f5c5f
+monitoring           33m         Normal    ScalingReplicaSet           deployment/crypto-monitoring-grafana                             Scaled up replica set crypto-monitoring-grafana-75bb4466cd from 0 to 1
+monitoring           33m         Normal    Created                     pod/crypto-monitoring-grafana-75bb4466cd-f5c5f                   Container created
+monitoring           33m         Normal    Pulled                      pod/crypto-monitoring-grafana-75bb4466cd-f5c5f                   Container image "docker.io/library/busybox:1.31.1" already present on machine and can be accessed by the pod
+monitoring           33m         Normal    Created                     pod/crypto-monitoring-grafana-75bb4466cd-f5c5f                   Container created
+monitoring           33m         Normal    Pulled                      pod/crypto-monitoring-grafana-75bb4466cd-f5c5f                   Container image "docker.io/grafana/grafana:11.5.2" already present on machine and can be accessed by the pod
+monitoring           33m         Normal    Started                     pod/crypto-monitoring-grafana-75bb4466cd-f5c5f                   Container started
+monitoring           33m         Normal    Created                     pod/crypto-monitoring-grafana-75bb4466cd-f5c5f                   Container created
+monitoring           33m         Normal    Pulled                      pod/crypto-monitoring-grafana-75bb4466cd-f5c5f                   Container image "quay.io/kiwigrid/k8s-sidecar:1.30.0" already present on machine and can be accessed by the pod
+monitoring           33m         Normal    Started                     pod/crypto-monitoring-grafana-75bb4466cd-f5c5f                   Container started
+monitoring           33m         Normal    Created                     pod/crypto-monitoring-grafana-75bb4466cd-f5c5f                   Container created
+monitoring           33m         Normal    Pulled                      pod/crypto-monitoring-grafana-75bb4466cd-f5c5f                   Container image "quay.io/kiwigrid/k8s-sidecar:1.30.0" already present on machine and can be accessed by the pod
+monitoring           33m         Normal    Started                     pod/crypto-monitoring-grafana-75bb4466cd-f5c5f                   Container started
+monitoring           33m         Normal    Started                     pod/crypto-monitoring-grafana-75bb4466cd-f5c5f                   Container started
+monitoring           32m         Warning   Unhealthy                   pod/crypto-monitoring-grafana-75bb4466cd-f5c5f                   Readiness probe failed: Get "http://10.244.1.26:3000/api/health": dial tcp 10.244.1.26:3000: connect: connection refused
+monitoring           32m         Normal    Killing                     pod/crypto-monitoring-grafana-6db74b9f68-2w9r5                   Stopping container grafana
+monitoring           32m         Normal    ScalingReplicaSet           deployment/crypto-monitoring-grafana                             Scaled down replica set crypto-monitoring-grafana-6db74b9f68 from 1 to 0
+monitoring           32m         Normal    Killing                     pod/crypto-monitoring-grafana-6db74b9f68-2w9r5                   Stopping container grafana-sc-dashboard
+monitoring           32m         Normal    Killing                     pod/crypto-monitoring-grafana-6db74b9f68-2w9r5                   Stopping container grafana-sc-datasources
+monitoring           32m         Normal    SuccessfulDelete            replicaset/crypto-monitoring-grafana-6db74b9f68                  Deleted pod: crypto-monitoring-grafana-6db74b9f68-2w9r5
+monitoring           32m         Normal    Pulled                      pod/crypto-monitoring-admission-patch-xxrz8                      Container image "registry.k8s.io/ingress-nginx/kube-webhook-certgen:v1.5.1" already present on machine and can be accessed by the pod
+monitoring           32m         Normal    SuccessfulCreate            job/crypto-monitoring-admission-patch                            Created pod: crypto-monitoring-admission-patch-xxrz8
+monitoring           32m         Normal    Created                     pod/crypto-monitoring-admission-patch-xxrz8                      Container created
+monitoring           32m         Normal    Scheduled                   pod/crypto-monitoring-admission-patch-xxrz8                      Successfully assigned monitoring/crypto-monitoring-admission-patch-xxrz8 to crypto-t6-worker
+monitoring           32m         Normal    Started                     pod/crypto-monitoring-admission-patch-xxrz8                      Container started
+monitoring           32m         Normal    Completed                   job/crypto-monitoring-admission-patch                            Job completed
+default              32m         Warning   FailedToCreateEndpoint      endpoints/cryptopipe-loki                                        Failed to create endpoint for service monitoring/cryptopipe-loki: endpoints "cryptopipe-loki" already exists
+monitoring           32m         Normal    Provisioning                persistentvolumeclaim/data-cryptopipe-loki-0                     External provisioner is provisioning volume for claim "monitoring/data-cryptopipe-loki-0"
+monitoring           32m         Normal    SuccessfulCreate            statefulset/cryptopipe-loki                                      Create Pod cryptopipe-loki-0 in StatefulSet cryptopipe-loki successful
+monitoring           32m         Normal    WaitForFirstConsumer        persistentvolumeclaim/data-cryptopipe-loki-0                     waiting for first consumer to be created before binding
+monitoring           32m         Normal    SuccessfulCreate            statefulset/cryptopipe-loki                                      Create Claim data-cryptopipe-loki-0 Pod cryptopipe-loki-0 in StatefulSet cryptopipe-loki success
+monitoring           32m         Normal    ScalingReplicaSet           deployment/cryptopipe-alloy                                      Scaled up replica set cryptopipe-alloy-7867d779d7 from 0 to 1
+monitoring           32m         Normal    ExternalProvisioning        persistentvolumeclaim/data-cryptopipe-loki-0                     Waiting for a volume to be created either by the external provisioner 'rancher.io/local-path' or manually by the system administrator. If volume creation is delayed, please verify that the provisioner is running and correctly registered.
+monitoring           32m         Normal    Pulling                     pod/cryptopipe-alloy-7867d779d7-bdx5f                            Pulling image "grafana/alloy:v1.9.2"
+monitoring           32m         Normal    SuccessfulCreate            replicaset/cryptopipe-alloy-7867d779d7                           Created pod: cryptopipe-alloy-7867d779d7-bdx5f
+monitoring           32m         Normal    Scheduled                   pod/cryptopipe-alloy-7867d779d7-bdx5f                            Successfully assigned monitoring/cryptopipe-alloy-7867d779d7-bdx5f to crypto-t6-worker
+local-path-storage   32m         Normal    Pulled                      pod/helper-pod-create-pvc-4ed75ced-ee98-4835-9f9c-57142d974af3   Container image "docker.io/kindest/local-path-helper:v20260131-7181c60a" already present on machine and can be accessed by the pod
+local-path-storage   32m         Normal    Started                     pod/helper-pod-create-pvc-4ed75ced-ee98-4835-9f9c-57142d974af3   Container started
+local-path-storage   32m         Normal    Created                     pod/helper-pod-create-pvc-4ed75ced-ee98-4835-9f9c-57142d974af3   Container created
+monitoring           32m         Normal    ProvisioningSucceeded       persistentvolumeclaim/data-cryptopipe-loki-0                     Successfully provisioned volume pvc-4ed75ced-ee98-4835-9f9c-57142d974af3
+monitoring           32m         Normal    Scheduled                   pod/cryptopipe-loki-0                                            Successfully assigned monitoring/cryptopipe-loki-0 to crypto-t6-worker
+monitoring           32m         Normal    Pulling                     pod/cryptopipe-loki-0                                            Pulling image "grafana/loki:3.7.0"
+monitoring           32m         Normal    Pulled                      pod/cryptopipe-alloy-7867d779d7-bdx5f                            Successfully pulled image "grafana/alloy:v1.9.2" in 7.466s (7.466s including waiting). Image size: 140807319 bytes.
+monitoring           32m         Normal    Created                     pod/cryptopipe-alloy-7867d779d7-bdx5f                            Container created
+monitoring           32m         Normal    Started                     pod/cryptopipe-alloy-7867d779d7-bdx5f                            Container started
+monitoring           32m         Normal    Created                     pod/cryptopipe-loki-0                                            Container created
+monitoring           32m         Normal    Pulled                      pod/cryptopipe-loki-0                                            Successfully pulled image "grafana/loki:3.7.0" in 6.707s (10.316s including waiting). Image size: 48564471 bytes.
+monitoring           32m         Normal    Started                     pod/cryptopipe-loki-0                                            Container started
+monitoring           31m         Warning   Unhealthy                   pod/cryptopipe-loki-0                                            Readiness probe failed: HTTP probe failed with statuscode: 503
+serving              31m         Normal    Scheduled                   pod/market-app-5884955bf7-k5vrd                                  Successfully assigned serving/market-app-5884955bf7-k5vrd to crypto-t6-worker
+serving              31m         Normal    Created                     pod/market-app-5884955bf7-k5vrd                                  Container created
+serving              31m         Normal    Started                     pod/market-app-5884955bf7-k5vrd                                  Container started
+serving              31m         Normal    Pulled                      pod/market-app-5884955bf7-k5vrd                                  Container image "cryptopipe-serving:latest" already present on machine and can be accessed by the pod
+serving              31m         Normal    SuccessfulCreate            replicaset/market-app-5884955bf7                                 Created pod: market-app-5884955bf7-k5vrd
+serving              31m         Normal    ScalingReplicaSet           deployment/market-app                                            Scaled up replica set market-app-5884955bf7 from 0 to 1
+serving              30m         Warning   Unhealthy                   pod/market-app-5884955bf7-k5vrd                                  Readiness probe failed: Get "http://10.244.2.22:8501/_stcore/health": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+serving              30m         Warning   Unhealthy                   pod/market-app-5884955bf7-k5vrd                                  Liveness probe failed: Get "http://10.244.2.22:8501/_stcore/health": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+ingest               30m         Normal    SuccessfulCreate            replicaset/binance-producer-5968fdb896                           Created pod: binance-producer-5968fdb896-6cx4r
+ingest               30m         Normal    ScalingReplicaSet           deployment/binance-producer                                      Scaled up replica set binance-producer-5968fdb896 from 0 to 1
+ingest               30m         Normal    Scheduled                   pod/binance-producer-5968fdb896-6cx4r                            Successfully assigned ingest/binance-producer-5968fdb896-6cx4r to crypto-t6-worker
+ingest               30m         Normal    Scheduled                   pod/coinbase-producer-699c4c5c74-jdzgb                           Successfully assigned ingest/coinbase-producer-699c4c5c74-jdzgb to crypto-t6-worker2
+ingest               30m         Normal    SuccessfulCreate            replicaset/coinbase-producer-699c4c5c74                          Created pod: coinbase-producer-699c4c5c74-jdzgb
+ingest               30m         Normal    ScalingReplicaSet           deployment/coinbase-producer                                     Scaled up replica set coinbase-producer-699c4c5c74 from 0 to 1
+ingest               30m         Normal    Started                     pod/binance-producer-5968fdb896-6cx4r                            Container started
+ingest               30m         Normal    Pulled                      pod/coinbase-producer-699c4c5c74-jdzgb                           Container image "cryptopipe-ingest:latest" already present on machine and can be accessed by the pod
+ingest               30m         Normal    Created                     pod/coinbase-producer-699c4c5c74-jdzgb                           Container created
+ingest               30m         Normal    Pulled                      pod/binance-producer-5968fdb896-6cx4r                            Container image "cryptopipe-ingest:latest" already present on machine and can be accessed by the pod
+ingest               30m         Normal    Created                     pod/binance-producer-5968fdb896-6cx4r                            Container created
+ingest               30m         Normal    Started                     pod/coinbase-producer-699c4c5c74-jdzgb                           Container started
+ingest               30m         Normal    Scheduled                   pod/coingecko-poller-init-20261223085650-zprqk                   Successfully assigned ingest/coingecko-poller-init-20261223085650-zprqk to crypto-t6-worker
+ingest               30m         Normal    SuccessfulCreate            job/coingecko-poller-init-20261223085650                         Created pod: coingecko-poller-init-20261223085650-zprqk
+ingest               30m         Normal    Started                     pod/coingecko-poller-init-20261223085650-zprqk                   Container started
+ingest               30m         Normal    Created                     pod/coingecko-poller-init-20261223085650-zprqk                   Container created
+ingest               30m         Normal    Pulled                      pod/coingecko-poller-init-20261223085650-zprqk                   Container image "cryptopipe-ingest:latest" already present on machine and can be accessed by the pod
+ingest               30m         Warning   UnexpectedJob               cronjob/coingecko-poller                                         Saw a job that the controller did not create or forgot: coingecko-poller-init-20261223085650
+ingest               30m         Normal    Scheduled                   pod/fear-greed-poller-init-20261223085650-jr8ss                  Successfully assigned ingest/fear-greed-poller-init-20261223085650-jr8ss to crypto-t6-worker
+ingest               30m         Normal    Completed                   job/coingecko-poller-init-20261223085650                         Job completed
+ingest               30m         Normal    Created                     pod/fear-greed-poller-init-20261223085650-jr8ss                  Container created
+ingest               30m         Normal    SuccessfulCreate            job/fear-greed-poller-init-20261223085650                        Created pod: fear-greed-poller-init-20261223085650-jr8ss
+ingest               30m         Normal    Pulled                      pod/fear-greed-poller-init-20261223085650-jr8ss                  Container image "cryptopipe-ingest:latest" already present on machine and can be accessed by the pod
+ingest               30m         Normal    Started                     pod/fear-greed-poller-init-20261223085650-jr8ss                  Container started
+ingest               30m         Normal    Completed                   job/fear-greed-poller-init-20261223085650                        Job completed
+ingest               30m         Warning   UnexpectedJob               cronjob/fear-greed-poller                                        Saw a job that the controller did not create or forgot: fear-greed-poller-init-20261223085650
+ingest               27m         Normal    SuccessfulCreate            cronjob/coingecko-poller                                         Created job coingecko-poller-29966940
+ingest               27m         Normal    SuccessfulCreate            job/coingecko-poller-29966940                                    Created pod: coingecko-poller-29966940-zh76s
+ingest               27m         Normal    Started                     pod/coingecko-poller-29966940-zh76s                              Container started
+ingest               27m         Normal    Created                     pod/coingecko-poller-29966940-zh76s                              Container created
+ingest               27m         Normal    Pulled                      pod/coingecko-poller-29966940-zh76s                              Container image "cryptopipe-ingest:latest" already present on machine and can be accessed by the pod
+ingest               27m         Normal    Scheduled                   pod/coingecko-poller-29966940-zh76s                              Successfully assigned ingest/coingecko-poller-29966940-zh76s to crypto-t6-worker
+ingest               27m         Normal    Completed                   job/coingecko-poller-29966940                                    Job completed
+ingest               27m         Normal    SuccessfulDelete            cronjob/coingecko-poller                                         Deleted job coingecko-poller-init-20261223085650
+ingest               27m         Normal    SawCompletedJob             cronjob/coingecko-poller                                         Saw completed job: coingecko-poller-29966940, condition: Complete
+storage              26m         Normal    SuccessfulCreate            job/hdfs-init-lake                                               Created pod: hdfs-init-lake-fzq8b
+storage              26m         Normal    Scheduled                   pod/hdfs-init-lake-fzq8b                                         Successfully assigned storage/hdfs-init-lake-fzq8b to crypto-t6-worker
+storage              26m         Normal    Pulled                      pod/hdfs-init-lake-fzq8b                                         Container image "apache/hadoop:3.3.6" already present on machine and can be accessed by the pod
+storage              26m         Normal    Started                     pod/hdfs-init-lake-fzq8b                                         Container started
+storage              26m         Normal    Created                     pod/hdfs-init-lake-fzq8b                                         Container created
+storage              18m         Normal    Killing                     pod/hdfs-init-lake-fzq8b                                         Stopping container init-lake
+storage              18m         Normal    SuccessfulCreate            job/hdfs-init-lake                                               Created pod: hdfs-init-lake-gcvtc
+storage              18m         Normal    Scheduled                   pod/hdfs-init-lake-gcvtc                                         Successfully assigned storage/hdfs-init-lake-gcvtc to crypto-t6-worker2
+storage              18m         Normal    Started                     pod/hdfs-init-lake-gcvtc                                         Container started
+storage              18m         Normal    Created                     pod/hdfs-init-lake-gcvtc                                         Container created
+storage              18m         Normal    Pulled                      pod/hdfs-init-lake-gcvtc                                         Container image "apache/hadoop:3.3.6" already present on machine and can be accessed by the pod
+storage              17m         Normal    Completed                   job/hdfs-init-lake                                               Job completed
+storage              17m         Normal    Scheduled                   pod/hdfs-permissions-xvdng                                       Successfully assigned storage/hdfs-permissions-xvdng to crypto-t6-worker
+storage              17m         Normal    SuccessfulCreate            job/hdfs-permissions                                             Created pod: hdfs-permissions-xvdng
+storage              17m         Normal    Pulled                      pod/hdfs-permissions-xvdng                                       Container image "apache/hadoop:3.3.6" already present on machine and can be accessed by the pod
+storage              17m         Normal    Started                     pod/hdfs-permissions-xvdng                                       Container started
+storage              17m         Normal    Created                     pod/hdfs-permissions-xvdng                                       Container created
+ingest               17m         Normal    Scheduled                   pod/coingecko-poller-29966950-cl29p                              Successfully assigned ingest/coingecko-poller-29966950-cl29p to crypto-t6-worker2
+ingest               17m         Normal    SuccessfulCreate            cronjob/coingecko-poller                                         Created job coingecko-poller-29966950
+ingest               17m         Normal    Pulled                      pod/coingecko-poller-29966950-cl29p                              Container image "cryptopipe-ingest:latest" already present on machine and can be accessed by the pod
+ingest               17m         Normal    Created                     pod/coingecko-poller-29966950-cl29p                              Container created
+ingest               17m         Normal    Started                     pod/coingecko-poller-29966950-cl29p                              Container started
+ingest               17m         Normal    SuccessfulCreate            job/coingecko-poller-29966950                                    Created pod: coingecko-poller-29966950-cl29p
+storage              17m         Normal    Completed                   job/hdfs-permissions                                             Job completed
+storage              17m         Normal    Scheduled                   pod/cassandra-schema-xjjx5                                       Successfully assigned storage/cassandra-schema-xjjx5 to crypto-t6-worker
+storage              17m         Normal    SuccessfulCreate            job/cassandra-schema                                             Created pod: cassandra-schema-xjjx5
+storage              17m         Normal    Created                     pod/cassandra-schema-xjjx5                                       Container created
+storage              17m         Normal    Started                     pod/cassandra-schema-xjjx5                                       Container started
+storage              17m         Normal    Pulled                      pod/cassandra-schema-xjjx5                                       Container image "cassandra:5.0.6" already present on machine and can be accessed by the pod
+ingest               17m         Normal    Completed                   job/coingecko-poller-29966950                                    Job completed
+ingest               17m         Normal    SawCompletedJob             cronjob/coingecko-poller                                         Saw completed job: coingecko-poller-29966950, condition: Complete
+ingest               17m         Normal    SuccessfulDelete            cronjob/coingecko-poller                                         Deleted job coingecko-poller-29966940
+storage              17m         Normal    Completed                   job/cassandra-schema                                             Job completed
+monitoring           16m         Normal    SuccessfulCreate            job/crypto-monitoring-admission-create                           Created pod: crypto-monitoring-admission-create-lvdgb
+monitoring           16m         Normal    Scheduled                   pod/crypto-monitoring-admission-create-lvdgb                     Successfully assigned monitoring/crypto-monitoring-admission-create-lvdgb to crypto-t6-worker
+monitoring           16m         Normal    Pulled                      pod/crypto-monitoring-admission-create-lvdgb                     Container image "registry.k8s.io/ingress-nginx/kube-webhook-certgen:v1.5.1" already present on machine and can be accessed by the pod
+monitoring           16m         Normal    Created                     pod/crypto-monitoring-admission-create-lvdgb                     Container created
+monitoring           16m         Normal    Started                     pod/crypto-monitoring-admission-create-lvdgb                     Container started
+monitoring           16m         Normal    Completed                   job/crypto-monitoring-admission-create                           Job completed
+monitoring           16m         Normal    Scheduled                   pod/crypto-monitoring-admission-patch-vvjch                      Successfully assigned monitoring/crypto-monitoring-admission-patch-vvjch to crypto-t6-worker
+monitoring           16m         Normal    SuccessfulCreate            job/crypto-monitoring-admission-patch                            Created pod: crypto-monitoring-admission-patch-vvjch
+monitoring           16m         Normal    Pulled                      pod/crypto-monitoring-admission-patch-vvjch                      Container image "registry.k8s.io/ingress-nginx/kube-webhook-certgen:v1.5.1" already present on machine and can be accessed by the pod
+monitoring           16m         Normal    Created                     pod/crypto-monitoring-admission-patch-vvjch                      Container created
+monitoring           16m         Normal    Started                     pod/crypto-monitoring-admission-patch-vvjch                      Container started
+monitoring           16m         Normal    Completed                   job/crypto-monitoring-admission-patch                            Job completed
+ingest               16m         Normal    SuccessfulCreate            job/coingecko-poller-init-20261223091049                         Created pod: coingecko-poller-init-20261223091049-lhxl2
+ingest               16m         Normal    Scheduled                   pod/coingecko-poller-init-20261223091049-lhxl2                   Successfully assigned ingest/coingecko-poller-init-20261223091049-lhxl2 to crypto-t6-worker
+ingest               16m         Normal    Pulled                      pod/coingecko-poller-init-20261223091049-lhxl2                   Container image "cryptopipe-ingest:latest" already present on machine and can be accessed by the pod
+ingest               16m         Normal    Created                     pod/coingecko-poller-init-20261223091049-lhxl2                   Container created
+ingest               16m         Normal    Started                     pod/coingecko-poller-init-20261223091049-lhxl2                   Container started
+ingest               16m         Normal    Pulled                      pod/fear-greed-poller-init-20261223091049-tjpn5                  Container image "cryptopipe-ingest:latest" already present on machine and can be accessed by the pod
+ingest               16m         Normal    Scheduled                   pod/fear-greed-poller-init-20261223091049-tjpn5                  Successfully assigned ingest/fear-greed-poller-init-20261223091049-tjpn5 to crypto-t6-worker
+ingest               16m         Normal    SuccessfulCreate            job/fear-greed-poller-init-20261223091049                        Created pod: fear-greed-poller-init-20261223091049-tjpn5
+ingest               16m         Warning   UnexpectedJob               cronjob/coingecko-poller                                         Saw a job that the controller did not create or forgot: coingecko-poller-init-20261223091049
+ingest               16m         Normal    SuccessfulDelete            cronjob/coingecko-poller                                         Deleted job coingecko-poller-29966950
+ingest               16m         Normal    Completed                   job/coingecko-poller-init-20261223091049                         Job completed
+ingest               16m         Normal    Created                     pod/fear-greed-poller-init-20261223091049-tjpn5                  Container created
+ingest               16m         Normal    Started                     pod/fear-greed-poller-init-20261223091049-tjpn5                  Container started
+ingest               16m         Normal    Completed                   job/fear-greed-poller-init-20261223091049                        Job completed
+ingest               16m         Warning   UnexpectedJob               cronjob/fear-greed-poller                                        Saw a job that the controller did not create or forgot: fear-greed-poller-init-20261223091049
+ingest               16m         Normal    SuccessfulDelete            cronjob/fear-greed-poller                                        Deleted job fear-greed-poller-init-20261223085650
+kube-system          16m         Normal    SuccessfulCreate            replicaset/metrics-server-85c5d7f546                             Created pod: metrics-server-85c5d7f546-xj79s
+kube-system          16m         Normal    ScalingReplicaSet           deployment/metrics-server                                        Scaled up replica set metrics-server-85c5d7f546 from 0 to 1
+kube-system          16m         Normal    Scheduled                   pod/metrics-server-85c5d7f546-xj79s                              Successfully assigned kube-system/metrics-server-85c5d7f546-xj79s to crypto-t6-worker
+kube-system          16m         Normal    Pulling                     pod/metrics-server-85c5d7f546-xj79s                              Pulling image "registry.k8s.io/metrics-server/metrics-server:v0.9.0"
+kube-system          16m         Normal    Created                     pod/metrics-server-85c5d7f546-xj79s                              Container created
+kube-system          16m         Normal    Started                     pod/metrics-server-85c5d7f546-xj79s                              Container started
+kube-system          16m         Normal    Pulled                      pod/metrics-server-85c5d7f546-xj79s                              Successfully pulled image "registry.k8s.io/metrics-server/metrics-server:v0.9.0" in 4.192s (4.193s including waiting). Image size: 23258428 bytes.
+spark                15m         Normal    Scheduled                   pod/stream-bronze-driver                                         Successfully assigned spark/stream-bronze-driver to crypto-t6-control-plane
+spark                15m         Normal    SparkApplicationSubmitted   sparkapplication/stream-bronze                                   SparkApplication stream-bronze was submitted successfully
+spark                15m         Normal    Pulled                      pod/stream-bronze-driver                                         Container image "cryptopipe-spark:dev" already present on machine and can be accessed by the pod
+spark                15m         Normal    Created                     pod/stream-bronze-driver                                         Container created
+spark                15m         Normal    Started                     pod/stream-bronze-driver                                         Container started
+spark                15m         Normal    SparkApplicationSubmitted   sparkapplication/stream-ohlcv                                    SparkApplication stream-ohlcv was submitted successfully
+spark                15m         Normal    Scheduled                   pod/stream-ohlcv-driver                                          Successfully assigned spark/stream-ohlcv-driver to crypto-t6-worker
+spark                15m         Normal    Pulled                      pod/stream-ohlcv-driver                                          Container image "cryptopipe-spark:dev" already present on machine and can be accessed by the pod
+spark                15m         Normal    Started                     pod/stream-ohlcv-driver                                          Container started
+spark                15m         Normal    Created                     pod/stream-ohlcv-driver                                          Container created
+spark                15m         Normal    Scheduled                   pod/stream-alerts-driver                                         Successfully assigned spark/stream-alerts-driver to crypto-t6-worker2
+spark                15m         Normal    Started                     pod/stream-alerts-driver                                         Container started
+spark                15m         Normal    SparkApplicationSubmitted   sparkapplication/stream-alerts                                   SparkApplication stream-alerts was submitted successfully
+spark                15m         Normal    Created                     pod/stream-alerts-driver                                         Container created
+spark                15m         Normal    Pulled                      pod/stream-alerts-driver                                         Container image "cryptopipe-spark:dev" already present on machine and can be accessed by the pod
+spark                15m         Normal    SparkApplicationSubmitted   sparkapplication/stream-market                                   SparkApplication stream-market was submitted successfully
+spark                15m         Normal    Scheduled                   pod/stream-market-driver                                         Successfully assigned spark/stream-market-driver to crypto-t6-worker
+spark                15m         Normal    SparkDriverRunning          sparkapplication/stream-ohlcv                                    Driver stream-ohlcv-driver is running
+spark                15m         Normal    Created                     pod/stream-market-driver                                         Container created
+spark                15m         Normal    Pulled                      pod/stream-market-driver                                         Container image "cryptopipe-spark:dev" already present on machine and can be accessed by the pod
+spark                15m         Normal    SparkDriverRunning          sparkapplication/stream-bronze                                   Driver stream-bronze-driver is running
+spark                15m         Normal    SparkDriverRunning          sparkapplication/stream-alerts                                   Driver stream-alerts-driver is running
+spark                15m         Normal    Started                     pod/stream-market-driver                                         Container started
+spark                15m         Normal    SparkDriverRunning          sparkapplication/stream-market                                   Driver stream-market-driver is running
+spark                15m         Normal    SparkExecutorPending        sparkapplication/stream-bronze                                   Executor crypto-stream-bronze-1ea206a2a22bb964-exec-1 is pending
+spark                15m         Normal    Pulled                      pod/crypto-stream-bronze-1ea206a2a22bb964-exec-1                 Container image "cryptopipe-spark:dev" already present on machine and can be accessed by the pod
+spark                15m         Normal    SparkExecutorRunning        sparkapplication/stream-bronze                                   Executor crypto-stream-bronze-1ea206a2a22bb964-exec-1 is running
+spark                15m         Normal    Created                     pod/crypto-stream-bronze-1ea206a2a22bb964-exec-1                 Container created
+spark                15m         Normal    Started                     pod/crypto-stream-bronze-1ea206a2a22bb964-exec-1                 Container started
+spark                15m         Normal    Scheduled                   pod/crypto-stream-bronze-1ea206a2a22bb964-exec-1                 Successfully assigned spark/crypto-stream-bronze-1ea206a2a22bb964-exec-1 to crypto-t6-control-plane
+spark                15m         Normal    SparkExecutorPending        sparkapplication/stream-market                                   Executor crypto-stream-market-cfbef3a2a22bc3d4-exec-1 is pending
+spark                15m         Normal    Scheduled                   pod/crypto-stream-ohlcv-d5a74ca2a22bc3d5-exec-1                  Successfully assigned spark/crypto-stream-ohlcv-d5a74ca2a22bc3d5-exec-1 to crypto-t6-worker
+spark                15m         Normal    SparkExecutorPending        sparkapplication/stream-ohlcv                                    Executor crypto-stream-ohlcv-d5a74ca2a22bc3d5-exec-1 is pending
+spark                15m         Normal    Scheduled                   pod/crypto-stream-market-cfbef3a2a22bc3d4-exec-1                 Successfully assigned spark/crypto-stream-market-cfbef3a2a22bc3d4-exec-1 to crypto-t6-worker2
+spark                15m         Normal    Started                     pod/crypto-stream-market-cfbef3a2a22bc3d4-exec-1                 Container started
+spark                15m         Normal    Created                     pod/crypto-stream-ohlcv-d5a74ca2a22bc3d5-exec-1                  Container created
+spark                15m         Normal    Pulled                      pod/crypto-stream-ohlcv-d5a74ca2a22bc3d5-exec-1                  Container image "cryptopipe-spark:dev" already present on machine and can be accessed by the pod
+spark                15m         Normal    Pulled                      pod/crypto-stream-market-cfbef3a2a22bc3d4-exec-1                 Container image "cryptopipe-spark:dev" already present on machine and can be accessed by the pod
+spark                15m         Normal    Created                     pod/crypto-stream-market-cfbef3a2a22bc3d4-exec-1                 Container created
+spark                15m         Normal    Started                     pod/crypto-stream-ohlcv-d5a74ca2a22bc3d5-exec-1                  Container started
+spark                15m         Normal    SparkExecutorRunning        sparkapplication/stream-ohlcv                                    Executor crypto-stream-ohlcv-d5a74ca2a22bc3d5-exec-1 is running
+spark                15m         Normal    SparkExecutorRunning        sparkapplication/stream-market                                   Executor crypto-stream-market-cfbef3a2a22bc3d4-exec-1 is running
+spark                15m         Normal    Scheduled                   pod/crypto-stream-alerts-241804a2a22be4c8-exec-1                 Successfully assigned spark/crypto-stream-alerts-241804a2a22be4c8-exec-1 to crypto-t6-worker2
+spark                15m         Normal    SparkExecutorPending        sparkapplication/stream-alerts                                   Executor crypto-stream-alerts-241804a2a22be4c8-exec-1 is pending
+spark                15m         Normal    Created                     pod/crypto-stream-alerts-241804a2a22be4c8-exec-1                 Container created
+spark                15m         Normal    Started                     pod/crypto-stream-alerts-241804a2a22be4c8-exec-1                 Container started
+spark                15m         Normal    Pulled                      pod/crypto-stream-alerts-241804a2a22be4c8-exec-1                 Container image "cryptopipe-spark:dev" already present on machine and can be accessed by the pod
+spark                15m         Normal    SparkExecutorRunning        sparkapplication/stream-alerts                                   Executor crypto-stream-alerts-241804a2a22be4c8-exec-1 is running
+ingest               7m18s       Normal    SuccessfulCreate            cronjob/coingecko-poller                                         Created job coingecko-poller-29966960
+ingest               7m18s       Normal    SuccessfulCreate            job/coingecko-poller-29966960                                    Created pod: coingecko-poller-29966960-qvvt2
+ingest               7m18s       Normal    Scheduled                   pod/coingecko-poller-29966960-qvvt2                              Successfully assigned ingest/coingecko-poller-29966960-qvvt2 to crypto-t6-worker
+ingest               7m17s       Normal    Started                     pod/coingecko-poller-29966960-qvvt2                              Container started
+ingest               7m17s       Normal    Created                     pod/coingecko-poller-29966960-qvvt2                              Container created
+ingest               7m17s       Normal    Pulled                      pod/coingecko-poller-29966960-qvvt2                              Container image "cryptopipe-ingest:latest" already present on machine and can be accessed by the pod
+ingest               7m9s        Normal    SawCompletedJob             cronjob/coingecko-poller                                         Saw completed job: coingecko-poller-29966960, condition: Complete
+ingest               7m9s        Normal    SuccessfulDelete            cronjob/coingecko-poller                                         Deleted job coingecko-poller-init-20261223091049
+ingest               7m9s        Normal    Completed                   job/coingecko-poller-29966960                                    Job completed
+spark                7m6s        Warning   FailedMount                 pod/batch-silver-1798017600007831281-driver                      MountVolume.SetUp failed for volume "pod-template-volume" : configmap "batch-silver-1798017600007831281-d1b2d2a2a23366e3-driver-podspec-conf-map" not found
+spark                7m6s        Normal    Scheduled                   pod/batch-silver-1798017600007831281-driver                      Successfully assigned spark/batch-silver-1798017600007831281-driver to crypto-t6-control-plane
+spark                7m6s        Normal    SparkApplicationSubmitted   sparkapplication/batch-silver-1798017600007831281                SparkApplication batch-silver-1798017600007831281 was submitted successfully
+spark                7m6s        Warning   FailedMount                 pod/batch-silver-1798017600007831281-driver                      MountVolume.SetUp failed for volume "spark-conf-volume-driver" : configmap "spark-drv-75546da2a2337556-conf-map" not found
+spark                7m5s        Normal    Pulled                      pod/batch-silver-1798017600007831281-driver                      Container image "cryptopipe-spark:latest" already present on machine and can be accessed by the pod
+spark                7m5s        Normal    SparkDriverRunning          sparkapplication/batch-silver-1798017600007831281                Driver batch-silver-1798017600007831281-driver is running
+spark                7m5s        Normal    Started                     pod/batch-silver-1798017600007831281-driver                      Container started
+spark                7m5s        Normal    Created                     pod/batch-silver-1798017600007831281-driver                      Container created
+spark                6m52s       Normal    Scheduled                   pod/batch-silver-4a3075a2a233a17a-exec-1                         Successfully assigned spark/batch-silver-4a3075a2a233a17a-exec-1 to crypto-t6-control-plane
+spark                6m52s       Normal    SparkExecutorPending        sparkapplication/batch-silver-1798017600007831281                Executor batch-silver-4a3075a2a233a17a-exec-1 is pending
+spark                6m51s       Normal    Created                     pod/batch-silver-4a3075a2a233a17a-exec-1                         Container created
+spark                6m51s       Normal    Started                     pod/batch-silver-4a3075a2a233a17a-exec-1                         Container started
+spark                6m51s       Normal    Pulled                      pod/batch-silver-4a3075a2a233a17a-exec-1                         Container image "cryptopipe-spark:latest" already present on machine and can be accessed by the pod
+spark                6m51s       Normal    SparkExecutorRunning        sparkapplication/batch-silver-1798017600007831281                Executor batch-silver-4a3075a2a233a17a-exec-1 is running
+spark                6m8s        Normal    Created                     pod/batch-silver-4a3075a2a233a17a-exec-2                         Container created
+spark                6m8s        Normal    SparkExecutorPending        sparkapplication/batch-silver-1798017600007831281                Executor batch-silver-4a3075a2a233a17a-exec-2 is pending
+spark                6m8s        Normal    Pulled                      pod/batch-silver-4a3075a2a233a17a-exec-2                         Container image "cryptopipe-spark:latest" already present on machine and can be accessed by the pod
+spark                6m8s        Normal    Scheduled                   pod/batch-silver-4a3075a2a233a17a-exec-2                         Successfully assigned spark/batch-silver-4a3075a2a233a17a-exec-2 to crypto-t6-control-plane
+spark                6m7s        Normal    SparkExecutorRunning        sparkapplication/batch-silver-1798017600007831281                Executor batch-silver-4a3075a2a233a17a-exec-2 is running
+spark                6m7s        Normal    Started                     pod/batch-silver-4a3075a2a233a17a-exec-2                         Container started
+kafka                5m26s       Normal    Pulled                      pod/kafka-cli-11802                                              Container image "quay.io/strimzi/kafka:1.3.0-kafka-4.3.1" already present on machine and can be accessed by the pod
+kafka                5m26s       Normal    Scheduled                   pod/kafka-cli-11802                                              Successfully assigned kafka/kafka-cli-11802 to crypto-t6-worker
+kafka                5m26s       Normal    Started                     pod/kafka-cli-11802                                              Container started
+kafka                5m26s       Normal    Created                     pod/kafka-cli-11802                                              Container created
+spark                4m46s       Normal    SparkExecutorPending        sparkapplication/batch-silver-1798017600007831281                Executor batch-silver-4a3075a2a233a17a-exec-3 is pending
+spark                4m46s       Normal    Scheduled                   pod/batch-silver-4a3075a2a233a17a-exec-3                         Successfully assigned spark/batch-silver-4a3075a2a233a17a-exec-3 to crypto-t6-worker
+spark                4m46s       Normal    Created                     pod/batch-silver-4a3075a2a233a17a-exec-3                         Container created
+spark                4m46s       Normal    Pulled                      pod/batch-silver-4a3075a2a233a17a-exec-3                         Container image "cryptopipe-spark:latest" already present on machine and can be accessed by the pod
+spark                4m45s       Normal    SparkExecutorRunning        sparkapplication/batch-silver-1798017600007831281                Executor batch-silver-4a3075a2a233a17a-exec-3 is running
+spark                4m45s       Normal    Started                     pod/batch-silver-4a3075a2a233a17a-exec-3                         Container started
+spark                4m34s       Normal    Scheduled                   pod/platform-hdfs-check-driver                                   Successfully assigned spark/platform-hdfs-check-driver to crypto-t6-worker2
+spark                4m33s       Warning   FailedMount                 pod/platform-hdfs-check-driver                                   MountVolume.SetUp failed for volume "spark-conf-volume-driver" : configmap "spark-drv-0571c9a2a235c9b5-conf-map" not found
+spark                4m33s       Warning   FailedMount                 pod/platform-hdfs-check-driver                                   MountVolume.SetUp failed for volume "pod-template-volume" : configmap "platform-hdfs-check-7f3c2ba2a235ba9f-driver-podspec-conf-map" not found
+spark                4m33s       Normal    SparkApplicationSubmitted   sparkapplication/platform-hdfs-check                             SparkApplication platform-hdfs-check was submitted successfully
+spark                4m32s       Normal    SparkDriverRunning          sparkapplication/platform-hdfs-check                             Driver platform-hdfs-check-driver is running
+spark                4m32s       Normal    Pulled                      pod/platform-hdfs-check-driver                                   Container image "cryptopipe-spark:latest" already present on machine and can be accessed by the pod
+spark                4m32s       Normal    Created                     pod/platform-hdfs-check-driver                                   Container created
+spark                4m32s       Normal    Started                     pod/platform-hdfs-check-driver                                   Container started
+spark                4m14s       Normal    Killing                     pod/batch-silver-4a3075a2a233a17a-exec-1                         Stopping container spark-kubernetes-executor
+spark                4m14s       Normal    Killing                     pod/batch-silver-4a3075a2a233a17a-exec-2                         Stopping container spark-kubernetes-executor
+spark                4m14s       Normal    Killing                     pod/batch-silver-4a3075a2a233a17a-exec-3                         Stopping container spark-kubernetes-executor
+spark                4m13s       Normal    SparkExecutorCompleted      sparkapplication/batch-silver-1798017600007831281                Executor batch-silver-4a3075a2a233a17a-exec-2 completed
+spark                4m13s       Normal    SparkExecutorCompleted      sparkapplication/batch-silver-1798017600007831281                Executor batch-silver-4a3075a2a233a17a-exec-1 completed
+spark                4m13s       Normal    SparkExecutorCompleted      sparkapplication/batch-silver-1798017600007831281                Executor batch-silver-4a3075a2a233a17a-exec-3 completed
+spark                4m11s       Normal    SparkExecutorPending        sparkapplication/platform-hdfs-check                             Executor platform-hdfs-check-d71d3fa2a2360a53-exec-1 is pending
+spark                4m11s       Normal    Scheduled                   pod/platform-hdfs-check-d71d3fa2a2360a53-exec-1                  Successfully assigned spark/platform-hdfs-check-d71d3fa2a2360a53-exec-1 to crypto-t6-worker
+spark                4m11s       Normal    SparkDriverCompleted        sparkapplication/batch-silver-1798017600007831281                Driver batch-silver-1798017600007831281-driver completed
+spark                4m10s       Normal    SparkExecutorRunning        sparkapplication/platform-hdfs-check                             Executor platform-hdfs-check-d71d3fa2a2360a53-exec-1 is running
+spark                4m10s       Normal    Created                     pod/platform-hdfs-check-d71d3fa2a2360a53-exec-1                  Container created
+spark                4m10s       Normal    Pulled                      pod/platform-hdfs-check-d71d3fa2a2360a53-exec-1                  Container image "cryptopipe-spark:latest" already present on machine and can be accessed by the pod
+spark                4m10s       Normal    Started                     pod/platform-hdfs-check-d71d3fa2a2360a53-exec-1                  Container started
+spark                2m58s       Normal    Killing                     pod/platform-hdfs-check-d71d3fa2a2360a53-exec-1                  Stopping container spark-kubernetes-executor
+spark                2m57s       Normal    SparkExecutorCompleted      sparkapplication/platform-hdfs-check                             Executor platform-hdfs-check-d71d3fa2a2360a53-exec-1 completed
+spark                2m55s       Normal    SparkDriverCompleted        sparkapplication/platform-hdfs-check                             Driver platform-hdfs-check-driver completed
+kafka                2m48s       Normal    Scheduled                   pod/kafka-cli-12260                                              Successfully assigned kafka/kafka-cli-12260 to crypto-t6-worker
+kafka                2m47s       Normal    Created                     pod/kafka-cli-12260                                              Container created
+kafka                2m47s       Normal    Pulled                      pod/kafka-cli-12260                                              Container image "quay.io/strimzi/kafka:1.3.0-kafka-4.3.1" already present on machine and can be accessed by the pod
+kafka                2m47s       Normal    Started                     pod/kafka-cli-12260                                              Container started
+kafka                105s        Normal    Created                     pod/kafka-cli-18644                                              Container created
+kafka                105s        Normal    Pulled                      pod/kafka-cli-18644                                              Container image "quay.io/strimzi/kafka:1.3.0-kafka-4.3.1" already present on machine and can be accessed by the pod
+kafka                105s        Normal    Scheduled                   pod/kafka-cli-18644                                              Successfully assigned kafka/kafka-cli-18644 to crypto-t6-worker
+kafka                104s        Normal    Started                     pod/kafka-cli-18644                                              Container started
+kafka                92s         Normal    Scheduled                   pod/kafka-cli-25065                                              Successfully assigned kafka/kafka-cli-25065 to crypto-t6-worker
+kafka                91s         Normal    Pulled                      pod/kafka-cli-25065                                              Container image "quay.io/strimzi/kafka:1.3.0-kafka-4.3.1" already present on machine and can be accessed by the pod
+kafka                91s         Normal    Created                     pod/kafka-cli-25065                                              Container created
+kafka                91s         Normal    Started                     pod/kafka-cli-25065                                              Container started
+kafka                84s         Normal    Scheduled                   pod/kafka-cli-4221                                               Successfully assigned kafka/kafka-cli-4221 to crypto-t6-worker
+kafka                84s         Normal    Pulled                      pod/kafka-cli-4221                                               Container image "quay.io/strimzi/kafka:1.3.0-kafka-4.3.1" already present on machine and can be accessed by the pod
+kafka                83s         Normal    Created                     pod/kafka-cli-4221                                               Container created
+kafka                83s         Normal    Started                     pod/kafka-cli-4221                                               Container started
+kafka                70s         Normal    Scheduled                   pod/kafka-cli-25281                                              Successfully assigned kafka/kafka-cli-25281 to crypto-t6-worker
+kafka                69s         Normal    Started                     pod/kafka-cli-25281                                              Container started
+kafka                69s         Normal    Created                     pod/kafka-cli-25281                                              Container created
+kafka                69s         Normal    Pulled                      pod/kafka-cli-25281                                              Container image "quay.io/strimzi/kafka:1.3.0-kafka-4.3.1" already present on machine and can be accessed by the pod
+ingest               62s         Normal    Pulling                     pod/np-probe-29798                                               Pulling image "busybox:1.36"
+ingest               62s         Normal    Scheduled                   pod/np-probe-29798                                               Successfully assigned ingest/np-probe-29798 to crypto-t6-worker
+ingest               58s         Normal    Started                     pod/np-probe-29798                                               Container started
+ingest               58s         Normal    Created                     pod/np-probe-29798                                               Container created
+ingest               58s         Normal    Pulled                      pod/np-probe-29798                                               Successfully pulled image "busybox:1.36" in 3.966s (3.966s including waiting). Image size: 2217006 bytes.
+ingest               51s         Normal    Pulled                      pod/np-probe-8970                                                Container image "busybox:1.36" already present on machine and can be accessed by the pod
+ingest               51s         Normal    Scheduled                   pod/np-probe-8970                                                Successfully assigned ingest/np-probe-8970 to crypto-t6-worker
+ingest               51s         Normal    Created                     pod/np-probe-8970                                                Container created
+ingest               50s         Normal    Started                     pod/np-probe-8970                                                Container started
+ingest               49s         Normal    Scheduled                   pod/np-probe-8035                                                Successfully assigned ingest/np-probe-8035 to crypto-t6-worker
+ingest               49s         Normal    Pulled                      pod/np-probe-8035                                                Container image "busybox:1.36" already present on machine and can be accessed by the pod
+ingest               49s         Normal    Created                     pod/np-probe-8035                                                Container created
+ingest               49s         Normal    Started                     pod/np-probe-8035                                                Container started
+spark                42s         Normal    Created                     pod/np-probe-27519                                               Container created
+spark                42s         Normal    Pulled                      pod/np-probe-27519                                               Container image "busybox:1.36" already present on machine and can be accessed by the pod
+spark                42s         Normal    Scheduled                   pod/np-probe-27519                                               Successfully assigned spark/np-probe-27519 to crypto-t6-worker
+spark                41s         Normal    Started                     pod/np-probe-27519                                               Container started

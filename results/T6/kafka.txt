@@ -1,0 +1,24 @@
+NAMESPACE   NAME                            READY   WARNINGS   KAFKA VERSION   METADATA VERSION
+kafka       kafka.kafka.strimzi.io/crypto   True               4.3.1           4.3-IV0
+
+NAMESPACE   NAME                                     DESIRED REPLICAS   ROLES                     NODEIDS
+kafka       kafkanodepool.kafka.strimzi.io/brokers   2                  ["broker"]                [1,2]
+kafka       kafkanodepool.kafka.strimzi.io/dual      1                  ["controller","broker"]   [0]
+
+NAMESPACE   NAME                                         CLUSTER   PARTITIONS   REPLICATION FACTOR   READY
+kafka       kafkatopic.kafka.strimzi.io/alerts           crypto    3            3                    True
+kafka       kafkatopic.kafka.strimzi.io/dlq-ingest       crypto    3            3                    True
+kafka       kafkatopic.kafka.strimzi.io/raw-klines       crypto    6            3                    True
+kafka       kafkatopic.kafka.strimzi.io/raw-trades       crypto    12           3                    True
+kafka       kafkatopic.kafka.strimzi.io/ref-asset-meta   crypto    1            3                    True
+kafka       kafkatopic.kafka.strimzi.io/ref-fear-greed   crypto    1            3                    True
+
+NAMESPACE   NAME                                           CLUSTER   AUTHENTICATION   AUTHORIZATION   READY
+kafka       kafkauser.kafka.strimzi.io/batch               crypto    scram-sha-512    simple          True
+kafka       kafkauser.kafka.strimzi.io/binance-producer    crypto    scram-sha-512    simple          True
+kafka       kafkauser.kafka.strimzi.io/coinbase-producer   crypto    scram-sha-512    simple          True
+kafka       kafkauser.kafka.strimzi.io/platform-tools      crypto    scram-sha-512    simple          True
+kafka       kafkauser.kafka.strimzi.io/pollers             crypto    scram-sha-512    simple          True
+kafka       kafkauser.kafka.strimzi.io/serving             crypto    scram-sha-512    simple          True
+kafka       kafkauser.kafka.strimzi.io/stream-bronze       crypto    scram-sha-512    simple          True
+kafka       kafkauser.kafka.strimzi.io/stream-ohlcv        crypto    scram-sha-512    simple          True

@@ -1,0 +1,10 @@
+=== executors=1 11:20:49
+ok  submitted stream-load-e1-112049 (executors=1 partitions=6 12 speeds=0); output in /home/minhducnguyen9705_gmail_com/results/T1/stream-prefill/e1
+ok  stream-load-e1-112049 COMPLETED: 2 measurements in /home/minhducnguyen9705_gmail_com/results/T1/stream-prefill/e1/results.jsonl
+=== executors=2 11:28:30
+ok  submitted stream-load-e2-112831 (executors=2 partitions=6 12 speeds=0); output in /home/minhducnguyen9705_gmail_com/results/T1/stream-prefill/e2
+ok  stream-load-e2-112831 COMPLETED: 2 measurements in /home/minhducnguyen9705_gmail_com/results/T1/stream-prefill/e2/results.jsonl
+=== executors=4 11:35:10
+ok  submitted stream-load-e4-113510 (executors=4 partitions=6 12 speeds=0); output in /home/minhducnguyen9705_gmail_com/results/T1/stream-prefill/e4
+ok  stream-load-e4-113510 COMPLETED: 2 measurements in /home/minhducnguyen9705_gmail_com/results/T1/stream-prefill/e4/results.jsonl
+PREFILL_DONE

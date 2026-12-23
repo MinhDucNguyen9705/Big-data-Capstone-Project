@@ -1,0 +1,9 @@
+[Stage 0:>                                                          (0 + 1) / 1]                                                                                1 days n= 8 dates per partition: [1]
+1 days n= 64 dates per partition: [1]
+7 days n= 8 dates per partition: [3, 2, 1, 1]
+7 days n= 64 dates per partition: [1, 1, 1, 1, 1, 1, 1]
+30 days n= 8 dates per partition: [6, 5, 4, 4, 4, 3, 3, 1]
+30 days n= 64 dates per partition: [3, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+[Stage 0:>                                                          (0 + 1) / 1]                                                                                30 days n= 64 dates per partition: [3, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+30 days n= 128 dates per partition: [3, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+30 days n= 256 dates per partition: [2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]

@@ -1,0 +1,46 @@
+T1 – Data scaling, batch_silver trades over 1 / 7 / 30 days of the Binance archive (2025-09-01 onward)
+Date: 2026-12-22 (1, 7 days), 2026-12-23 05:17-06:28 UTC (30 days), crypto-vm e2-standard-8 (8 vCPU, 31 GB, no swap), kind-crypto PROFILE=local-ha
+Command: ~/results/T1/ds-paused.sh 1 7; 30 days: ds30-run.sh (attempt 1), ds30-retry.sh (attempt 2, SHUFFLE=240)
+         = fixed-run.sh ds-<d>d 4 1 2g 384m -- --kind trades --dates <d dates> --no-bucketed --write-partitions <8*d>
+Setup: 4 executors x 1 core x 2g+384m, driver 1g, dynamic allocation off, image cryptopipe-spark:t1-947bdce
+       (branch final/T1-autoscaling), spark.sql.shuffle.partitions 8 (the batch-silver default), the 4 streams
+       paused (as for vertical-horizontal), hourly batch-silver suspended, mem-guard.sh watching MemAvailable.
+
+days  rows in = rows out   job s    wall s   rows/s    s per M rows  executor CPU avg (of 1000m)  VM-hours
+1     14,828,314           309.1    335      47,972    20.8          772m                          0.0931
+7     73,243,770           878.0    899      83,420    12.0          910m                          0.2497
+30    364,602,050          4195.6   4231     86,901    11.5          938m (attempt 2)              1.1753
+      (30 days with spark.sql.shuffle.partitions 240 = 8 per day; 1 and 7 days used 8)
+
+Findings:
+ * 30 days: 24.6x the rows of 1 day in 13.6x the time; vs 7 days 4.98x the rows in 4.78x the time, i.e. near
+   linear past 7 days at ~85k rows/s on 4 cores (11.5-12.0 s per M rows). Peak executor working set 992 MiB,
+   0 OOM kills, host MemAvailable never below 6.1 GB. Linear extrapolation: 1 year ~4.4B rows, ~14.2 h on this
+   shape, so a year-long rebuild wants more executors (horizontal scaling measured 1.87x for 4x1c vs 1x4c).
+ * The 30-day run also broke the job's fixed spark.sql.shuffle.partitions 8: attempt 1 (03:59-05:17,
+   ds30-run.sh) put ~37M rows into each dedup (SortAggregate on exchange, symbol, trade_id) task; executors 3, 4
+   and 1 were OOMKilled at 2g+384m (04:50, 04:58, 05:09), the shuffle stage was resubmitted each time, and I
+   stopped it. Attempt 2 scaled the shuffle like the write (8 per day = 240, ~1.5M rows per task) and passed.
+   Shuffle partitions are a per-run spark conf (not a code change); multi-day rebuilds must set both.
+ * 4.94x the rows cost 2.84x the time: throughput rises from 48k to 83k rows/s because the fixed costs (JVM and
+   executor start, listing, the driver-side steps) are spread over more data, and the 4 executors stay busier
+   (CPU 77% -> 91% of their core). Scaling is better than linear up to 7 days on the same 4 cores.
+ * The job as scheduled did NOT scale to 7 days. Its write does repartition(date): one task per date, and the
+   date hash puts 7 dates into 8 partitions as 3/2/1/1 (date-hash-partitions.txt; 30 dates: 6/5/4/4/4/3/3/1,
+   and even 256 partitions leave 2 dates together). One 1-core 2 GB task then sorts and writes ~3 days
+   (~45M rows): executors 1, 2 and 4 were OOMKilled (exit 137, limit 2432 MiB), the stage failed 4 times and the
+   run failed after 1647 s (ds-7d-oom.*). Adding memory only moves the limit; the fix is to make the tasks smaller.
+ * Fix (commit 947bdce, opt-in, default unchanged): --write-partitions N range-partitions the write on
+   (date, symbol, event_ts, trade_id): N balanced tasks, each a sorted slice, so a date spans several files that
+   keep tight min/max stats. With N = 8 per day every task has ~1.9M rows whatever the window, and 7 days
+   passed with 0 OOM kills, peak executor working set ~1 GB, MemAvailable >= 5.8 GB.
+ * Same shape, 1 day, one task per date (vh-4x1c-2g, streams paused): 452.7 s -> 309.1 s with balanced
+   writes (1.46x): the single 15M-row write task was the job's serial tail.
+Earlier attempts, kept for the record:
+ * ds-1d-streams-up: 634.0 s job (675 s wall), streams running (12:23-12:34 UTC), one task per date.
+ * ds-7d-crashed (12:35): streams running + 4 x 2.4 GB executors; MemAvailable fell to 1.5 GB at 12:50 and the
+   VM froze at ~12:59 (no swap; no host OOM kill). Since then: streams paused for big runs + mem-guard.sh.
+ * ds-7d-oom (14:06-14:33): streams paused, one task per date -> OOMKilled executors, FAILED (above).
+Cost: VM-hours x the e2-standard-8 on-demand hourly price (asia-southeast1; not fetchable from the VM).
+Files: results.txt, ds-<d>d.{json,log,top}, cpu.txt, date-hash-partitions.txt, tools/hashdates.py,
+       ~/results/T1/mem-guard.log, ~/results/T1/ops.log (stream pauses).

@@ -1,0 +1,2 @@
+NAMESPACE   NAME         REFERENCE               TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+serving     market-app   Deployment/market-app   cpu: 8%/60%   1         4         1          10m

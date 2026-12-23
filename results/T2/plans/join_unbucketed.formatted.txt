@@ -1,0 +1,78 @@
+== Physical Plan ==
+AdaptiveSparkPlan (13)
++- Project (12)
+   +- SortMergeJoin Inner (11)
+      :- Sort (5)
+      :  +- Exchange (4)
+      :     +- Project (3)
+      :        +- Filter (2)
+      :           +- Scan parquet  (1)
+      +- Sort (10)
+         +- Exchange (9)
+            +- Project (8)
+               +- Filter (7)
+                  +- Scan parquet  (6)
+
+
+(1) Scan parquet 
+Output [4]: [symbol#1, trade_id#2, price#3, date#10]
+Batched: true
+Location: InMemoryFileIndex [hdfs://hdfs-namenode.storage:8020/lake/silver/trades]
+PartitionFilters: [cast(date#10 as string) IN (2025-09-01,2025-09-02)]
+PushedFilters: [IsNotNull(symbol), IsNotNull(trade_id)]
+ReadSchema: struct<symbol:string,trade_id:string,price:double>
+
+(2) Filter
+Input [4]: [symbol#1, trade_id#2, price#3, date#10]
+Condition : (isnotnull(symbol#1) AND isnotnull(trade_id#2))
+
+(3) Project
+Output [3]: [symbol#1, trade_id#2, price#3]
+Input [4]: [symbol#1, trade_id#2, price#3, date#10]
+
+(4) Exchange
+Input [3]: [symbol#1, trade_id#2, price#3]
+Arguments: hashpartitioning(symbol#1, trade_id#2, 16), ENSURE_REQUIREMENTS, [plan_id=1293]
+
+(5) Sort
+Input [3]: [symbol#1, trade_id#2, price#3]
+Arguments: [symbol#1 ASC NULLS FIRST, trade_id#2 ASC NULLS FIRST], false, 0
+
+(6) Scan parquet 
+Output [4]: [symbol#990, trade_id#991, qty#993, date#999]
+Batched: true
+Location: InMemoryFileIndex [hdfs://hdfs-namenode.storage:8020/lake/silver/trades]
+PartitionFilters: [cast(date#999 as string) IN (2025-09-01,2025-09-02)]
+PushedFilters: [IsNotNull(symbol), IsNotNull(trade_id)]
+ReadSchema: struct<symbol:string,trade_id:string,qty:double>
+
+(7) Filter
+Input [4]: [symbol#990, trade_id#991, qty#993, date#999]
+Condition : (isnotnull(symbol#990) AND isnotnull(trade_id#991))
+
+(8) Project
+Output [3]: [symbol#990, trade_id#991, qty#993]
+Input [4]: [symbol#990, trade_id#991, qty#993, date#999]
+
+(9) Exchange
+Input [3]: [symbol#990, trade_id#991, qty#993]
+Arguments: hashpartitioning(symbol#990, trade_id#991, 16), ENSURE_REQUIREMENTS, [plan_id=1294]
+
+(10) Sort
+Input [3]: [symbol#990, trade_id#991, qty#993]
+Arguments: [symbol#990 ASC NULLS FIRST, trade_id#991 ASC NULLS FIRST], false, 0
+
+(11) SortMergeJoin
+Left keys [2]: [symbol#1, trade_id#2]
+Right keys [2]: [symbol#990, trade_id#991]
+Join type: Inner
+Join condition: None
+
+(12) Project
+Output [4]: [symbol#1, trade_id#2, price#3, qty#993]
+Input [6]: [symbol#1, trade_id#2, price#3, symbol#990, trade_id#991, qty#993]
+
+(13) AdaptiveSparkPlan
+Output [4]: [symbol#1, trade_id#2, price#3, qty#993]
+Arguments: isFinalPlan=false
+

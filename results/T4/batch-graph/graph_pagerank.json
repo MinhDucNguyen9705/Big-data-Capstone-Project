@@ -1,0 +1,81 @@
+{
+  "rows": [
+    {
+      "asset": "LINK",
+      "date": "2026-12-20",
+      "in_degree": 2,
+      "out_degree": 2,
+      "pagerank": 0.6165463641946021
+    },
+    {
+      "asset": "SOL",
+      "date": "2026-12-20",
+      "in_degree": 2,
+      "out_degree": 2,
+      "pagerank": 0.6165463641946021
+    },
+    {
+      "asset": "ETH",
+      "date": "2026-12-20",
+      "in_degree": 2,
+      "out_degree": 2,
+      "pagerank": 0.6165463641946021
+    },
+    {
+      "asset": "BTC",
+      "date": "2026-12-20",
+      "in_degree": 2,
+      "out_degree": 2,
+      "pagerank": 0.6165463641946021
+    },
+    {
+      "asset": "USD",
+      "date": "2026-12-20",
+      "in_degree": 10,
+      "out_degree": 10,
+      "pagerank": 2.7255413611242894
+    },
+    {
+      "asset": "XRP",
+      "date": "2026-12-20",
+      "in_degree": 2,
+      "out_degree": 2,
+      "pagerank": 0.6165463641946021
+    },
+    {
+      "asset": "ADA",
+      "date": "2026-12-20",
+      "in_degree": 2,
+      "out_degree": 2,
+      "pagerank": 0.6165463641946021
+    },
+    {
+      "asset": "DOGE",
+      "date": "2026-12-20",
+      "in_degree": 2,
+      "out_degree": 2,
+      "pagerank": 0.6165463641946021
+    },
+    {
+      "asset": "USDT",
+      "date": "2026-12-20",
+      "in_degree": 10,
+      "out_degree": 10,
+      "pagerank": 2.7255413611242894
+    },
+    {
+      "asset": "AVAX",
+      "date": "2026-12-20",
+      "in_degree": 2,
+      "out_degree": 2,
+      "pagerank": 0.6165463641946021
+    },
+    {
+      "asset": "LTC",
+      "date": "2026-12-20",
+      "in_degree": 2,
+      "out_degree": 2,
+      "pagerank": 0.6165463641946021
+    }
+  ]
+}

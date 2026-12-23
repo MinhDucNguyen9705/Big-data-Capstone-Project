@@ -1,0 +1,27 @@
+IT4043E "Guidelines for Milestone Project" (https://datalab.vn/teaching/it4043e-big-data-storage-and-processing,
+read 2026-12-22). Item list used for ~/results/final-checklist.txt.
+
+Spark requirements
+ 1 Complex aggregations: 1a window functions and advanced aggregation functions; 1b pivot and unpivot; 1c custom aggregation functions
+ 2 Advanced transformations: 2a multiple stages; 2b chaining complex operations; 2c custom UDFs for business logic
+ 3 Joins: 3a broadcast (unbalanced); 3b sort-merge (large-scale); 3c multiple-join optimization
+ 4 Performance: 4a partition pruning and bucketing; 4b caching and persistence; 4c query optimization and execution plans
+ 5 Streaming: 5a Structured Streaming, various output modes; 5b watermarking and late data; 5c state management, exactly-once
+ 6 Advanced analytics: 6a MLlib; 6b GraphFrames; 6c statistics, time series
+Architecture / stack / deployment
+ A1 Lambda or Kappa; A2 end-to-end ingestion -> processing -> storage -> visualization; S1 Spark; S2 HDFS; S3 Kafka;
+ S4 NoSQL; S5 Kubernetes or cloud (Docker alone not encouraged)
+Report sections: problem definition; architecture and design (diagrams); implementation (code + docs, env config,
+ deployment strategy and monitoring setup); lessons learned (Problem / Approaches / Final solution with metrics / Takeaways)
+Lesson categories
+ L1 Data ingestion: multiple sources; data quality; late data; duplicates and versioning
+ L2 Spark processing: job optimization; memory management; partition tuning; CBO
+ L3 Stream processing: exactly-once; windowing; state management; recovery
+ L4 Data storage: formats; partitioning; compression; hot/cold data
+ L5 System integration: service discovery; error handling; circuit breaker; load balancing
+ L6 Performance optimization: caching; query optimization; resource allocation; bottlenecks
+ L7 Monitoring & debugging: metrics; alerts; log aggregation; root cause analysis
+ L8 Scaling: horizontal vs vertical; auto-scaling; resource planning; cost optimization
+ L9 Data quality & testing: validation; unit / integration / performance testing
+ L10 Security & governance: access control; encryption; audit logging; compliance
+ L11 Fault tolerance: failure recovery; replication; backup; disaster recovery
