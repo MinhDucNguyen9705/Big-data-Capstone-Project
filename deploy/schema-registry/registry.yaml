@@ -2,7 +2,8 @@
 # `kafkasql-journal` of the Strimzi cluster `crypto`, so there is no extra database. Clients use the
 # Confluent-compatible API: http://schema-registry.kafka:8080/apis/ccompat/v7 (CRYPTO_SCHEMA_REGISTRY_URL).
 #
-# Switch the pipeline to Avro (default stays JSON):
+# Switch the pipeline to Avro (default stays JSON): `make deploy WITH_AVRO=1` or deploy/schema-registry/enable-avro.sh
+# (T5) does all of the following; back with disable-avro.sh. By hand:
 #   kubectl apply -k deploy/schema-registry
 #   kubectl -n kafka rollout status deploy/schema-registry
 #   kubectl -n kafka port-forward svc/schema-registry 8081:8080 &

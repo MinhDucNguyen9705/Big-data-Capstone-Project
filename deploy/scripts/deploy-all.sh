@@ -6,6 +6,8 @@
 #   the batch-*.yaml schedules. WITH_SERVING=1 / WITH_LOGGING=1 (read by deploy/monitoring/install.sh) add E's
 #   Streamlit app and Loki + Alloy. WITH_SCALING=1 (T1, deploy/scaling) adds metrics-server, the Streamlit HPA and
 #   Spark dynamic allocation for batch-silver/batch-gold (DA_MIN_EXECUTORS/DA_MAX_EXECUTORS, default 1/4).
+#   WITH_AVRO=1 (T5) deploys the Schema Registry and switches the producers and the
+#   raw.* streams to Avro (deploy/schema-registry/enable-avro.sh; back with disable-avro.sh). Default: JSON.
 #   SECURE=1 adds the A5 security layer (deploy/security/README.md): Kafka TLS + SCRAM + ACLs, per-component
 #   credentials, HDFS permissions per user, Cassandra auth, NetworkPolicies. Unset = keep what the cluster runs.
 set -euo pipefail
@@ -101,6 +103,8 @@ fi
 
 # 5b. Autoscaling (T1, opt-in): metrics-server + Streamlit HPA; batch dynamic allocation was added at apply time
 if scaling_mode; then bash "$DEPLOY_DIR/scaling/install.sh"; fi
+# 5c. Avro (T5, opt-in): Schema Registry, registered subjects, Avro for the producers and the raw.* streams
+if [[ "${WITH_AVRO:-0}" == 1 ]]; then bash "$DEPLOY_DIR/schema-registry/enable-avro.sh"; fi
 
 # 6. NetworkPolicies last (SECURE=1): default deny + the allowed flows, once every component is in place.
 if secure_mode; then bash "$DEPLOY_DIR/security/networkpolicies/apply.sh"; fi
