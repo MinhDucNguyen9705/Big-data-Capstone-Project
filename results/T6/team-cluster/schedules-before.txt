@@ -1,0 +1,7 @@
+NAMESPACE   NAME                         SCHEDULE     TIMEZONE   SUSPEND   LAST RUN   LAST RUN NAME                      AGE
+spark       batch-gold                   50 0 * * *              false     7h7m       batch-gold-1797987000001880846     2d13h
+spark       batch-graph                  50 1 * * *              false     6h7m       batch-graph-1797990600022049384    2d13h
+spark       batch-ml                     30 1 * * *              false     6h27m      batch-ml-1797989400000812963       2d13h
+spark       batch-silver                 20 * * * *              false     37m        batch-silver-1798010400005289152   22d
+spark       batch-stats                  10 1 * * *              false     6h47m      batch-stats-1797988200003918916    2d13h
+spark       platform-batch-chain-check   40 * * * *              true                                                    20d

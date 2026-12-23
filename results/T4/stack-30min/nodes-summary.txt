@@ -1,0 +1,3 @@
+crypto-control-plane cpu avg 507m max 1983m | mem avg 2666 Mi max 5259 Mi (n=30)
+crypto-worker cpu avg 1259m max 2504m | mem avg 9182 Mi max 10546 Mi (n=30)
+crypto-worker2 cpu avg 1735m max 2538m | mem avg 8414 Mi max 9510 Mi (n=30)

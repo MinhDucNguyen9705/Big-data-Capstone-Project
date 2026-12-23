@@ -1,0 +1,111 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0
+rootdir: /tmp/work
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collected 1 item
+
+tests/integration/test_exactly_once.py Setting default log level to "WARN".
+To adjust logging level use sc.setLogLevel(newLevel). For SparkR, use setLogLevel(newLevel).
+26/12/21 09:25:13 WARN NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+26/12/21 09:25:18 WARN ResolveWriteToStream: spark.sql.adaptive.enabled is not supported in streaming DataFrames/Datasets and will be disabled.
+26/12/21 09:25:19 WARN AdminClientConfig: These configurations '[key.deserializer, value.deserializer, enable.auto.commit, max.poll.records, auto.offset.reset]' were supplied but are not used yet.
+{"ts": "2026-12-21T09:25:24.646+00:00", "level": "INFO", "logger": "cryptopipe.jobs.streaming", "msg": "streaming_batch", "query": "stream_bronze_raw_trades", "batch_id": 0, "input_rows": 4, "rejects": {}, "watermark": null, "rows_dropped_by_watermark": 0, "state_bytes": 0, "state_rows": 0, "duration_ms": {"addBatch": 3711, "commitOffsets": 40, "getBatch": 68, "latestOffset": 830, "queryPlanning": 539, "triggerExecution": 5298, "walCommit": 55}}
+26/12/21 09:25:26 WARN ResolveWriteToStream: spark.sql.adaptive.enabled is not supported in streaming DataFrames/Datasets and will be disabled.
+26/12/21 09:25:27 WARN AdminClientConfig: These configurations '[key.deserializer, value.deserializer, enable.auto.commit, max.poll.records, auto.offset.reset]' were supplied but are not used yet.
+26/12/21 09:25:27 WARN ResolveWriteToStream: spark.sql.adaptive.enabled is not supported in streaming DataFrames/Datasets and will be disabled.
+26/12/21 09:25:27 WARN AdminClientConfig: These configurations '[key.deserializer, value.deserializer, enable.auto.commit, max.poll.records, auto.offset.reset]' were supplied but are not used yet.
+{"ts": "2026-12-21T09:25:30.269+00:00", "level": "INFO", "logger": "cryptopipe.jobs.streaming", "msg": "streaming_batch", "query": "stream_ohlcv_quarantine", "batch_id": 0, "input_rows": 4, "rejects": {"malformed": 0, "unknown_fields": 0, "unsupported_schema_version": 0, "unknown_exchange": 0, "unknown_symbol": 0, "empty_trade_id": 0, "non_finite_price": 0, "non_finite_qty": 0, "non_positive_price": 0, "non_positive_qty": 0, "invalid_side": 0, "invalid_timestamp": 0, "future_timestamp": 0}, "watermark": null, "rows_dropped_by_watermark": 0, "state_bytes": 0, "state_rows": 0, "duration_ms": {"addBatch": 1245, "commitOffsets": 441, "getBatch": 16, "latestOffset": 500, "queryPlanning": 147, "triggerExecution": 2807, "walCommit": 444}}
+{"ts": "2026-12-21T09:25:31.286+00:00", "level": "INFO", "logger": "cryptopipe.jobs.streaming", "msg": "streaming_batch", "query": "stream_ohlcv_dedupe", "batch_id": 0, "input_rows": 4, "rejects": {}, "watermark": "1970-01-01T00:00:00.000Z", "rows_dropped_by_watermark": 0, "state_bytes": 12462, "state_rows": 3, "duration_ms": {"addBatch": 3615, "commitOffsets": 31, "getBatch": 20, "latestOffset": 88, "queryPlanning": 273, "triggerExecution": 4083, "walCommit": 34}}
+{"ts": "2026-12-21T09:25:32.129+00:00", "level": "INFO", "logger": "cryptopipe.jobs.streaming", "msg": "streaming_batch", "query": "stream_ohlcv_dedupe", "batch_id": 1, "input_rows": 0, "rejects": {}, "watermark": "2026-12-21T09:20:02.000Z", "rows_dropped_by_watermark": 0, "state_bytes": 13118, "state_rows": 3, "duration_ms": {"addBatch": 795, "commitOffsets": 32, "getBatch": 0, "latestOffset": 2, "queryPlanning": 43, "triggerExecution": 918, "walCommit": 30}}
+26/12/21 09:25:32 WARN ResolveWriteToStream: spark.sql.adaptive.enabled is not supported in streaming DataFrames/Datasets and will be disabled.
+26/12/21 09:25:32 WARN ResolveWriteToStream: spark.sql.adaptive.enabled is not supported in streaming DataFrames/Datasets and will be disabled.
+26/12/21 09:25:32 WARN ResolveWriteToStream: spark.sql.adaptive.enabled is not supported in streaming DataFrames/Datasets and will be disabled.
+{"ts": "2026-12-21T09:25:37.888+00:00", "level": "INFO", "logger": "cryptopipe.jobs.streaming", "msg": "streaming_batch", "query": "stream_ohlcv_gold", "batch_id": 0, "input_rows": 3, "rejects": {}, "watermark": "1970-01-01T00:00:00.000Z", "rows_dropped_by_watermark": 0, "state_bytes": 10471, "state_rows": 1, "duration_ms": {"addBatch": 2572, "commitOffsets": 25, "getBatch": 85, "latestOffset": 32, "queryPlanning": 140, "triggerExecution": 2901, "walCommit": 33}}
+{"ts": "2026-12-21T09:25:37.891+00:00", "level": "INFO", "logger": "cryptopipe.jobs.streaming", "msg": "streaming_batch", "query": "stream_ohlcv_gold", "batch_id": 1, "input_rows": 0, "rejects": {}, "watermark": "2026-12-21T09:21:32.000Z", "rows_dropped_by_watermark": 0, "state_bytes": 10959, "state_rows": 1, "duration_ms": {"addBatch": 1441, "commitOffsets": 48, "getBatch": 0, "latestOffset": 0, "queryPlanning": 67, "triggerExecution": 1997, "walCommit": 435}}
+26/12/21 09:25:38 ERROR MicroBatchExecution: Query stream_ohlcv_candles [id = cf905e06-9dd6-4845-b01e-0696f05ffe20, runId = d7d56638-3e3a-47cf-a8a8-605e4a290015] terminated with error
+py4j.Py4JException: Error while sending a command.
+	at py4j.CallbackClient.sendCommand(CallbackClient.java:397)
+	at py4j.CallbackClient.sendCommand(CallbackClient.java:356)
+	at py4j.reflection.PythonProxyHandler.invoke(PythonProxyHandler.java:106)
+	at jdk.proxy3/jdk.proxy3.$Proxy50.call(Unknown Source)
+	at org.apache.spark.sql.execution.streaming.sources.PythonForeachBatchHelper$.$anonfun$callForeachBatch$1(ForeachBatchSink.scala:53)
+	at org.apache.spark.sql.execution.streaming.sources.PythonForeachBatchHelper$.$anonfun$callForeachBatch$1$adapted(ForeachBatchSink.scala:53)
+	at org.apache.spark.sql.execution.streaming.sources.ForeachBatchSink.addBatch(ForeachBatchSink.scala:34)
+	at org.apache.spark.sql.execution.streaming.MicroBatchExecution.$anonfun$runBatch$17(MicroBatchExecution.scala:732)
+	at org.apache.spark.sql.execution.SQLExecution$.$anonfun$withNewExecutionId$6(SQLExecution.scala:125)
+	at org.apache.spark.sql.execution.SQLExecution$.withSQLConfPropagated(SQLExecution.scala:201)
+	at org.apache.spark.sql.execution.SQLExecution$.$anonfun$withNewExecutionId$1(SQLExecution.scala:108)
+	at org.apache.spark.sql.SparkSession.withActive(SparkSession.scala:900)
+	at org.apache.spark.sql.execution.SQLExecution$.withNewExecutionId(SQLExecution.scala:66)
+	at org.apache.spark.sql.execution.streaming.MicroBatchExecution.$anonfun$runBatch$16(MicroBatchExecution.scala:729)
+	at org.apache.spark.sql.execution.streaming.ProgressReporter.reportTimeTaken(ProgressReporter.scala:427)
+	at org.apache.spark.sql.execution.streaming.ProgressReporter.reportTimeTaken$(ProgressReporter.scala:425)
+	at org.apache.spark.sql.execution.streaming.StreamExecution.reportTimeTaken(StreamExecution.scala:67)
+	at org.apache.spark.sql.execution.streaming.MicroBatchExecution.runBatch(MicroBatchExecution.scala:729)
+	at org.apache.spark.sql.execution.streaming.MicroBatchExecution.$anonfun$runActivatedStream$2(MicroBatchExecution.scala:286)
+	at scala.runtime.java8.JFunction0$mcV$sp.apply(JFunction0$mcV$sp.java:23)
+	at org.apache.spark.sql.execution.streaming.ProgressReporter.reportTimeTaken(ProgressReporter.scala:427)
+	at org.apache.spark.sql.execution.streaming.ProgressReporter.reportTimeTaken$(ProgressReporter.scala:425)
+	at org.apache.spark.sql.execution.streaming.StreamExecution.reportTimeTaken(StreamExecution.scala:67)
+	at org.apache.spark.sql.execution.streaming.MicroBatchExecution.$anonfun$runActivatedStream$1(MicroBatchExecution.scala:249)
+	at org.apache.spark.sql.execution.streaming.MultiBatchExecutor.execute(TriggerExecutor.scala:49)
+	at org.apache.spark.sql.execution.streaming.MicroBatchExecution.runActivatedStream(MicroBatchExecution.scala:239)
+	at org.apache.spark.sql.execution.streaming.StreamExecution.$anonfun$runStream$1(StreamExecution.scala:311)
+	at scala.runtime.java8.JFunction0$mcV$sp.apply(JFunction0$mcV$sp.java:23)
+	at org.apache.spark.sql.SparkSession.withActive(SparkSession.scala:900)
+	at org.apache.spark.sql.execution.streaming.StreamExecution.org$apache$spark$sql$execution$streaming$StreamExecution$$runStream(StreamExecution.scala:289)
+	at org.apache.spark.sql.execution.streaming.StreamExecution$$anon$1.$anonfun$run$1(StreamExecution.scala:211)
+	at scala.runtime.java8.JFunction0$mcV$sp.apply(JFunction0$mcV$sp.java:23)
+	at org.apache.spark.JobArtifactSet$.withActiveJobArtifactState(JobArtifactSet.scala:94)
+	at org.apache.spark.sql.execution.streaming.StreamExecution$$anon$1.run(StreamExecution.scala:211)
+Caused by: py4j.Py4JNetworkException: Error while sending a command: c
+p0
+call
+ro746
+L0
+e
+
+	at py4j.ClientServerConnection.sendCommand(ClientServerConnection.java:253)
+	at py4j.CallbackClient.sendCommand(CallbackClient.java:384)
+	... 33 more
+Caused by: py4j.Py4JException: Received empty command
+	at py4j.ClientServerConnection.sendCommand(ClientServerConnection.java:236)
+	... 34 more
+Setting default log level to "WARN".
+To adjust logging level use sc.setLogLevel(newLevel). For SparkR, use setLogLevel(newLevel).
+26/12/21 09:25:41 WARN NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+26/12/21 09:25:45 WARN ResolveWriteToStream: spark.sql.adaptive.enabled is not supported in streaming DataFrames/Datasets and will be disabled.
+26/12/21 09:25:46 WARN AdminClientConfig: These configurations '[key.deserializer, value.deserializer, enable.auto.commit, max.poll.records, auto.offset.reset]' were supplied but are not used yet.
+{"ts": "2026-12-21T09:25:51.894+00:00", "level": "INFO", "logger": "cryptopipe.jobs.streaming", "msg": "streaming_batch", "query": "stream_bronze_raw_trades", "batch_id": 1, "input_rows": 2, "rejects": {}, "watermark": null, "rows_dropped_by_watermark": 0, "state_bytes": 0, "state_rows": 0, "duration_ms": {"addBatch": 3830, "commitOffsets": 438, "getBatch": 5, "latestOffset": 667, "queryPlanning": 547, "triggerExecution": 5724, "walCommit": 75}}
+26/12/21 09:25:53 WARN ResolveWriteToStream: spark.sql.adaptive.enabled is not supported in streaming DataFrames/Datasets and will be disabled.
+26/12/21 09:25:53 WARN AdminClientConfig: These configurations '[key.deserializer, value.deserializer, enable.auto.commit, max.poll.records, auto.offset.reset]' were supplied but are not used yet.
+26/12/21 09:25:53 WARN ResolveWriteToStream: spark.sql.adaptive.enabled is not supported in streaming DataFrames/Datasets and will be disabled.
+26/12/21 09:25:53 WARN AdminClientConfig: These configurations '[key.deserializer, value.deserializer, enable.auto.commit, max.poll.records, auto.offset.reset]' were supplied but are not used yet.
+{"ts": "2026-12-21T09:25:56.731+00:00", "level": "INFO", "logger": "cryptopipe.jobs.streaming", "msg": "streaming_batch", "query": "stream_ohlcv_quarantine", "batch_id": 1, "input_rows": 2, "rejects": {"malformed": 0, "unknown_fields": 0, "unsupported_schema_version": 0, "unknown_exchange": 0, "unknown_symbol": 0, "empty_trade_id": 0, "non_finite_price": 0, "non_finite_qty": 0, "non_positive_price": 0, "non_positive_qty": 0, "invalid_side": 0, "invalid_timestamp": 0, "future_timestamp": 0}, "watermark": null, "rows_dropped_by_watermark": 0, "state_bytes": 0, "state_rows": 0, "duration_ms": {"addBatch": 1930, "commitOffsets": 60, "getBatch": 2, "latestOffset": 32, "queryPlanning": 181, "triggerExecution": 2693, "walCommit": 446}}
+{"ts": "2026-12-21T09:25:57.747+00:00", "level": "INFO", "logger": "cryptopipe.jobs.streaming", "msg": "streaming_batch", "query": "stream_ohlcv_dedupe", "batch_id": 2, "input_rows": 2, "rejects": {}, "watermark": "2026-12-21T09:20:02.000Z", "rows_dropped_by_watermark": 0, "state_bytes": 17036, "state_rows": 5, "duration_ms": {"addBatch": 3483, "commitOffsets": 37, "getBatch": 1, "latestOffset": 49, "queryPlanning": 333, "triggerExecution": 4017, "walCommit": 54}}
+{"ts": "2026-12-21T09:25:58.555+00:00", "level": "INFO", "logger": "cryptopipe.jobs.streaming", "msg": "streaming_batch", "query": "stream_ohlcv_dedupe", "batch_id": 3, "input_rows": 0, "rejects": {}, "watermark": "2026-12-21T09:22:05.000Z", "rows_dropped_by_watermark": 0, "state_bytes": 17660, "state_rows": 5, "duration_ms": {"addBatch": 770, "commitOffsets": 31, "getBatch": 0, "latestOffset": 2, "queryPlanning": 62, "triggerExecution": 926, "walCommit": 44}}
+26/12/21 09:25:59 WARN ResolveWriteToStream: spark.sql.adaptive.enabled is not supported in streaming DataFrames/Datasets and will be disabled.
+26/12/21 09:25:59 WARN ResolveWriteToStream: spark.sql.adaptive.enabled is not supported in streaming DataFrames/Datasets and will be disabled.
+26/12/21 09:25:59 WARN ResolveWriteToStream: spark.sql.adaptive.enabled is not supported in streaming DataFrames/Datasets and will be disabled.
+{"ts": "2026-12-21T09:26:04.219+00:00", "level": "INFO", "logger": "cryptopipe.jobs.streaming", "msg": "streaming_batch", "query": "stream_ohlcv_gold", "batch_id": 2, "input_rows": 2, "rejects": {}, "watermark": "2026-12-21T09:21:32.000Z", "rows_dropped_by_watermark": 0, "state_bytes": 14813, "state_rows": 2, "duration_ms": {"addBatch": 2313, "commitOffsets": 433, "getBatch": 42, "latestOffset": 441, "queryPlanning": 71, "triggerExecution": 3419, "walCommit": 55}}
+{"ts": "2026-12-21T09:26:05.237+00:00", "level": "INFO", "logger": "cryptopipe.jobs.streaming", "msg": "streaming_batch", "query": "stream_ohlcv_candles", "batch_id": 0, "input_rows": 3, "rejects": {}, "watermark": "1970-01-01T00:00:00.000Z", "rows_dropped_by_watermark": 0, "state_bytes": 10471, "state_rows": 1, "duration_ms": {"addBatch": 5651, "commitOffsets": 98, "getBatch": 77, "queryPlanning": 147, "triggerExecution": 6004}}
+{"ts": "2026-12-21T09:26:06.243+00:00", "level": "INFO", "logger": "cryptopipe.jobs.streaming", "msg": "streaming_batch", "query": "stream_ohlcv_latest_price", "batch_id": 0, "input_rows": 3, "rejects": {}, "watermark": null, "rows_dropped_by_watermark": 0, "state_bytes": 0, "state_rows": 0, "duration_ms": {"addBatch": 5135, "commitOffsets": 50, "getBatch": 59, "queryPlanning": 45, "triggerExecution": 5326}}
+{"ts": "2026-12-21T09:26:06.244+00:00", "level": "INFO", "logger": "cryptopipe.jobs.streaming", "msg": "streaming_batch", "query": "stream_ohlcv_latest_price", "batch_id": 1, "input_rows": 2, "rejects": {}, "watermark": null, "rows_dropped_by_watermark": 0, "state_bytes": 0, "state_rows": 0, "duration_ms": {"addBatch": 571, "commitOffsets": 430, "getBatch": 49, "latestOffset": 32, "queryPlanning": 21, "triggerExecution": 1151, "walCommit": 44}}
+{"ts": "2026-12-21T09:26:06.248+00:00", "level": "INFO", "logger": "cryptopipe.jobs.streaming", "msg": "streaming_batch", "query": "stream_ohlcv_gold", "batch_id": 3, "input_rows": 0, "rejects": {}, "watermark": "2026-12-21T09:23:35.000Z", "rows_dropped_by_watermark": 0, "state_bytes": 17716, "state_rows": 1, "duration_ms": {"addBatch": 2099, "commitOffsets": 31, "getBatch": 1, "latestOffset": 0, "queryPlanning": 56, "triggerExecution": 2623, "walCommit": 432}}
+{"ts": "2026-12-21T09:26:08.291+00:00", "level": "INFO", "logger": "cryptopipe.jobs.streaming", "msg": "streaming_batch", "query": "stream_ohlcv_candles", "batch_id": 1, "input_rows": 2, "rejects": {}, "watermark": "2026-12-21T09:21:32.000Z", "rows_dropped_by_watermark": 0, "state_bytes": 14813, "state_rows": 2, "duration_ms": {"addBatch": 1114, "commitOffsets": 431, "getBatch": 34, "latestOffset": 452, "queryPlanning": 48, "triggerExecution": 2120, "walCommit": 37}}
+{"ts": "2026-12-21T09:26:08.307+00:00", "level": "INFO", "logger": "cryptopipe.jobs.streaming", "msg": "streaming_batch", "query": "stream_ohlcv_candles", "batch_id": 2, "input_rows": 0, "rejects": {}, "watermark": "2026-12-21T09:23:35.000Z", "rows_dropped_by_watermark": 0, "state_bytes": 17732, "state_rows": 1, "duration_ms": {"addBatch": 858, "commitOffsets": 24, "getBatch": 0, "latestOffset": 0, "queryPlanning": 38, "triggerExecution": 956, "walCommit": 33}}
+Setting default log level to "WARN".
+To adjust logging level use sc.setLogLevel(newLevel). For SparkR, use setLogLevel(newLevel).
+26/12/21 09:26:11 WARN NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+{"drill": "88e7a4de94164df0b3bb3aa74432b05a", "restart_and_drain_s": 30.48732305399608, "start": {"0": 0, "1": 0, "2": 0, "3": 0, "4": 0, "5": 0, "6": 0, "7": 0, "8": 0, "9": 0, "10": 0, "11": 6}, "end": {"0": 0, "1": 0, "2": 0, "3": 0, "4": 0, "5": 0, "6": 0, "7": 0, "8": 0, "9": 6, "10": 0, "11": 6}, "bronze": 6, "candle_trades": 4, "gold_rows": 1}
+.
+
+=============================== warnings summary ===============================
+../home/.local/lib/python3.11/site-packages/_pytest/config/__init__.py:1636
+  /tmp/home/.local/lib/python3.11/site-packages/_pytest/config/__init__.py:1636: PytestConfigWarning: Unknown config option: asyncio_mode
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=================== 1 passed, 1 warning in 71.58s (0:01:11) ====================

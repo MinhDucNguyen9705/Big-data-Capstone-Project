@@ -1,0 +1,15 @@
++- SortAggregate(key=[exchange#49, symbol#50, trade_id#51], functions=[first(price#52, false), first(qty#53, false), first(side#54, false), first(event_ts#55L, false), first(ingest_ts#56L, false), first(schema_version#57L, false), first(event_time#71, false), first(date#85, false)], output=[exchange#49, symbol#50, trade_id#51, price#173, qty#175, side#177, event_ts#179L, ingest_ts#181L, schema_version#183L, event_time#187, date#189])
+   +- Sort [exchange#49 ASC NULLS FIRST, symbol#50 ASC NULLS FIRST, trade_id#51 ASC NULLS FIRST], false, 0
+      +- Exchange hashpartitioning(exchange#49, symbol#50, trade_id#51, 8), ENSURE_REQUIREMENTS, [plan_id=54]
+         +- SortAggregate(key=[exchange#49, symbol#50, trade_id#51], functions=[partial_first(price#52, false), partial_first(qty#53, false), partial_first(side#54, false), partial_first(event_ts#55L, false), partial_first(ingest_ts#56L, false), partial_first(schema_version#57L, false), partial_first(event_time#71, false), parti... MapPartitionsRDD[56] at count at NativeMethodAccessorImpl.java:0), which has no missing parents
++- SortAggregate(key=[exchange#49, symbol#50, trade_id#51], functions=[first(price#52, false), first(qty#53, false), first(side#54, false), first(event_ts#55L, false), first(ingest_ts#56L, false), first(schema_version#57L, false), first(event_time#71, false), first(date#85, false)], output=[exchange#49, symbol#50, trade_id#51, price#173, qty#175, side#177, event_ts#179L, ingest_ts#181L, schema_version#183L, event_time#187, date#189])
+   +- Sort [exchange#49 ASC NULLS FIRST, symbol#50 ASC NULLS FIRST, trade_id#51 ASC NULLS FIRST], false, 0
+      +- Exchange hashpartitioning(exchange#49, symbol#50, trade_id#51, 8), ENSURE_REQUIREMENTS, [plan_id=54]
+         +- SortAggregate(key=[exchange#49, symbol#50, trade_id#51], functions=[partial_first(price#52, false), partial_first(qty#53, false), partial_first(side#54, false), partial_first(event_ts#55L, false), partial_first(ingest_ts#56L, false), partial_first(schema_version#57L, false), partial_first(event_time#71, false), parti... MapPartitionsRDD[56] at count at NativeMethodAccessorImpl.java:0) (first 15 tasks are for partitions Vector(0, 1, 2, 3, 4, 5, 6, 7))
+batch_silver (trades) -> hdfs://hdfs-namenode.storage:8020/lake/silver/trades
+  rows in               14,828,314
+  invalid (quarantine)           0
+  duplicates removed             0
+  rows out              14,828,314
+  date partitions     1 (2025-09-01 .. 2025-09-01)
+  time                     477.2 s

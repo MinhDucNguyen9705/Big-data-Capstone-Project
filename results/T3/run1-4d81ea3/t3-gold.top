@@ -1,0 +1,929 @@
+17:33:22
+17:33:37
+17:33:52
+17:34:07
+batch-analytics-fd83e7a29ed0e873-exec-1      1945m   2219Mi   
+t3-gold-driver                               855m    457Mi    
+17:34:22
+batch-analytics-fd83e7a29ed0e873-exec-1      762m   2598Mi   
+t3-gold-driver                               774m   536Mi    
+17:34:38
+batch-analytics-fd83e7a29ed0e873-exec-1      1961m   2706Mi   
+t3-gold-driver                               112m    538Mi    
+17:34:53
+batch-analytics-fd83e7a29ed0e873-exec-1      1777m   3417Mi   
+t3-gold-driver                               120m    546Mi    
+17:35:08
+batch-analytics-fd83e7a29ed0e873-exec-1      1971m   4362Mi   
+t3-gold-driver                               12m     546Mi    
+17:35:23
+batch-analytics-fd83e7a29ed0e873-exec-1      1998m   6193Mi   
+t3-gold-driver                               12m     546Mi    
+17:35:38
+batch-analytics-fd83e7a29ed0e873-exec-1      2000m   6290Mi   
+t3-gold-driver                               11m     546Mi    
+17:35:53
+batch-analytics-fd83e7a29ed0e873-exec-1      1998m   5886Mi   
+t3-gold-driver                               13m     545Mi    
+17:36:09
+batch-analytics-fd83e7a29ed0e873-exec-1      1999m   4557Mi   
+t3-gold-driver                               9m      545Mi    
+17:36:24
+batch-analytics-fd83e7a29ed0e873-exec-1      1999m   4557Mi   
+t3-gold-driver                               13m     546Mi    
+17:36:39
+batch-analytics-fd83e7a29ed0e873-exec-1      1997m   5971Mi   
+t3-gold-driver                               9m      546Mi    
+17:36:54
+batch-analytics-fd83e7a29ed0e873-exec-1      1999m   5835Mi   
+t3-gold-driver                               17m     546Mi    
+17:37:09
+batch-analytics-fd83e7a29ed0e873-exec-1      1999m   5835Mi   
+t3-gold-driver                               7m      546Mi    
+17:37:25
+batch-analytics-fd83e7a29ed0e873-exec-1      1998m   5992Mi   
+t3-gold-driver                               52m     547Mi    
+17:37:40
+batch-analytics-fd83e7a29ed0e873-exec-1      1999m   6135Mi   
+t3-gold-driver                               12m     548Mi    
+17:37:55
+batch-analytics-fd83e7a29ed0e873-exec-1      1906m   4257Mi   
+t3-gold-driver                               35m     548Mi    
+17:38:10
+batch-analytics-fd83e7a29ed0e873-exec-1      1796m   4266Mi   
+t3-gold-driver                               205m    557Mi    
+17:38:25
+batch-analytics-fd83e7a29ed0e873-exec-1      1798m   4284Mi   
+t3-gold-driver                               234m    567Mi    
+17:38:41
+batch-analytics-fd83e7a29ed0e873-exec-1      1520m   4291Mi   
+t3-gold-driver                               6m      567Mi    
+17:38:56
+batch-analytics-fd83e7a29ed0e873-exec-1      1290m   4292Mi   
+t3-gold-driver                               28m     568Mi    
+17:39:11
+batch-analytics-fd83e7a29ed0e873-exec-1      1224m   3806Mi   
+t3-gold-driver                               34m     566Mi    
+17:39:26
+batch-analytics-fd83e7a29ed0e873-exec-1      1224m   3806Mi   
+t3-gold-driver                               13m     562Mi    
+17:39:41
+batch-analytics-fd83e7a29ed0e873-exec-1      1137m   3806Mi   
+t3-gold-driver                               12m     562Mi    
+17:39:56
+batch-analytics-fd83e7a29ed0e873-exec-1      976m   3807Mi   
+t3-gold-driver                               14m    562Mi    
+17:40:12
+batch-analytics-fd83e7a29ed0e873-exec-1      289m   3806Mi   
+t3-gold-driver                               99m    564Mi    
+17:40:27
+batch-analytics-fd83e7a29ed0e873-exec-1      3m     3806Mi   
+t3-gold-driver                               509m   573Mi    
+17:40:42
+batch-analytics-fd83e7a29ed0e873-exec-1      1296m   3806Mi   
+t3-gold-driver                               509m    573Mi    
+17:40:57
+batch-analytics-fd83e7a29ed0e873-exec-1      1296m   3806Mi   
+t3-gold-driver                               263m    591Mi    
+17:41:13
+batch-analytics-fd83e7a29ed0e873-exec-1      1728m   3985Mi   
+t3-gold-driver                               96m     595Mi    
+17:41:28
+batch-analytics-fd83e7a29ed0e873-exec-1      823m   3996Mi   
+t3-gold-driver                               350m   616Mi    
+17:41:43
+batch-analytics-fd83e7a29ed0e873-exec-1      754m   3995Mi   
+t3-gold-driver                               23m    614Mi    
+17:41:58
+batch-analytics-fd83e7a29ed0e873-exec-1      754m   3995Mi   
+t3-gold-driver                               17m    613Mi    
+17:42:13
+batch-analytics-fd83e7a29ed0e873-exec-1      672m   3995Mi   
+t3-gold-driver                               14m    598Mi    
+17:42:29
+batch-analytics-fd83e7a29ed0e873-exec-1      589m   3836Mi   
+t3-gold-driver                               14m    598Mi    
+17:42:44
+batch-analytics-fd83e7a29ed0e873-exec-1      595m   3836Mi   
+t3-gold-driver                               9m     598Mi    
+17:42:59
+batch-analytics-fd83e7a29ed0e873-exec-1      517m   3836Mi   
+t3-gold-driver                               9m     599Mi    
+17:43:14
+batch-analytics-fd83e7a29ed0e873-exec-1      630m   3837Mi   
+t3-gold-driver                               9m     599Mi    
+17:43:29
+batch-analytics-fd83e7a29ed0e873-exec-1      154m   3836Mi   
+t3-gold-driver                               89m    599Mi    
+17:43:45
+batch-analytics-fd83e7a29ed0e873-exec-1      3m     3835Mi   
+t3-gold-driver                               410m   601Mi    
+17:44:00
+batch-analytics-fd83e7a29ed0e873-exec-1      3m     3835Mi   
+t3-gold-driver                               401m   605Mi    
+17:44:15
+batch-analytics-fd83e7a29ed0e873-exec-1      396m   3837Mi   
+t3-gold-driver                               401m   605Mi    
+17:44:30
+batch-analytics-fd83e7a29ed0e873-exec-1      396m   3837Mi   
+t3-gold-driver                               8m     604Mi    
+17:44:45
+batch-analytics-fd83e7a29ed0e873-exec-1      671m   3839Mi   
+t3-gold-driver                               7m     604Mi    
+17:45:00
+batch-analytics-fd83e7a29ed0e873-exec-1      539m   3839Mi   
+t3-gold-driver                               8m     604Mi    
+17:45:16
+batch-analytics-fd83e7a29ed0e873-exec-1      263m   3837Mi   
+t3-gold-driver                               262m   604Mi    
+17:45:31
+batch-analytics-fd83e7a29ed0e873-exec-1      3m     3837Mi   
+t3-gold-driver                               485m   617Mi    
+17:45:46
+batch-analytics-fd83e7a29ed0e873-exec-1      1166m   3893Mi   
+t3-gold-driver                               294m    658Mi    
+17:46:01
+batch-analytics-fd83e7a29ed0e873-exec-1      701m   3907Mi   
+t3-gold-driver                               471m   702Mi    
+17:46:16
+batch-analytics-fd83e7a29ed0e873-exec-1      1989m   3907Mi   
+t3-gold-driver                               10m     701Mi    
+17:46:31
+batch-analytics-fd83e7a29ed0e873-exec-1      1987m   3907Mi   
+t3-gold-driver                               12m     701Mi    
+17:46:47
+batch-analytics-fd83e7a29ed0e873-exec-1      1987m   3907Mi   
+t3-gold-driver                               10m     700Mi    
+17:47:02
+batch-analytics-fd83e7a29ed0e873-exec-1      1984m   3908Mi   
+t3-gold-driver                               13m     698Mi    
+17:47:17
+batch-analytics-fd83e7a29ed0e873-exec-1      1980m   3907Mi   
+t3-gold-driver                               9m      698Mi    
+17:47:32
+batch-analytics-fd83e7a29ed0e873-exec-1      1970m   3907Mi   
+t3-gold-driver                               10m     698Mi    
+17:47:47
+batch-analytics-fd83e7a29ed0e873-exec-1      1970m   3908Mi   
+t3-gold-driver                               12m     698Mi    
+17:48:03
+batch-analytics-fd83e7a29ed0e873-exec-1      1969m   3907Mi   
+t3-gold-driver                               12m     698Mi    
+17:48:18
+batch-analytics-fd83e7a29ed0e873-exec-1      1964m   3907Mi   
+t3-gold-driver                               39m     697Mi    
+17:48:33
+batch-analytics-fd83e7a29ed0e873-exec-1      1964m   3907Mi   
+t3-gold-driver                               28m     697Mi    
+17:48:48
+batch-analytics-fd83e7a29ed0e873-exec-1      1959m   3909Mi   
+t3-gold-driver                               17m     697Mi    
+17:49:03
+batch-analytics-fd83e7a29ed0e873-exec-1      1953m   3910Mi   
+t3-gold-driver                               11m     697Mi    
+17:49:18
+batch-analytics-fd83e7a29ed0e873-exec-1      1949m   3911Mi   
+t3-gold-driver                               10m     697Mi    
+17:49:34
+batch-analytics-fd83e7a29ed0e873-exec-1      1945m   3910Mi   
+t3-gold-driver                               18m     697Mi    
+17:49:49
+batch-analytics-fd83e7a29ed0e873-exec-1      1934m   3909Mi   
+t3-gold-driver                               18m     697Mi    
+17:50:04
+batch-analytics-fd83e7a29ed0e873-exec-1      1934m   3909Mi   
+t3-gold-driver                               21m     697Mi    
+17:50:19
+batch-analytics-fd83e7a29ed0e873-exec-1      1931m   3911Mi   
+t3-gold-driver                               10m     697Mi    
+17:50:34
+batch-analytics-fd83e7a29ed0e873-exec-1      1914m   3911Mi   
+t3-gold-driver                               12m     697Mi    
+17:50:50
+batch-analytics-fd83e7a29ed0e873-exec-1      1897m   3912Mi   
+t3-gold-driver                               21m     698Mi    
+17:51:05
+batch-analytics-fd83e7a29ed0e873-exec-1      1832m   3913Mi   
+t3-gold-driver                               23m     698Mi    
+17:51:20
+batch-analytics-fd83e7a29ed0e873-exec-1      1640m   3913Mi   
+t3-gold-driver                               21m     699Mi    
+17:51:35
+batch-analytics-fd83e7a29ed0e873-exec-1      1662m   3913Mi   
+t3-gold-driver                               28m     699Mi    
+17:51:51
+batch-analytics-fd83e7a29ed0e873-exec-1      1550m   3914Mi   
+t3-gold-driver                               42m     699Mi    
+17:52:06
+batch-analytics-fd83e7a29ed0e873-exec-1      1458m   3879Mi   
+t3-gold-driver                               364m    703Mi    
+17:52:21
+batch-analytics-fd83e7a29ed0e873-exec-1      1980m   3880Mi   
+t3-gold-driver                               9m      678Mi    
+17:52:36
+batch-analytics-fd83e7a29ed0e873-exec-1      1987m   3880Mi   
+t3-gold-driver                               10m     678Mi    
+17:52:51
+batch-analytics-fd83e7a29ed0e873-exec-1      1982m   3881Mi   
+t3-gold-driver                               9m      678Mi    
+17:53:07
+batch-analytics-fd83e7a29ed0e873-exec-1      1984m   3881Mi   
+t3-gold-driver                               9m      678Mi    
+17:53:22
+batch-analytics-fd83e7a29ed0e873-exec-1      1980m   3881Mi   
+t3-gold-driver                               11m     676Mi    
+17:53:37
+batch-analytics-fd83e7a29ed0e873-exec-1      1970m   3881Mi   
+t3-gold-driver                               9m      677Mi    
+17:53:52
+batch-analytics-fd83e7a29ed0e873-exec-1      1960m   3881Mi   
+t3-gold-driver                               10m     677Mi    
+17:54:07
+batch-analytics-fd83e7a29ed0e873-exec-1      1936m   3883Mi   
+t3-gold-driver                               11m     677Mi    
+17:54:23
+batch-analytics-fd83e7a29ed0e873-exec-1      1960m   3883Mi   
+t3-gold-driver                               10m     677Mi    
+17:54:38
+batch-analytics-fd83e7a29ed0e873-exec-1      1960m   3883Mi   
+t3-gold-driver                               9m      677Mi    
+17:54:53
+batch-analytics-fd83e7a29ed0e873-exec-1      1952m   3883Mi   
+t3-gold-driver                               14m     678Mi    
+17:55:08
+batch-analytics-fd83e7a29ed0e873-exec-1      1950m   3884Mi   
+t3-gold-driver                               8m      677Mi    
+17:55:23
+batch-analytics-fd83e7a29ed0e873-exec-1      1945m   3883Mi   
+t3-gold-driver                               38m     676Mi    
+17:55:38
+batch-analytics-fd83e7a29ed0e873-exec-1      1945m   3883Mi   
+t3-gold-driver                               8m      675Mi    
+17:55:54
+batch-analytics-fd83e7a29ed0e873-exec-1      1935m   3885Mi   
+t3-gold-driver                               26m     677Mi    
+17:56:09
+batch-analytics-fd83e7a29ed0e873-exec-1      1931m   3886Mi   
+t3-gold-driver                               10m     676Mi    
+17:56:24
+batch-analytics-fd83e7a29ed0e873-exec-1      1921m   3887Mi   
+t3-gold-driver                               16m     677Mi    
+17:56:39
+batch-analytics-fd83e7a29ed0e873-exec-1      1905m   3888Mi   
+t3-gold-driver                               9m      676Mi    
+17:56:54
+batch-analytics-fd83e7a29ed0e873-exec-1      1847m   3887Mi   
+t3-gold-driver                               17m     679Mi    
+17:57:10
+batch-analytics-fd83e7a29ed0e873-exec-1      1658m   3888Mi   
+t3-gold-driver                               17m     679Mi    
+17:57:25
+batch-analytics-fd83e7a29ed0e873-exec-1      1484m   3888Mi   
+t3-gold-driver                               23m     679Mi    
+17:57:40
+batch-analytics-fd83e7a29ed0e873-exec-1      1157m   3896Mi   
+t3-gold-driver                               23m     679Mi    
+17:57:55
+batch-analytics-fd83e7a29ed0e873-exec-1      1986m   3896Mi   
+t3-gold-driver                               145m    690Mi    
+17:58:10
+batch-analytics-fd83e7a29ed0e873-exec-1      1985m   3897Mi   
+t3-gold-driver                               12m     690Mi    
+17:58:26
+batch-analytics-fd83e7a29ed0e873-exec-1      1984m   3896Mi   
+t3-gold-driver                               13m     690Mi    
+17:58:41
+batch-analytics-fd83e7a29ed0e873-exec-1      1981m   3895Mi   
+t3-gold-driver                               9m      690Mi    
+17:58:56
+batch-analytics-fd83e7a29ed0e873-exec-1      1977m   3895Mi   
+t3-gold-driver                               10m     686Mi    
+17:59:11
+batch-analytics-fd83e7a29ed0e873-exec-1      1969m   3895Mi   
+t3-gold-driver                               7m      686Mi    
+17:59:26
+batch-analytics-fd83e7a29ed0e873-exec-1      1971m   3895Mi   
+t3-gold-driver                               11m     686Mi    
+17:59:41
+batch-analytics-fd83e7a29ed0e873-exec-1      1963m   3895Mi   
+t3-gold-driver                               9m      688Mi    
+17:59:57
+batch-analytics-fd83e7a29ed0e873-exec-1      1963m   3895Mi   
+t3-gold-driver                               9m      689Mi    
+18:00:12
+batch-analytics-fd83e7a29ed0e873-exec-1      1958m   3896Mi   
+t3-gold-driver                               9m      689Mi    
+18:00:27
+batch-analytics-fd83e7a29ed0e873-exec-1      1957m   3895Mi   
+t3-gold-driver                               11m     689Mi    
+18:00:42
+batch-analytics-fd83e7a29ed0e873-exec-1      1959m   3895Mi   
+t3-gold-driver                               11m     689Mi    
+18:00:57
+batch-analytics-fd83e7a29ed0e873-exec-1      1951m   3896Mi   
+t3-gold-driver                               10m     689Mi    
+18:01:13
+batch-analytics-fd83e7a29ed0e873-exec-1      1951m   3895Mi   
+t3-gold-driver                               10m     689Mi    
+18:01:28
+batch-analytics-fd83e7a29ed0e873-exec-1      1946m   3897Mi   
+t3-gold-driver                               12m     689Mi    
+18:01:43
+batch-analytics-fd83e7a29ed0e873-exec-1      1940m   3897Mi   
+t3-gold-driver                               10m     689Mi    
+18:01:58
+batch-analytics-fd83e7a29ed0e873-exec-1      1938m   3897Mi   
+t3-gold-driver                               9m      689Mi    
+18:02:13
+batch-analytics-fd83e7a29ed0e873-exec-1      1926m   3897Mi   
+t3-gold-driver                               10m     689Mi    
+18:02:28
+batch-analytics-fd83e7a29ed0e873-exec-1      1913m   3898Mi   
+t3-gold-driver                               11m     689Mi    
+18:02:44
+batch-analytics-fd83e7a29ed0e873-exec-1      1860m   3898Mi   
+t3-gold-driver                               11m     689Mi    
+18:02:59
+batch-analytics-fd83e7a29ed0e873-exec-1      1860m   3898Mi   
+t3-gold-driver                               17m     691Mi    
+18:03:14
+batch-analytics-fd83e7a29ed0e873-exec-1      1665m   3898Mi   
+t3-gold-driver                               18m     691Mi    
+18:03:29
+batch-analytics-fd83e7a29ed0e873-exec-1      1505m   3898Mi   
+t3-gold-driver                               32m     691Mi    
+18:03:44
+batch-analytics-fd83e7a29ed0e873-exec-1      1195m   3898Mi   
+t3-gold-driver                               435m    734Mi    
+18:04:00
+batch-analytics-fd83e7a29ed0e873-exec-1      1529m   3903Mi   
+t3-gold-driver                               9m      734Mi    
+18:04:15
+batch-analytics-fd83e7a29ed0e873-exec-1      1986m   3905Mi   
+t3-gold-driver                               28m     737Mi    
+18:04:30
+batch-analytics-fd83e7a29ed0e873-exec-1      1984m   3905Mi   
+t3-gold-driver                               10m     738Mi    
+18:04:45
+batch-analytics-fd83e7a29ed0e873-exec-1      1983m   3899Mi   
+t3-gold-driver                               10m     724Mi    
+18:05:00
+batch-analytics-fd83e7a29ed0e873-exec-1      1979m   3899Mi   
+t3-gold-driver                               12m     721Mi    
+18:05:16
+batch-analytics-fd83e7a29ed0e873-exec-1      1974m   3897Mi   
+t3-gold-driver                               10m     721Mi    
+18:05:31
+batch-analytics-fd83e7a29ed0e873-exec-1      1969m   3897Mi   
+t3-gold-driver                               12m     721Mi    
+18:05:46
+batch-analytics-fd83e7a29ed0e873-exec-1      1970m   3897Mi   
+t3-gold-driver                               8m      721Mi    
+18:06:01
+batch-analytics-fd83e7a29ed0e873-exec-1      1969m   3898Mi   
+t3-gold-driver                               11m     721Mi    
+18:06:16
+batch-analytics-fd83e7a29ed0e873-exec-1      1963m   3897Mi   
+t3-gold-driver                               10m     721Mi    
+18:06:31
+batch-analytics-fd83e7a29ed0e873-exec-1      1961m   3897Mi   
+t3-gold-driver                               10m     721Mi    
+18:06:47
+batch-analytics-fd83e7a29ed0e873-exec-1      1960m   3898Mi   
+t3-gold-driver                               8m      721Mi    
+18:07:02
+batch-analytics-fd83e7a29ed0e873-exec-1      1956m   3898Mi   
+t3-gold-driver                               10m     721Mi    
+18:07:17
+batch-analytics-fd83e7a29ed0e873-exec-1      1951m   3898Mi   
+t3-gold-driver                               9m      721Mi    
+18:07:32
+batch-analytics-fd83e7a29ed0e873-exec-1      1949m   3897Mi   
+t3-gold-driver                               24m     721Mi    
+18:07:47
+batch-analytics-fd83e7a29ed0e873-exec-1      1949m   3897Mi   
+t3-gold-driver                               9m      721Mi    
+18:08:03
+batch-analytics-fd83e7a29ed0e873-exec-1      1941m   3898Mi   
+t3-gold-driver                               9m      721Mi    
+18:08:18
+batch-analytics-fd83e7a29ed0e873-exec-1      1933m   3898Mi   
+t3-gold-driver                               11m     721Mi    
+18:08:33
+batch-analytics-fd83e7a29ed0e873-exec-1      1929m   3898Mi   
+t3-gold-driver                               11m     721Mi    
+18:08:48
+batch-analytics-fd83e7a29ed0e873-exec-1      1915m   3898Mi   
+t3-gold-driver                               10m     721Mi    
+18:09:03
+batch-analytics-fd83e7a29ed0e873-exec-1      1869m   3899Mi   
+t3-gold-driver                               23m     721Mi    
+18:09:18
+batch-analytics-fd83e7a29ed0e873-exec-1      1723m   3899Mi   
+t3-gold-driver                               19m     721Mi    
+18:09:34
+batch-analytics-fd83e7a29ed0e873-exec-1      1597m   3899Mi   
+t3-gold-driver                               25m     721Mi    
+18:09:49
+batch-analytics-fd83e7a29ed0e873-exec-1      1491m   3900Mi   
+t3-gold-driver                               78m     721Mi    
+18:10:04
+batch-analytics-fd83e7a29ed0e873-exec-1      1830m   3900Mi   
+t3-gold-driver                               74m     717Mi    
+18:10:19
+batch-analytics-fd83e7a29ed0e873-exec-1      1982m   3900Mi   
+t3-gold-driver                               9m      717Mi    
+18:10:34
+batch-analytics-fd83e7a29ed0e873-exec-1      1978m   3900Mi   
+t3-gold-driver                               16m     718Mi    
+18:10:50
+batch-analytics-fd83e7a29ed0e873-exec-1      1979m   3900Mi   
+t3-gold-driver                               7m      717Mi    
+18:11:05
+batch-analytics-fd83e7a29ed0e873-exec-1      1976m   3900Mi   
+t3-gold-driver                               12m     717Mi    
+18:11:20
+batch-analytics-fd83e7a29ed0e873-exec-1      1968m   3901Mi   
+t3-gold-driver                               7m      717Mi    
+18:11:35
+batch-analytics-fd83e7a29ed0e873-exec-1      1968m   3901Mi   
+t3-gold-driver                               8m      717Mi    
+18:11:50
+batch-analytics-fd83e7a29ed0e873-exec-1      1966m   3900Mi   
+t3-gold-driver                               8m      717Mi    
+18:12:06
+batch-analytics-fd83e7a29ed0e873-exec-1      1966m   3900Mi   
+t3-gold-driver                               9m      717Mi    
+18:12:21
+batch-analytics-fd83e7a29ed0e873-exec-1      1963m   3900Mi   
+t3-gold-driver                               12m     717Mi    
+18:12:36
+batch-analytics-fd83e7a29ed0e873-exec-1      1960m   3900Mi   
+t3-gold-driver                               9m      718Mi    
+18:12:51
+batch-analytics-fd83e7a29ed0e873-exec-1      1955m   3900Mi   
+t3-gold-driver                               9m      718Mi    
+18:13:06
+batch-analytics-fd83e7a29ed0e873-exec-1      1951m   3900Mi   
+t3-gold-driver                               9m      717Mi    
+18:13:22
+batch-analytics-fd83e7a29ed0e873-exec-1      1947m   3901Mi   
+t3-gold-driver                               11m     718Mi    
+18:13:37
+batch-analytics-fd83e7a29ed0e873-exec-1      1947m   3901Mi   
+t3-gold-driver                               10m     717Mi    
+18:13:52
+batch-analytics-fd83e7a29ed0e873-exec-1      1947m   3902Mi   
+t3-gold-driver                               11m     717Mi    
+18:14:07
+batch-analytics-fd83e7a29ed0e873-exec-1      1935m   3902Mi   
+t3-gold-driver                               16m     718Mi    
+18:14:22
+batch-analytics-fd83e7a29ed0e873-exec-1      1905m   3902Mi   
+t3-gold-driver                               11m     718Mi    
+18:14:38
+batch-analytics-fd83e7a29ed0e873-exec-1      1815m   3903Mi   
+t3-gold-driver                               12m     718Mi    
+18:14:53
+batch-analytics-fd83e7a29ed0e873-exec-1      1663m   3904Mi   
+t3-gold-driver                               22m     718Mi    
+18:15:08
+batch-analytics-fd83e7a29ed0e873-exec-1      1591m   3904Mi   
+t3-gold-driver                               24m     718Mi    
+18:15:23
+batch-analytics-fd83e7a29ed0e873-exec-1      1439m   3905Mi   
+t3-gold-driver                               31m     718Mi    
+18:15:38
+batch-analytics-fd83e7a29ed0e873-exec-1      1778m   3906Mi   
+t3-gold-driver                               150m    751Mi    
+18:15:53
+batch-analytics-fd83e7a29ed0e873-exec-1      1988m   3906Mi   
+t3-gold-driver                               150m    751Mi    
+18:16:09
+batch-analytics-fd83e7a29ed0e873-exec-1      1984m   3905Mi   
+t3-gold-driver                               8m      751Mi    
+18:16:24
+batch-analytics-fd83e7a29ed0e873-exec-1      1982m   3904Mi   
+t3-gold-driver                               8m      751Mi    
+18:16:39
+batch-analytics-fd83e7a29ed0e873-exec-1      1982m   3904Mi   
+t3-gold-driver                               10m     746Mi    
+18:16:54
+batch-analytics-fd83e7a29ed0e873-exec-1      1978m   3904Mi   
+t3-gold-driver                               9m      746Mi    
+18:17:09
+batch-analytics-fd83e7a29ed0e873-exec-1      1976m   3904Mi   
+t3-gold-driver                               15m     746Mi    
+18:17:25
+batch-analytics-fd83e7a29ed0e873-exec-1      1976m   3905Mi   
+t3-gold-driver                               11m     746Mi    
+18:17:40
+batch-analytics-fd83e7a29ed0e873-exec-1      1969m   3904Mi   
+t3-gold-driver                               8m      747Mi    
+18:17:55
+batch-analytics-fd83e7a29ed0e873-exec-1      1967m   3904Mi   
+t3-gold-driver                               9m      746Mi    
+18:18:10
+batch-analytics-fd83e7a29ed0e873-exec-1      1967m   3904Mi   
+t3-gold-driver                               9m      747Mi    
+18:18:25
+batch-analytics-fd83e7a29ed0e873-exec-1      1964m   3905Mi   
+t3-gold-driver                               9m      746Mi    
+18:18:40
+batch-analytics-fd83e7a29ed0e873-exec-1      1963m   3905Mi   
+t3-gold-driver                               9m      747Mi    
+18:18:56
+batch-analytics-fd83e7a29ed0e873-exec-1      1958m   3905Mi   
+t3-gold-driver                               11m     746Mi    
+18:19:11
+batch-analytics-fd83e7a29ed0e873-exec-1      1952m   3905Mi   
+t3-gold-driver                               9m      746Mi    
+18:19:26
+batch-analytics-fd83e7a29ed0e873-exec-1      1954m   3904Mi   
+t3-gold-driver                               10m     747Mi    
+18:19:41
+batch-analytics-fd83e7a29ed0e873-exec-1      1947m   3904Mi   
+t3-gold-driver                               8m      747Mi    
+18:19:56
+batch-analytics-fd83e7a29ed0e873-exec-1      1945m   3904Mi   
+t3-gold-driver                               20m     747Mi    
+18:20:12
+batch-analytics-fd83e7a29ed0e873-exec-1      1938m   3905Mi   
+t3-gold-driver                               23m     750Mi    
+18:20:27
+batch-analytics-fd83e7a29ed0e873-exec-1      1903m   3905Mi   
+t3-gold-driver                               27m     750Mi    
+18:20:42
+batch-analytics-fd83e7a29ed0e873-exec-1      1887m   3906Mi   
+batch-silver-b2ecb4a29efb964b-exec-1         688m    242Mi    
+t3-gold-driver                               10m     750Mi    
+18:20:57
+batch-analytics-fd83e7a29ed0e873-exec-1      1800m   3906Mi   
+batch-silver-b2ecb4a29efb964b-exec-1         394m    433Mi    
+t3-gold-driver                               11m     750Mi    
+18:21:13
+batch-analytics-fd83e7a29ed0e873-exec-1      1605m   3906Mi   
+batch-silver-b2ecb4a29efb964b-exec-1         845m    624Mi    
+batch-silver-b2ecb4a29efb964b-exec-2         974m    263Mi    
+t3-gold-driver                               16m     750Mi    
+18:21:28
+batch-analytics-fd83e7a29ed0e873-exec-1      1187m   3905Mi   
+batch-silver-b2ecb4a29efb964b-exec-1         505m    626Mi    
+batch-silver-b2ecb4a29efb964b-exec-2         976m    314Mi    
+batch-silver-b2ecb4a29efb964b-exec-3         949m    243Mi    
+batch-silver-b2ecb4a29efb964b-exec-4         953m    326Mi    
+t3-gold-driver                               16m     750Mi    
+18:21:43
+batch-analytics-fd83e7a29ed0e873-exec-1      1513m   3907Mi   
+batch-silver-b2ecb4a29efb964b-exec-1         420m    668Mi    
+batch-silver-b2ecb4a29efb964b-exec-2         516m    610Mi    
+batch-silver-b2ecb4a29efb964b-exec-3         434m    440Mi    
+batch-silver-b2ecb4a29efb964b-exec-4         327m    464Mi    
+t3-gold-driver                               19m     750Mi    
+18:21:59
+batch-analytics-fd83e7a29ed0e873-exec-1      995m   3907Mi   
+batch-silver-b2ecb4a29efb964b-exec-1         879m   675Mi    
+batch-silver-b2ecb4a29efb964b-exec-2         920m   644Mi    
+batch-silver-b2ecb4a29efb964b-exec-3         714m   631Mi    
+batch-silver-b2ecb4a29efb964b-exec-4         936m   640Mi    
+t3-gold-driver                               62m    754Mi    
+18:22:14
+batch-analytics-fd83e7a29ed0e873-exec-1      1765m   3907Mi   
+batch-silver-b2ecb4a29efb964b-exec-1         712m    681Mi    
+batch-silver-b2ecb4a29efb964b-exec-2         735m    648Mi    
+batch-silver-b2ecb4a29efb964b-exec-3         823m    641Mi    
+batch-silver-b2ecb4a29efb964b-exec-4         832m    659Mi    
+t3-gold-driver                               62m     754Mi    
+18:22:29
+batch-analytics-fd83e7a29ed0e873-exec-1      1823m   3906Mi   
+batch-silver-b2ecb4a29efb964b-exec-1         588m    684Mi    
+batch-silver-b2ecb4a29efb964b-exec-2         735m    648Mi    
+batch-silver-b2ecb4a29efb964b-exec-3         647m    648Mi    
+batch-silver-b2ecb4a29efb964b-exec-4         634m    651Mi    
+t3-gold-driver                               7m      754Mi    
+18:22:44
+batch-analytics-fd83e7a29ed0e873-exec-1      1813m   3907Mi   
+batch-silver-b2ecb4a29efb964b-exec-1         553m    697Mi    
+batch-silver-b2ecb4a29efb964b-exec-2         642m    663Mi    
+batch-silver-b2ecb4a29efb964b-exec-3         584m    650Mi    
+batch-silver-b2ecb4a29efb964b-exec-4         507m    656Mi    
+t3-gold-driver                               7m      754Mi    
+18:23:00
+batch-analytics-fd83e7a29ed0e873-exec-1      1838m   3907Mi   
+batch-silver-b2ecb4a29efb964b-exec-1         626m    705Mi    
+batch-silver-b2ecb4a29efb964b-exec-2         463m    661Mi    
+batch-silver-b2ecb4a29efb964b-exec-3         586m    669Mi    
+batch-silver-b2ecb4a29efb964b-exec-4         507m    656Mi    
+t3-gold-driver                               7m      754Mi    
+18:23:15
+batch-analytics-fd83e7a29ed0e873-exec-1      1845m   3906Mi   
+batch-silver-b2ecb4a29efb964b-exec-1         808m    714Mi    
+batch-silver-b2ecb4a29efb964b-exec-2         791m    678Mi    
+batch-silver-b2ecb4a29efb964b-exec-3         799m    677Mi    
+batch-silver-b2ecb4a29efb964b-exec-4         722m    676Mi    
+t3-gold-driver                               7m      754Mi    
+18:23:31
+batch-analytics-fd83e7a29ed0e873-exec-1      1830m   3906Mi   
+batch-silver-b2ecb4a29efb964b-exec-1         677m    716Mi    
+batch-silver-b2ecb4a29efb964b-exec-2         743m    678Mi    
+batch-silver-b2ecb4a29efb964b-exec-3         672m    671Mi    
+batch-silver-b2ecb4a29efb964b-exec-4         760m    688Mi    
+t3-gold-driver                               8m      754Mi    
+18:23:46
+batch-analytics-fd83e7a29ed0e873-exec-1      1788m   3907Mi   
+batch-silver-b2ecb4a29efb964b-exec-1         549m    718Mi    
+batch-silver-b2ecb4a29efb964b-exec-2         630m    681Mi    
+batch-silver-b2ecb4a29efb964b-exec-3         569m    684Mi    
+batch-silver-b2ecb4a29efb964b-exec-4         577m    689Mi    
+t3-gold-driver                               17m     754Mi    
+18:24:01
+batch-analytics-fd83e7a29ed0e873-exec-1      1800m   3907Mi   
+batch-silver-b2ecb4a29efb964b-exec-1         469m    719Mi    
+batch-silver-b2ecb4a29efb964b-exec-2         551m    682Mi    
+batch-silver-b2ecb4a29efb964b-exec-3         484m    675Mi    
+batch-silver-b2ecb4a29efb964b-exec-4         501m    690Mi    
+t3-gold-driver                               10m     754Mi    
+18:24:16
+batch-analytics-fd83e7a29ed0e873-exec-1      1832m   3907Mi   
+batch-silver-b2ecb4a29efb964b-exec-1         469m    719Mi    
+batch-silver-b2ecb4a29efb964b-exec-2         494m    719Mi    
+batch-silver-b2ecb4a29efb964b-exec-3         713m    830Mi    
+batch-silver-b2ecb4a29efb964b-exec-4         561m    761Mi    
+t3-gold-driver                               6m      754Mi    
+18:24:32
+batch-analytics-fd83e7a29ed0e873-exec-1      1823m   3906Mi   
+batch-silver-b2ecb4a29efb964b-exec-1         814m    862Mi    
+batch-silver-b2ecb4a29efb964b-exec-2         917m    804Mi    
+batch-silver-b2ecb4a29efb964b-exec-3         875m    956Mi    
+batch-silver-b2ecb4a29efb964b-exec-4         926m    810Mi    
+t3-gold-driver                               8m      754Mi    
+18:24:47
+batch-analytics-fd83e7a29ed0e873-exec-1      1820m   3907Mi   
+batch-silver-b2ecb4a29efb964b-exec-1         832m    864Mi    
+batch-silver-b2ecb4a29efb964b-exec-2         815m    808Mi    
+batch-silver-b2ecb4a29efb964b-exec-3         891m    995Mi    
+batch-silver-b2ecb4a29efb964b-exec-4         828m    812Mi    
+t3-gold-driver                               15m     754Mi    
+18:25:02
+batch-analytics-fd83e7a29ed0e873-exec-1      1767m   3906Mi   
+batch-silver-b2ecb4a29efb964b-exec-1         785m    868Mi    
+batch-silver-b2ecb4a29efb964b-exec-2         706m    810Mi    
+batch-silver-b2ecb4a29efb964b-exec-3         728m    996Mi    
+batch-silver-b2ecb4a29efb964b-exec-4         770m    816Mi    
+t3-gold-driver                               8m      754Mi    
+18:25:18
+batch-analytics-fd83e7a29ed0e873-exec-1      1730m   3906Mi   
+batch-silver-b2ecb4a29efb964b-exec-1         675m    869Mi    
+batch-silver-b2ecb4a29efb964b-exec-2         602m    811Mi    
+batch-silver-b2ecb4a29efb964b-exec-3         547m    997Mi    
+batch-silver-b2ecb4a29efb964b-exec-4         635m    817Mi    
+t3-gold-driver                               8m      754Mi    
+18:25:33
+batch-analytics-fd83e7a29ed0e873-exec-1      1729m   3907Mi   
+batch-silver-b2ecb4a29efb964b-exec-1         504m    869Mi    
+batch-silver-b2ecb4a29efb964b-exec-2         410m    811Mi    
+batch-silver-b2ecb4a29efb964b-exec-3         421m    997Mi    
+batch-silver-b2ecb4a29efb964b-exec-4         437m    818Mi    
+t3-gold-driver                               16m     754Mi    
+18:25:48
+batch-analytics-fd83e7a29ed0e873-exec-1      1734m   3907Mi   
+batch-silver-b2ecb4a29efb964b-exec-1         392m    867Mi    
+batch-silver-b2ecb4a29efb964b-exec-2         384m    812Mi    
+batch-silver-b2ecb4a29efb964b-exec-3         409m    1013Mi   
+batch-silver-b2ecb4a29efb964b-exec-4         419m    838Mi    
+t3-gold-driver                               16m     754Mi    
+18:26:04
+batch-analytics-fd83e7a29ed0e873-exec-1      1848m   3907Mi   
+batch-silver-b2ecb4a29efb964b-exec-1         961m    1084Mi   
+batch-silver-b2ecb4a29efb964b-exec-2         787m    1045Mi   
+batch-silver-b2ecb4a29efb964b-exec-3         975m    1106Mi   
+batch-silver-b2ecb4a29efb964b-exec-4         965m    1055Mi   
+t3-gold-driver                               8m      754Mi    
+18:26:19
+batch-analytics-fd83e7a29ed0e873-exec-1      1848m   3907Mi   
+batch-silver-b2ecb4a29efb964b-exec-1         734m    1123Mi   
+batch-silver-b2ecb4a29efb964b-exec-2         793m    1082Mi   
+batch-silver-b2ecb4a29efb964b-exec-3         543m    1135Mi   
+batch-silver-b2ecb4a29efb964b-exec-4         755m    1150Mi   
+t3-gold-driver                               8m      754Mi    
+18:26:34
+batch-analytics-fd83e7a29ed0e873-exec-1      1894m   3907Mi   
+batch-silver-b2ecb4a29efb964b-exec-1         928m    1431Mi   
+batch-silver-b2ecb4a29efb964b-exec-2         14m     1082Mi   
+batch-silver-b2ecb4a29efb964b-exec-3         4m      1135Mi   
+batch-silver-b2ecb4a29efb964b-exec-4         994m    1360Mi   
+t3-gold-driver                               11m     754Mi    
+18:26:49
+batch-analytics-fd83e7a29ed0e873-exec-1      1926m   3907Mi   
+batch-silver-b2ecb4a29efb964b-exec-1         905m    1434Mi   
+batch-silver-b2ecb4a29efb964b-exec-2         396m    1105Mi   
+batch-silver-b2ecb4a29efb964b-exec-3         231m    1156Mi   
+batch-silver-b2ecb4a29efb964b-exec-4         534m    1361Mi   
+t3-gold-driver                               11m     754Mi    
+18:27:05
+batch-analytics-fd83e7a29ed0e873-exec-1      1775m   3907Mi   
+batch-silver-b2ecb4a29efb964b-exec-1         687m    1436Mi   
+batch-silver-b2ecb4a29efb964b-exec-2         853m    1119Mi   
+batch-silver-b2ecb4a29efb964b-exec-3         916m    1158Mi   
+batch-silver-b2ecb4a29efb964b-exec-4         594m    1362Mi   
+t3-gold-driver                               8m      754Mi    
+18:27:20
+batch-analytics-fd83e7a29ed0e873-exec-1      1753m   3907Mi   
+batch-silver-b2ecb4a29efb964b-exec-1         380m    1437Mi   
+batch-silver-b2ecb4a29efb964b-exec-2         853m    1119Mi   
+batch-silver-b2ecb4a29efb964b-exec-3         651m    1177Mi   
+batch-silver-b2ecb4a29efb964b-exec-4         489m    1359Mi   
+t3-gold-driver                               16m     754Mi    
+18:27:35
+batch-analytics-fd83e7a29ed0e873-exec-1      1726m   3907Mi   
+batch-silver-b2ecb4a29efb964b-exec-1         419m    1438Mi   
+batch-silver-b2ecb4a29efb964b-exec-2         479m    1120Mi   
+batch-silver-b2ecb4a29efb964b-exec-3         445m    1168Mi   
+batch-silver-b2ecb4a29efb964b-exec-4         489m    1359Mi   
+t3-gold-driver                               10m     754Mi    
+18:27:51
+batch-analytics-fd83e7a29ed0e873-exec-1      1743m   3907Mi   
+batch-silver-b2ecb4a29efb964b-exec-1         452m    1438Mi   
+batch-silver-b2ecb4a29efb964b-exec-2         487m    1128Mi   
+batch-silver-b2ecb4a29efb964b-exec-3         479m    1175Mi   
+batch-silver-b2ecb4a29efb964b-exec-4         493m    1366Mi   
+t3-gold-driver                               7m      754Mi    
+18:28:06
+batch-analytics-fd83e7a29ed0e873-exec-1      1743m   3907Mi   
+batch-silver-b2ecb4a29efb964b-exec-1         382m    1447Mi   
+batch-silver-b2ecb4a29efb964b-exec-2         487m    1128Mi   
+batch-silver-b2ecb4a29efb964b-exec-3         445m    1177Mi   
+batch-silver-b2ecb4a29efb964b-exec-4         410m    1374Mi   
+t3-gold-driver                               13m     754Mi    
+18:28:21
+batch-analytics-fd83e7a29ed0e873-exec-1      1729m   3907Mi   
+batch-silver-b2ecb4a29efb964b-exec-1         493m    1442Mi   
+batch-silver-b2ecb4a29efb964b-exec-2         401m    1130Mi   
+batch-silver-b2ecb4a29efb964b-exec-3         571m    1183Mi   
+batch-silver-b2ecb4a29efb964b-exec-4         575m    1372Mi   
+t3-gold-driver                               13m     754Mi    
+18:28:36
+batch-analytics-fd83e7a29ed0e873-exec-1      1712m   3907Mi   
+t3-gold-driver                               20m     754Mi    
+18:28:52
+batch-analytics-fd83e7a29ed0e873-exec-1      1866m   3908Mi   
+t3-gold-driver                               9m      754Mi    
+18:29:07
+batch-analytics-fd83e7a29ed0e873-exec-1      1905m   3907Mi   
+t3-gold-driver                               15m     754Mi    
+18:29:22
+batch-analytics-fd83e7a29ed0e873-exec-1      1873m   3908Mi   
+t3-gold-driver                               13m     755Mi    
+18:29:38
+batch-analytics-fd83e7a29ed0e873-exec-1      1755m   3908Mi   
+t3-gold-driver                               13m     754Mi    
+18:29:53
+batch-analytics-fd83e7a29ed0e873-exec-1      1625m   3909Mi   
+t3-gold-driver                               25m     754Mi    
+18:30:08
+batch-analytics-fd83e7a29ed0e873-exec-1      1512m   3909Mi   
+t3-gold-driver                               34m     754Mi    
+18:30:23
+batch-analytics-fd83e7a29ed0e873-exec-1      1377m   3912Mi   
+t3-gold-driver                               42m     754Mi    
+18:30:38
+batch-analytics-fd83e7a29ed0e873-exec-1      1985m   3912Mi   
+t3-gold-driver                               170m    762Mi    
+18:30:54
+batch-analytics-fd83e7a29ed0e873-exec-1      1983m   3912Mi   
+t3-gold-driver                               8m      762Mi    
+18:31:09
+batch-analytics-fd83e7a29ed0e873-exec-1      1985m   3911Mi   
+t3-gold-driver                               9m      762Mi    
+18:31:24
+batch-analytics-fd83e7a29ed0e873-exec-1      1977m   3911Mi   
+t3-gold-driver                               10m     762Mi    
+18:31:39
+batch-analytics-fd83e7a29ed0e873-exec-1      1979m   3910Mi   
+t3-gold-driver                               9m      760Mi    
+18:31:54
+batch-analytics-fd83e7a29ed0e873-exec-1      1976m   3911Mi   
+t3-gold-driver                               8m      759Mi    
+18:32:10
+batch-analytics-fd83e7a29ed0e873-exec-1      1976m   3911Mi   
+t3-gold-driver                               8m      759Mi    
+18:32:25
+batch-analytics-fd83e7a29ed0e873-exec-1      1972m   3911Mi   
+t3-gold-driver                               9m      760Mi    
+18:32:40
+batch-analytics-fd83e7a29ed0e873-exec-1      1969m   3910Mi   
+t3-gold-driver                               8m      759Mi    
+18:32:55
+batch-analytics-fd83e7a29ed0e873-exec-1      1968m   3910Mi   
+t3-gold-driver                               23m     759Mi    
+18:33:10
+batch-analytics-fd83e7a29ed0e873-exec-1      1964m   3911Mi   
+t3-gold-driver                               9m      759Mi    
+18:33:26
+batch-analytics-fd83e7a29ed0e873-exec-1      1961m   3911Mi   
+t3-gold-driver                               9m      759Mi    
+18:33:41
+batch-analytics-fd83e7a29ed0e873-exec-1      1964m   3910Mi   
+t3-gold-driver                               9m      760Mi    
+18:33:56
+batch-analytics-fd83e7a29ed0e873-exec-1      1954m   3910Mi   
+t3-gold-driver                               10m     759Mi    
+18:34:11
+batch-analytics-fd83e7a29ed0e873-exec-1      1956m   3915Mi   
+t3-gold-driver                               54m     773Mi    
+18:34:26
+batch-analytics-fd83e7a29ed0e873-exec-1      1956m   3915Mi   
+t3-gold-driver                               10m     773Mi    
+18:34:41
+batch-analytics-fd83e7a29ed0e873-exec-1      1949m   3915Mi   
+t3-gold-driver                               12m     773Mi    
+18:34:57
+batch-analytics-fd83e7a29ed0e873-exec-1      1949m   3915Mi   
+t3-gold-driver                               13m     760Mi    
+18:35:12
+batch-analytics-fd83e7a29ed0e873-exec-1      1941m   3909Mi   
+t3-gold-driver                               13m     760Mi    
+18:35:27
+batch-analytics-fd83e7a29ed0e873-exec-1      1941m   3909Mi   
+t3-gold-driver                               11m     760Mi    
+18:35:42
+batch-analytics-fd83e7a29ed0e873-exec-1      1926m   3909Mi   
+t3-gold-driver                               9m      760Mi    
+18:35:57
+batch-analytics-fd83e7a29ed0e873-exec-1      1902m   3909Mi   
+t3-gold-driver                               12m     760Mi    
+18:36:13
+batch-analytics-fd83e7a29ed0e873-exec-1      1807m   3909Mi   
+t3-gold-driver                               13m     760Mi    
+18:36:28
+batch-analytics-fd83e7a29ed0e873-exec-1      1671m   3909Mi   
+t3-gold-driver                               40m     761Mi    
+18:36:43
+batch-analytics-fd83e7a29ed0e873-exec-1      1569m   3910Mi   
+t3-gold-driver                               21m     761Mi    
+18:36:58
+batch-analytics-fd83e7a29ed0e873-exec-1      1673m   3910Mi   
+t3-gold-driver                               35m     761Mi    
+18:37:13
+batch-analytics-fd83e7a29ed0e873-exec-1      1987m   3910Mi   
+t3-gold-driver                               7m      761Mi    
+18:37:29
+batch-analytics-fd83e7a29ed0e873-exec-1      1984m   3910Mi   
+t3-gold-driver                               12m     761Mi    
+18:37:44
+batch-analytics-fd83e7a29ed0e873-exec-1      1985m   3910Mi   
+t3-gold-driver                               8m      761Mi    
+18:37:59
+batch-analytics-fd83e7a29ed0e873-exec-1      1972m   3910Mi   
+t3-gold-driver                               9m      761Mi    
+18:38:14
+batch-analytics-fd83e7a29ed0e873-exec-1      1978m   3910Mi   
+t3-gold-driver                               9m      761Mi    
+18:38:29
+batch-analytics-fd83e7a29ed0e873-exec-1      1973m   3910Mi   
+t3-gold-driver                               9m      761Mi    
+18:38:45
+batch-analytics-fd83e7a29ed0e873-exec-1      1970m   3910Mi   
+t3-gold-driver                               8m      761Mi    
+18:39:00
+batch-analytics-fd83e7a29ed0e873-exec-1      1970m   3910Mi   
+t3-gold-driver                               11m     762Mi    
+18:39:15
+batch-analytics-fd83e7a29ed0e873-exec-1      1965m   3911Mi   
+t3-gold-driver                               7m      761Mi    
+18:39:30
+batch-analytics-fd83e7a29ed0e873-exec-1      1962m   3910Mi   
+t3-gold-driver                               9m      762Mi    
+18:39:45
+batch-analytics-fd83e7a29ed0e873-exec-1      1958m   3910Mi   
+t3-gold-driver                               9m      762Mi    
+18:40:01
+batch-analytics-fd83e7a29ed0e873-exec-1      1958m   3912Mi   
+t3-gold-driver                               9m      761Mi    
+18:40:16
+batch-analytics-fd83e7a29ed0e873-exec-1      1958m   3912Mi   
+t3-gold-driver                               9m      762Mi    
+18:40:31
+batch-analytics-fd83e7a29ed0e873-exec-1      1949m   3911Mi   
+t3-gold-driver                               10m     761Mi    
+18:40:46
+batch-analytics-fd83e7a29ed0e873-exec-1      1943m   3911Mi   
+t3-gold-driver                               14m     762Mi    
+18:41:01
+batch-analytics-fd83e7a29ed0e873-exec-1      1939m   3910Mi   
+t3-gold-driver                               10m     762Mi    
+18:41:17
+batch-analytics-fd83e7a29ed0e873-exec-1      1934m   3911Mi   
+t3-gold-driver                               10m     762Mi    
+18:41:32
+batch-analytics-fd83e7a29ed0e873-exec-1      1921m   3910Mi   
+t3-gold-driver                               23m     762Mi    
+18:41:47
+batch-analytics-fd83e7a29ed0e873-exec-1      1898m   3911Mi   
+t3-gold-driver                               23m     762Mi    
+18:42:02
+batch-analytics-fd83e7a29ed0e873-exec-1      1839m   3911Mi   
+t3-gold-driver                               19m     762Mi    
+18:42:17
+batch-analytics-fd83e7a29ed0e873-exec-1      1709m   3912Mi   
+t3-gold-driver                               16m     762Mi    

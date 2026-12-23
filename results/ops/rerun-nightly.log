@@ -1,0 +1,11 @@
+2026-12-23T01:54:28Z start batch-gold
+ok  submitted SparkApplication batch-gold-run-1223015429 (template from cluster, arguments: ["--stage","indicators","--write-cassandra"])
+error batch-gold-run-1223015429 ended in state 'RUNNING' after 4614s
+make: *** [Makefile:83: batch-run] Error 1
+2026-12-23T03:11:24Z end batch-gold
+Error from server (Forbidden): sparkapplications.sparkoperator.k8s.io is forbidden: User "kubernetes-admin" cannot list resource "sparkapplications" in API group "sparkoperator.k8s.io" in the namespace "spark"
+2026-12-23T03:11:35Z start batch-stats
+JOB="batch-stats" ARGS="" WAIT="1" bash deploy/scripts/batch-run.sh
+Error from server (InternalError): error when creating "STDIN": Internal error occurred: failed calling webhook "mutate-sparkoperator-k8s-io-v1beta2-sparkapplication.sparkoperator.k8s.io": failed to call webhook: Post "https://spark-operator-webhook-svc.spark.svc:9443/mutate-sparkoperator-k8s-io-v1beta2-sparkapplication?timeout=10s": dial tcp 10.96.46.73:9443: connect: connection refused
+make: *** [Makefile:83: batch-run] Error 1
+2026-12-23T03:11:40Z end batch-stats

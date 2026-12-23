@@ -1,0 +1,22 @@
+T1 – HPA on the Streamlit serving app (deploy/scaling/serving-hpa.yaml)
+Date: 2026-12-22, load 09:38:10–09:44:10 UTC (360 s), crypto-vm, kind-crypto, PROFILE=local-ha
+Command: ~/results/T1/hpa-test.sh  (applies deploy/scaling/serving-loadgen.yaml with DURATION=360, CONCURRENCY=32)
+Setup: market-app request cpu 100m / limit 1; HPA CPU 60 %, 1–4 replicas, scale-up 2 pods/30 s (no window),
+       scale-down window 120 s, 1 pod/30 s; metrics-server 0.9.0 (15 s resolution). Load: 32 threads, new HTTP
+       connection per request to Service market-app:8501 "/" (HTML + static, served by Tornado).
+       batch-ml (1 executor) was running at the same time.
+
+Scaling events (kubectl get events, HorizontalPodAutoscaler):
+  09:38:43  1 -> 3  (cpu 816 % of request)        +33 s after load start
+  09:39:13  3 -> 4  (cpu 765 %)                   +63 s
+  09:44:10  load ends
+  09:46:48  4 -> 3, 09:47:18 -> 2, 09:47:48 -> 1  (all metrics below target; 120 s window + 1 pod / 30 s)
+Response times (loadgen 10 s windows, averaged per phase):
+  1 replica   : 178 req/s, p50 162 ms, p95 308 ms, p99 max 542 ms
+  3 replicas  : 297 req/s, p50  85 ms, p95 282 ms
+  4 replicas  : 308 req/s, p50  90 ms, p95 318 ms, p99 max 1709 ms (one window, during a pod start)
+  errors: 0 of ~104,900 requests
+Load balancing: at t=301 s the 4 replicas used 407m / 432m / 448m / 434m CPU (kubectl top) – even spread by
+  the one Service. The generator itself sat at ~0.5 CPU (Python GIL), so ~300 req/s is the generator's ceiling:
+  more replicas lowered latency (p50 162 -> 90 ms) rather than raising throughput further.
+Files: timeline.txt (replicas + HPA cpu every 15 s), hpa-watch.txt, hpa-events.txt, top-pods.txt, loadgen.jsonl

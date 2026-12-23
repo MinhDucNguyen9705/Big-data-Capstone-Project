@@ -1,0 +1,70 @@
+19:13:01
+stream-alerts                      RUNNING     1
+stream-bronze                      RUNNING     1
+stream-market                      RUNNING     1
+stream-ohlcv                       RUNNING     1
+binance-producer-7bd85bd476-gb54h    1/1   Running     0     2m4s
+coinbase-producer-767bb9c474-g5hgt   1/1   Running     0     77s
+19:14:02
+stream-alerts                      RUNNING     1
+stream-bronze                      RUNNING     1
+stream-market                      RUNNING     1
+stream-ohlcv                       RUNNING     1
+binance-producer-7bd85bd476-gb54h    1/1   Running     0     3m4s
+coinbase-producer-767bb9c474-g5hgt   1/1   Running     0     2m17s
+19:15:02
+stream-alerts                      RUNNING     1
+stream-bronze                      RUNNING     1
+stream-market                      RUNNING     1
+stream-ohlcv                       RUNNING     1
+binance-producer-7bd85bd476-gb54h    1/1   Running     0     4m4s
+coinbase-producer-767bb9c474-g5hgt   1/1   Running     0     3m17s
+19:16:02
+stream-alerts                      RUNNING     1
+stream-bronze                      RUNNING     1
+stream-market                      RUNNING     1
+stream-ohlcv                       RUNNING     1
+binance-producer-7bd85bd476-gb54h    1/1   Running     0     5m5s
+coinbase-producer-767bb9c474-g5hgt   1/1   Running     0     4m18s
+19:17:03
+stream-alerts                      RUNNING     1
+stream-bronze                      RUNNING     1
+stream-market                      RUNNING     1
+stream-ohlcv                       RUNNING     1
+binance-producer-7bd85bd476-gb54h    1/1   Running     0     6m5s
+coinbase-producer-767bb9c474-g5hgt   1/1   Running     0     5m18s
+19:18:03
+stream-alerts                      RUNNING     1
+stream-bronze                      RUNNING     1
+stream-market                      RUNNING     1
+stream-ohlcv                       RUNNING     1
+binance-producer-7bd85bd476-gb54h    1/1   Running     0     7m5s
+coinbase-producer-767bb9c474-g5hgt   1/1   Running     0     6m18s
+19:19:03
+stream-alerts                      RUNNING     1
+stream-bronze                      RUNNING     1
+stream-market                      RUNNING     1
+stream-ohlcv                       RUNNING     1
+binance-producer-7bd85bd476-gb54h    1/1   Running     0     8m6s
+coinbase-producer-767bb9c474-g5hgt   1/1   Running     0     7m19s
+19:20:04
+stream-alerts                      RUNNING     1
+stream-bronze                      RUNNING     1
+stream-market                      RUNNING     1
+stream-ohlcv                       RUNNING     1
+binance-producer-7bd85bd476-gb54h    1/1   Running     0     9m6s
+coinbase-producer-767bb9c474-g5hgt   1/1   Running     0     8m19s
+19:21:04
+stream-alerts                      RUNNING     1
+stream-bronze                      RUNNING     1
+stream-market                      RUNNING     1
+stream-ohlcv                       RUNNING     1
+binance-producer-7bd85bd476-gb54h    1/1   Running     0     10m
+coinbase-producer-767bb9c474-g5hgt   1/1   Running     0     9m19s
+19:22:04
+stream-alerts                      RUNNING     1
+stream-bronze                      RUNNING     1
+stream-market                      RUNNING     1
+stream-ohlcv                       RUNNING     1
+binance-producer-7bd85bd476-gb54h    1/1   Running     0     11m
+coinbase-producer-767bb9c474-g5hgt   1/1   Running     0     10m

@@ -1,0 +1,74 @@
+== Optimized Logical Plan ==
+Aggregate [classification#12152, name#12186], [classification#12152, name#12186, count(1) AS trades#12324L, avg(price#12130) AS avg_price#12326], Statistics(sizeInBytes=630.0 B, rowCount=10)
++- Project [price#12130, classification#12152, name#12186], Statistics(sizeInBytes=701.9 MiB, rowCount=1.34E+7)
+   +- Join Inner, (symbol#12128 = symbol#12185), Statistics(sizeInBytes=1237.8 MiB, rowCount=1.34E+7)
+      :- Project [symbol#12128, price#12130, classification#12152], Statistics(sizeInBytes=654.7 MiB, rowCount=1.20E+7)
+      :  +- Join Inner, (date#12137 = fg_date#12150), Statistics(sizeInBytes=1160.0 MiB, rowCount=1.20E+7)
+      :     :- Project [symbol#12128, price#12130, date#12137], Statistics(sizeInBytes=677.6 MiB, rowCount=1.20E+7)
+      :     :  +- Filter (((date#12137 IN (2025-09-01,2025-09-02) AND isnotnull(date#12137)) AND isnotnull(symbol#12128)) AND dynamicpruning#12331 [date#12137]), Statistics(sizeInBytes=1803.2 MiB, rowCount=1.20E+7)
+      :     :     :  +- Project [fg_date#12150, classification#12152], Statistics(sizeInBytes=150.0 B, rowCount=3)
+      :     :     :     +- Filter (fg_date#12150 IN (2025-09-01,2025-09-02) AND isnotnull(fg_date#12150)), Statistics(sizeInBytes=174.0 B, rowCount=3)
+      :     :     :        +- Relation spark_catalog.perf.fear_greed[fg_date#12150,value#12151L,classification#12152] parquet, Statistics(sizeInBytes=183.6 KiB, rowCount=3.24E+3)
+      :     :     +- Relation spark_catalog.silver.trades_bucketed[exchange#12127,symbol#12128,trade_id#12129,price#12130,qty#12131,side#12132,event_ts#12133L,ingest_ts#12134L,schema_version#12135L,event_time#12136,date#12137] parquet, Statistics(sizeInBytes=2.6 GiB, rowCount=1.81E+7)
+      :     +- Project [fg_date#12150, classification#12152], Statistics(sizeInBytes=150.0 B, rowCount=3)
+      :        +- Filter (fg_date#12150 IN (2025-09-01,2025-09-02) AND isnotnull(fg_date#12150)), Statistics(sizeInBytes=174.0 B, rowCount=3)
+      :           +- Relation spark_catalog.perf.fear_greed[fg_date#12150,value#12151L,classification#12152] parquet, Statistics(sizeInBytes=183.6 KiB, rowCount=3.24E+3)
+      +- Project [symbol#12185, name#12186], Statistics(sizeInBytes=480.0 B, rowCount=10)
+         +- Filter isnotnull(symbol#12185), Statistics(sizeInBytes=560.0 B, rowCount=10)
+            +- Relation spark_catalog.perf.asset_meta[symbol#12185,name#12186,market_cap#12187] parquet, Statistics(sizeInBytes=560.0 B, rowCount=10)
+
+== Physical Plan ==
+AdaptiveSparkPlan isFinalPlan=true
++- == Final Plan ==
+   *(4) HashAggregate(keys=[classification#12152, name#12186], functions=[count(1), avg(price#12130)], output=[classification#12152, name#12186, trades#12324L, avg_price#12326])
+   +- AQEShuffleRead coalesced
+      +- ShuffleQueryStage 2
+         +- Exchange hashpartitioning(classification#12152, name#12186, 16), ENSURE_REQUIREMENTS, [plan_id=2177]
+            +- *(3) HashAggregate(keys=[classification#12152, name#12186], functions=[partial_count(1), partial_avg(price#12130)], output=[classification#12152, name#12186, count#12335L, sum#12336, count#12337L])
+               +- *(3) Project [price#12130, classification#12152, name#12186]
+                  +- *(3) BroadcastHashJoin [symbol#12128], [symbol#12185], Inner, BuildRight, false
+                     :- *(3) Project [symbol#12128, price#12130, classification#12152]
+                     :  +- *(3) BroadcastHashJoin [date#12137], [fg_date#12150], Inner, BuildRight, false
+                     :     :- *(3) Filter isnotnull(symbol#12128)
+                     :     :  +- *(3) ColumnarToRow
+                     :     :     +- FileScan parquet spark_catalog.silver.trades_bucketed[symbol#12128,price#12130,date#12137] Batched: true, Bucketed: true, DataFilters: [isnotnull(symbol#12128)], Format: Parquet, Location: InMemoryFileIndex(2 paths)[hdfs://hdfs-namenode.storage:8020/user/spark/warehouse/silver.db/trade..., PartitionFilters: [date#12137 IN (2025-09-01,2025-09-02), isnotnull(date#12137), dynamicpruningexpression(date#1213..., PushedFilters: [IsNotNull(symbol)], ReadSchema: struct<symbol:string,price:double>, SelectedBucketsCount: 16 out of 16
+                     :     :           +- SubqueryBroadcast dynamicpruning#12331, 0, [fg_date#12150], [id=#2148]
+                     :     :              +- AdaptiveSparkPlan isFinalPlan=true
+                                          +- == Final Plan ==
+                                             BroadcastQueryStage 1
+                                             +- ReusedExchange [fg_date#12150, classification#12152], BroadcastExchange HashedRelationBroadcastMode(List(input[0, string, false]),false), [plan_id=2017]
+                                          +- == Initial Plan ==
+                                             BroadcastExchange HashedRelationBroadcastMode(List(input[0, string, false]),false), [plan_id=2145]
+                                             +- Filter (fg_date#12150 IN (2025-09-01,2025-09-02) AND isnotnull(fg_date#12150))
+                                                +- FileScan parquet spark_catalog.perf.fear_greed[fg_date#12150,classification#12152] Batched: true, DataFilters: [fg_date#12150 IN (2025-09-01,2025-09-02), isnotnull(fg_date#12150)], Format: Parquet, Location: InMemoryFileIndex(1 paths)[hdfs://hdfs-namenode.storage:8020/lake/_profile/performance/tables/fea..., PartitionFilters: [], PushedFilters: [In(fg_date, [2025-09-01,2025-09-02]), IsNotNull(fg_date)], ReadSchema: struct<fg_date:string,classification:string>
+                     :     +- BroadcastQueryStage 0
+                     :        +- BroadcastExchange HashedRelationBroadcastMode(List(input[0, string, false]),false), [plan_id=2017]
+                     :           +- *(1) Filter (fg_date#12150 IN (2025-09-01,2025-09-02) AND isnotnull(fg_date#12150))
+                     :              +- *(1) ColumnarToRow
+                     :                 +- FileScan parquet spark_catalog.perf.fear_greed[fg_date#12150,classification#12152] Batched: true, DataFilters: [fg_date#12150 IN (2025-09-01,2025-09-02), isnotnull(fg_date#12150)], Format: Parquet, Location: InMemoryFileIndex(1 paths)[hdfs://hdfs-namenode.storage:8020/lake/_profile/performance/tables/fea..., PartitionFilters: [], PushedFilters: [In(fg_date, [2025-09-01,2025-09-02]), IsNotNull(fg_date)], ReadSchema: struct<fg_date:string,classification:string>
+                     +- BroadcastQueryStage 1
+                        +- BroadcastExchange HashedRelationBroadcastMode(List(input[0, string, false]),false), [plan_id=2034]
+                           +- *(2) Filter isnotnull(symbol#12185)
+                              +- *(2) ColumnarToRow
+                                 +- FileScan parquet spark_catalog.perf.asset_meta[symbol#12185,name#12186] Batched: true, DataFilters: [isnotnull(symbol#12185)], Format: Parquet, Location: InMemoryFileIndex(1 paths)[hdfs://hdfs-namenode.storage:8020/lake/_profile/performance/tables/ass..., PartitionFilters: [], PushedFilters: [IsNotNull(symbol)], ReadSchema: struct<symbol:string,name:string>
++- == Initial Plan ==
+   HashAggregate(keys=[classification#12152, name#12186], functions=[count(1), avg(price#12130)], output=[classification#12152, name#12186, trades#12324L, avg_price#12326])
+   +- Exchange hashpartitioning(classification#12152, name#12186, 16), ENSURE_REQUIREMENTS, [plan_id=1979]
+      +- HashAggregate(keys=[classification#12152, name#12186], functions=[partial_count(1), partial_avg(price#12130)], output=[classification#12152, name#12186, count#12335L, sum#12336, count#12337L])
+         +- Project [price#12130, classification#12152, name#12186]
+            +- BroadcastHashJoin [symbol#12128], [symbol#12185], Inner, BuildRight, false
+               :- Project [symbol#12128, price#12130, classification#12152]
+               :  +- BroadcastHashJoin [date#12137], [fg_date#12150], Inner, BuildRight, false
+               :     :- Filter isnotnull(symbol#12128)
+               :     :  +- FileScan parquet spark_catalog.silver.trades_bucketed[symbol#12128,price#12130,date#12137] Batched: true, Bucketed: true, DataFilters: [isnotnull(symbol#12128)], Format: Parquet, Location: InMemoryFileIndex(2 paths)[hdfs://hdfs-namenode.storage:8020/user/spark/warehouse/silver.db/trade..., PartitionFilters: [date#12137 IN (2025-09-01,2025-09-02), isnotnull(date#12137), dynamicpruningexpression(date#1213..., PushedFilters: [IsNotNull(symbol)], ReadSchema: struct<symbol:string,price:double>, SelectedBucketsCount: 16 out of 16
+               :     :        +- SubqueryAdaptiveBroadcast dynamicpruning#12331, 0, true, Project [fg_date#12150, classification#12152], [fg_date#12150]
+               :     :           +- AdaptiveSparkPlan isFinalPlan=false
+               :     :              +- Filter (fg_date#12150 IN (2025-09-01,2025-09-02) AND isnotnull(fg_date#12150))
+               :     :                 +- FileScan parquet spark_catalog.perf.fear_greed[fg_date#12150,classification#12152] Batched: true, DataFilters: [fg_date#12150 IN (2025-09-01,2025-09-02), isnotnull(fg_date#12150)], Format: Parquet, Location: InMemoryFileIndex(1 paths)[hdfs://hdfs-namenode.storage:8020/lake/_profile/performance/tables/fea..., PartitionFilters: [], PushedFilters: [In(fg_date, [2025-09-01,2025-09-02]), IsNotNull(fg_date)], ReadSchema: struct<fg_date:string,classification:string>
+               :     +- BroadcastExchange HashedRelationBroadcastMode(List(input[0, string, false]),false), [plan_id=1970]
+               :        +- Filter (fg_date#12150 IN (2025-09-01,2025-09-02) AND isnotnull(fg_date#12150))
+               :           +- FileScan parquet spark_catalog.perf.fear_greed[fg_date#12150,classification#12152] Batched: true, DataFilters: [fg_date#12150 IN (2025-09-01,2025-09-02), isnotnull(fg_date#12150)], Format: Parquet, Location: InMemoryFileIndex(1 paths)[hdfs://hdfs-namenode.storage:8020/lake/_profile/performance/tables/fea..., PartitionFilters: [], PushedFilters: [In(fg_date, [2025-09-01,2025-09-02]), IsNotNull(fg_date)], ReadSchema: struct<fg_date:string,classification:string>
+               +- BroadcastExchange HashedRelationBroadcastMode(List(input[0, string, false]),false), [plan_id=1974]
+                  +- Filter isnotnull(symbol#12185)
+                     +- FileScan parquet spark_catalog.perf.asset_meta[symbol#12185,name#12186] Batched: true, DataFilters: [isnotnull(symbol#12185)], Format: Parquet, Location: InMemoryFileIndex(1 paths)[hdfs://hdfs-namenode.storage:8020/lake/_profile/performance/tables/ass..., PartitionFilters: [], PushedFilters: [IsNotNull(symbol)], ReadSchema: struct<symbol:string,name:string>
+

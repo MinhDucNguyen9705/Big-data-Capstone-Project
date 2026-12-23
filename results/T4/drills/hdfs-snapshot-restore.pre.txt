@@ -1,0 +1,11 @@
+crypto-control-plane   323m    4%    2580Mi   8%    
+crypto-worker          926m    11%   9342Mi   29%   
+crypto-worker2         1680m   21%   9274Mi   28%   
+batch-silver-1797967200005778072         COMPLETED   1     2026-12-22T19:20:00Z   2026-12-22T19:28:57Z   46m
+stream-alerts                            RUNNING     1     2026-12-22T18:59:38Z   <no value>             66m
+stream-bronze                            RUNNING     1     2026-12-22T19:27:34Z   <no value>             66m
+stream-market                            RUNNING     1     2026-12-22T18:59:46Z   <no value>             66m
+stream-ohlcv                             RUNNING     1     2026-12-22T19:27:44Z   <no value>             66m
+t2-perf                                  COMPLETED   1     2026-12-22T16:45:57Z   2026-12-22T16:53:32Z   3h20m
+t3-gold                                  COMPLETED   1     2026-12-22T18:50:05Z   2026-12-22T18:59:17Z   75m
+udf-benchmark-run-1222193827             COMPLETED   1     2026-12-22T19:38:27Z   2026-12-22T20:02:06Z   27m

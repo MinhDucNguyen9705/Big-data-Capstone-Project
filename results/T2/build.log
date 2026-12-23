@@ -1,0 +1,5 @@
+sha256:43f3fb84a8cbb7f2bdae2fb186bbd28c9c5bc28b349b40d35bfdf36ae8edc1a2
+ok  loaded into crypto-control-plane: cryptopipe-spark:t2-c7ad983
+ok  loaded into crypto-worker2: cryptopipe-spark:t2-c7ad983
+ok  loaded into crypto-worker: cryptopipe-spark:t2-c7ad983
+BUILD_OK

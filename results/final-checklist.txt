@@ -1,0 +1,130 @@
+Final checklist: IT4043E milestone-project guideline items -> code (file:line) -> evidence (~/results, ~/m2-evidence)
+Generated 2026-12-23. The code references point to the integration of all task branches (local/t6-integration = main +
+final/T1..T6). Paths are relative to the repo; line numbers are from that integration tree.
+Status: DONE = implemented and measured/demonstrated; PARTIAL = implemented, evidence limited; MISSING = not done.
+
+=== Spark requirements ===
+1a Window functions / advanced aggregations   DONE
+   src/cryptopipe/jobs/batch_analytics.py:26 (Window by symbol: returns, SMA/EMA, RSI, Bollinger, VWAP)
+   src/cryptopipe/serving/statistics.py:83 (daily_stats), :68 (lag over window)
+   evidence: T3 run 1 indicators_1m 10,549,291 / indicators_1h 176,030 rows (~/results/T3/summary.txt)
+1b Pivot and unpivot                          DONE (T3)
+   src/cryptopipe/jobs/batch_analytics.py:101 close_matrix (pivot, explicit values), :114 unpivot (stack), :122 round trip
+   consumer: src/cryptopipe/serving/views.py normalized_closes + app Market tab
+   evidence: close_matrix_1h 17,603 h x 10 symbols, unpivot round trip 176,030 = indicators_1h (~/results/T3/summary.txt)
+1c Custom aggregation functions               DONE
+   src/cryptopipe/jobs/batch_analytics.py:139 _realized_volatility (grouped-agg pandas_udf)
+   evidence: gold indicators runs (T3 run 1; ~/m2-evidence/d2-gold-indicators.txt)
+2a Multiple stages of transformations         DONE
+   bronze -> silver -> gold chain: src/cryptopipe/jobs/batch_silver.py:187 run_kind, batch_analytics.py:147 build_indicators
+   evidence: ~/results/T1/data-scaling (silver 1/7/30 days), ~/results/T3
+2b Chaining complex operations                DONE
+   batch_analytics.py:147 build_indicators (window chain), stream_ohlcv dedupe -> candles -> gold -> latest price
+2c Custom UDFs for business logic             DONE (T3 wires the fastest into the pipeline)
+   src/cryptopipe/udfs/business.py:57 whale_tier_native (+ python/arrow/pandas variants)
+   used in: src/cryptopipe/transforms/alerts.py:175 (stream_alerts tier), src/cryptopipe/jobs/batch_silver.py:132 (symbols)
+   evidence: ~/results/T4/udf-benchmark/summary.txt (14.8M rows; native 3.3-11.4x faster, 0 mismatches)
+3a Broadcast joins                            DONE
+   batch_analytics.py:305 trades x broadcast(metadata); src/cryptopipe/ml/features.py:100
+   evidence: plans in ~/results/T3/run1-4d81ea3/t3-gold-driver-full.log ("broadcast trades x CoinGecko metadata plan")
+3b Sort-merge joins                           DONE
+   batch_analytics.py:348 Binance x Coinbase minute join (merge hint, explicit repartition/sort); :322 salted skew join
+   evidence: same driver log (SortMergeJoin in the formatted plans); ~/m2-evidence/d3-join-plans.txt
+3c Multiple-join optimization                 DONE (T2, T3)
+   batch_analytics.py:359 spread x Fear&Greed x metadata, references read from Kafka (T3)
+   batch_analytics.py:489 _cbo_experiment: CBO / join reorder on analyzed catalog tables
+   evidence: multi-join 10,266 / 10,957 rows (T3); CBO 9.84 -> 8.13 s, both explain("cost") in ~/results/T2/plans/
+4a Partition pruning and bucketing            DONE (T2)
+   batch_analytics.py:398 pruning experiment; batch_silver.py:120 silver.trades_bucketed (16 buckets, Hive)
+   evidence: ~/results/T2/summary.txt (12 vs 96 files, 1.58 vs 5.75 s; bucketed join 0 vs 2 Exchanges)
+4b Caching and persistence                    DONE (T2)
+   src/cryptopipe/jobs/_perf.py:111 measure_cache (warm-up + timed, sizes); batch_analytics.py:293 persist in joins (T3)
+   evidence: T2 cache matrix none/MEMORY_ONLY/MEMORY_AND_DISK/DISK_ONLY; T3 joins 57 -> 9.4 min with persist
+4c Query optimization and execution plans     DONE (T2)
+   _perf.py:85 explain_string; shuffle partitions 8/64/200 + AQE; plans saved
+   evidence: ~/results/T2/plans/*.txt, performance/plans.jsonl; AQE 1.31 s vs 3.19 s at 200 partitions
+5a Structured Streaming, output modes         DONE
+   src/cryptopipe/jobs/streaming.py:116 (append/update), stream_market.py:78 (complete: top movers)
+   evidence: ~/results/T4/stack-30min/summary.txt (4 streams, 30 min, lag 0)
+5b Watermarking and late data                 DONE
+   src/cryptopipe/jobs/stream_ohlcv.py:72 candle watermark; src/cryptopipe/transforms/dedupe.py:15
+   evidence: ~/results/T4/watermarks/summary.txt (10 s / 30 s / 2 min: 400 / 300 / 200 late rows dropped)
+5c State management, exactly-once            DONE
+   src/cryptopipe/transforms/alerts.py:183 applyInPandasWithState; tests/integration/test_exactly_once.py:47
+   evidence: ~/results/T4/exactly-once/summary.txt (PASSED); drills stream-driver-kill and namenode-down: 0 dup / 0 gaps
+6a MLlib                                      DONE
+   src/cryptopipe/ml/clusters.py:17 (KMeans pipeline), src/cryptopipe/jobs/batch_ml.py (GBT + baselines)
+   evidence: ~/results/T4/batch-ml/summary.txt (AUC 0.5396 vs majority 0.5000 / logistic 0.5466; silhouette 0.4768)
+6b GraphFrames                                DONE
+   src/cryptopipe/graph/market.py:179 pageRank, :149 motif find (arbitrage); graph/correlation.py:20
+   evidence: ~/results/T4/batch-graph/summary.txt (0 net-positive cycles; PageRank; 1 component of 10)
+6c Statistics, time series                    DONE
+   src/cryptopipe/serving/statistics.py:83 daily_stats, :146 correlations; jobs/batch_stats.py:83 autocorrelation
+   evidence: ~/m2-evidence (E1 stats), Cassandra daily_stats; Streamlit Statistics tab
+
+=== Architecture, stack, deployment ===
+A1 Lambda architecture                        DONE  docs/architecture.md section 2 (diagram updated T6)
+A2 End-to-end ingestion -> processing -> storage -> visualization   DONE
+   evidence: ~/results/T4/stack-30min (live feeds -> Kafka -> Spark -> HDFS/Cassandra -> Grafana/Streamlit)
+S1 Spark (PySpark)                            DONE  spark-operator 2.5.2, Spark 3.5.9
+S2 HDFS                                       DONE  deploy/hdfs (local-ha: 3 DataNodes, replication 3)
+S3 Kafka                                      DONE  deploy/kafka (Strimzi, KRaft, 3 brokers RF 3)
+S4 NoSQL                                      DONE  Cassandra (cql/schema.cql)
+S5 Kubernetes                                 DONE  kind on a GCP VM (deploy/kind, deploy/scripts); not a managed cloud cluster
+Clean-cluster deploy with every flag + SECURE=1   DONE (T6), after 2 fixes it found
+   fresh kind cluster crypto-t6: make cluster-up build-images deploy WITH_JOBS=1 WITH_SERVING=1 WITH_LOGGING=1
+   WITH_SCALING=1 SECURE=1 -> deploy 174 s; smoke 19/19 PASS; security 25/25 PASS; serving live gate PASS, Grafana
+   19 PASS / 6 EMPTY / 0 FAIL; batch-silver with dynamic allocation COMPLETED; HPA, metrics-server, Loki working.
+   Fixes: T3 9b898f3 (stale lake-dirs.generated.txt + test), T6 709ef85 (A5 NetworkPolicies applied before E's
+   podSelector {} policies, which cut spark/monitoring/storage off from DNS and the API server on a fresh deploy).
+   WITH_AVRO=1 is refused under SECURE=1 by design (verified on the PLAINTEXT team cluster, T5).
+   evidence: ~/results/T6/summary.txt
+Report sections (problem, architecture/diagrams, implementation/config/deployment/monitoring, lessons): docs/architecture.md,
+   docs/data.md, docs/deployment.md, deploy/README.md; the written report itself is separate (not in this task).
+
+=== Lesson categories (evidence for each lesson) ===
+L1 Data ingestion: multiple sources; data quality; late data; duplicates/versioning     DONE
+   2 WebSockets + 2 REST + archive CSV; DLQ; dedupe watermark; schema_version + Avro BACKWARD evolution (T5)
+   evidence: ~/results/T5/summary.txt, T4 watermarks, drills (0 duplicates)
+L2 Spark processing: job optimization; memory; partition tuning; CBO                    DONE
+   evidence: T1 data scaling (write OOM at 7 days, 3/2/1/1 date hash, fixed by --write-partitions), T2 CBO, T3 persist
+L3 Stream processing: exactly-once; windowing; state; recovery                          DONE
+   evidence: T4 exactly-once, watermarks, drills (driver kill, NameNode down)
+L4 Data storage: formats; partitioning; compression; hot/cold                           DONE
+   Parquet partitioned by date, bucketed table, Cassandra hot views vs HDFS cold lake; T2 pruning numbers;
+   incident 2026-12-23: event logs filled the disk (~/results/incident-2026-12-23-disk-full.txt)
+L5 System integration: service discovery; error handling; circuit breaker; load balancing   DONE
+   K8s Services/DNS; DLQ + retries; circuit breaker src/cryptopipe/ingest/http.py:61; HPA behind one Service
+   evidence: T1 HPA load spread 407/432/448/434m; T4 broker-down (producer retries, 0 delivery errors)
+L6 Performance optimization: caching; query optimization; resources; bottlenecks        DONE
+   evidence: T2 matrix; T3 joins 6.1x; T1 vertical vs horizontal; T1 replayer bottleneck (prefill mode)
+L7 Monitoring & debugging: metrics; alerts; logs; root cause                            DONE
+   Prometheus/Alertmanager/Grafana, Loki + Alloy (WITH_LOGGING=1)
+   evidence: T4 stack-30min (Prometheus range queries), root causes of the three VM incidents (T1 freeze, disk full,
+   network loss) in ~/results/T1/data-scaling/summary.txt and ~/results/incident-2026-12-23-disk-full.txt
+L8 Scaling: horizontal vs vertical; auto-scaling; resource planning; cost               DONE (cost as VM-hours)
+   evidence: ~/results/T1/summary.txt (HPA, dynamic allocation, stream matrix, 1x4c vs 4x1c, 1/7/30 days)
+   cost: VM-hours per run listed; the e2-standard-8 hourly price must be supplied (not fetchable from the VM)
+L9 Data quality & testing: validation; unit/integration/performance tests               DONE
+   pydantic contracts + quarantine; make test (389 passed, 2 skipped on the integration tree); tests/integration;
+   performance tests T1/T2/T4
+L10 Security & governance: access control; encryption; audit; compliance                DONE (T6 clean cluster)
+   deploy/security (Kafka TLS + SCRAM + ACLs, NetworkPolicies, RBAC, Cassandra auth, HDFS permissions, API audit log)
+   evidence: ~/results/T6/security.log 25/25 PASS on a fresh SECURE=1 cluster; audit log 8,379 lines in 15 min.
+   Compliance is limited to these controls (no data classification or retention policy); team cluster runs PLAINTEXT.
+L11 Fault tolerance: recovery; replication; backup; DR                                  DONE
+   evidence: ~/results/T4/drills/summary.txt (six drills, all recovered, 0 lost), HDFS snapshot restore,
+   Kafka RF 3 / min ISR 2, checkpoints; single NameNode / single Cassandra remain SPOFs
+
+=== Missing / limits ===
+* Cost is VM-hours only: multiply by the e2-standard-8 on-demand price for asia-southeast1 (not fetchable from the VM).
+* Kubernetes is kind on one GCP VM, not a managed cloud cluster; PROFILE=cloud is written but not run.
+* No screenshots of the UIs were taken (Grafana, Spark UI, Streamlit); evidence is CLI output, logs and CSVs.
+* Single NameNode and single Cassandra node remain SPOFs (drills show recovery, not failover).
+* Streaming event logs grow without bound (.inprogress files of long-running apps); they filled the disk on
+  2026-12-23. Mitigated by replication 1 on /spark-events; spark.eventLog.rolling.enabled is recommended, not applied.
+* Nightly batch-gold/stats/ml of 2026-12-23 failed during that incident; they rebuild at the next schedule.
+* Exactly-once run, batch-ml and batch-graph evidence date from 2026-12-21 (not repeated on the final tree).
+* Multi-day silver rebuilds need --write-partitions and spark.sql.shuffle.partitions of about 8 x days (deploy/README);
+  the hourly schedule keeps the old defaults.
+* The 30-day rebuild (364.6M rows) took 70 min on 4 x 1 core; a year (~4.4B rows) extrapolates to ~14 h.

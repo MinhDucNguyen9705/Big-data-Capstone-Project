@@ -1,0 +1,12 @@
+05:17:32 submitted ds-30d (4 x 1c x 2g+384m) args: --kind trades --dates 2025-09-01,2025-09-02,2025-09-03,2025-09-04,2025-09-05,2025-09-06,2025-09-07,2025-09-08,2025-09-09,2025-09-10,2025-09-11,2025-09-12,2025-09-13,2025-09-14,2025-09-15,2025-09-16,2025-09-17,2025-09-18,2025-09-19,2025-09-20,2025-09-21,2025-09-22,2025-09-23,2025-09-24,2025-09-25,2025-09-26,2025-09-27,2025-09-28,2025-09-29,2025-09-30 --no-bucketed --write-partitions 240
+ds-30d state=COMPLETED wall_s=4231 job_time_s=4195.6 executors=4 cores=1 mem=2g+384m times=2026-12-23T05:17:32Z 2026-12-23T06:27:49Z
+DS_DONE
+06:28:03 restoring streams
+sparkapplication.sparkoperator.k8s.io/stream-bronze created
+configmap/crypto-streaming-env unchanged
+sparkapplication.sparkoperator.k8s.io/stream-ohlcv created
+serviceaccount/cryptopipe-streaming unchanged
+role.rbac.authorization.k8s.io/cryptopipe-streaming unchanged
+rolebinding.rbac.authorization.k8s.io/cryptopipe-streaming unchanged
+sparkapplication.sparkoperator.k8s.io/stream-alerts created
+sparkapplication.sparkoperator.k8s.io/stream-market created

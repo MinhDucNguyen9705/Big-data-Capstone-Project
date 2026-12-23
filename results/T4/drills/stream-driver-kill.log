@@ -1,0 +1,14 @@
+20:09:34 T+-       before: stream-bronze RUNNING attempts=1, last batch 2146
+20:10:09 T+0.0     FAULT: kubectl delete pod stream-bronze-driver (last batch 2147)
+20:10:19 T+9.6     stream-bronze RUNNING again (new submission attempt)
+20:10:19 T+9.7     RESULT application restarted: 9.6 s (attempts 1 -> 2)
+20:10:55 T+46.2    first micro-batch of the new driver
+20:10:56 T+46.4    RESULT first batch after restart: 46.2 s (batch 2148)
+20:11:56 T+107.2   RESULT duplicate (topic,partition,offset) in bronze today: 0
+20:13:26 T+197.2   RESULT offset gaps per raw.trades partition: 0|0 3|0 4|0 9|0 10|0 11|0 
+
+== RESULT (Streaming driver killed (stream-bronze), 2026-12-22)
+  application restarted              9.6 s (attempts 1 -> 2)
+  first batch after restart          46.2 s (batch 2148)
+  duplicate (topic,partition,offset) in bronze today 0
+  offset gaps per raw.trades partition 0|0 3|0 4|0 9|0 10|0 11|0 

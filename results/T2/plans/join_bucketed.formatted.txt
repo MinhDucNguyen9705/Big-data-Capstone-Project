@@ -1,0 +1,72 @@
+== Physical Plan ==
+AdaptiveSparkPlan (11)
++- Project (10)
+   +- SortMergeJoin Inner (9)
+      :- Sort (4)
+      :  +- Project (3)
+      :     +- Filter (2)
+      :        +- Scan parquet spark_catalog.silver.trades_bucketed (1)
+      +- Sort (8)
+         +- Project (7)
+            +- Filter (6)
+               +- Scan parquet spark_catalog.silver.trades_bucketed (5)
+
+
+(1) Scan parquet spark_catalog.silver.trades_bucketed
+Output [4]: [symbol#910, trade_id#911, price#912, date#919]
+Batched: true
+Bucketed: true
+Location: InMemoryFileIndex [hdfs://hdfs-namenode.storage:8020/user/spark/warehouse/silver.db/trades_bucketed/date=2025-09-01, ... 1 entries]
+PartitionFilters: [date#919 IN (2025-09-01,2025-09-02)]
+PushedFilters: [IsNotNull(symbol), IsNotNull(trade_id)]
+ReadSchema: struct<symbol:string,trade_id:string,price:double>
+SelectedBucketsCount: 16 out of 16
+
+(2) Filter
+Input [4]: [symbol#910, trade_id#911, price#912, date#919]
+Condition : (isnotnull(symbol#910) AND isnotnull(trade_id#911))
+
+(3) Project
+Output [3]: [symbol#910, trade_id#911, price#912]
+Input [4]: [symbol#910, trade_id#911, price#912, date#919]
+
+(4) Sort
+Input [3]: [symbol#910, trade_id#911, price#912]
+Arguments: [symbol#910 ASC NULLS FIRST, trade_id#911 ASC NULLS FIRST], false, 0
+
+(5) Scan parquet spark_catalog.silver.trades_bucketed
+Output [4]: [symbol#939, trade_id#940, qty#942, date#948]
+Batched: true
+Bucketed: true
+Location: InMemoryFileIndex [hdfs://hdfs-namenode.storage:8020/user/spark/warehouse/silver.db/trades_bucketed/date=2025-09-01, ... 1 entries]
+PartitionFilters: [date#948 IN (2025-09-01,2025-09-02)]
+PushedFilters: [IsNotNull(symbol), IsNotNull(trade_id)]
+ReadSchema: struct<symbol:string,trade_id:string,qty:double>
+SelectedBucketsCount: 16 out of 16
+
+(6) Filter
+Input [4]: [symbol#939, trade_id#940, qty#942, date#948]
+Condition : (isnotnull(symbol#939) AND isnotnull(trade_id#940))
+
+(7) Project
+Output [3]: [symbol#939, trade_id#940, qty#942]
+Input [4]: [symbol#939, trade_id#940, qty#942, date#948]
+
+(8) Sort
+Input [3]: [symbol#939, trade_id#940, qty#942]
+Arguments: [symbol#939 ASC NULLS FIRST, trade_id#940 ASC NULLS FIRST], false, 0
+
+(9) SortMergeJoin
+Left keys [2]: [symbol#910, trade_id#911]
+Right keys [2]: [symbol#939, trade_id#940]
+Join type: Inner
+Join condition: None
+
+(10) Project
+Output [4]: [symbol#910, trade_id#911, price#912, qty#942]
+Input [6]: [symbol#910, trade_id#911, price#912, symbol#939, trade_id#940, qty#942]
+
+(11) AdaptiveSparkPlan
+Output [4]: [symbol#910, trade_id#911, price#912, qty#942]
+Arguments: isFinalPlan=false
+

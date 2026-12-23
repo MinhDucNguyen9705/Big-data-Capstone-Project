@@ -1,0 +1,87 @@
+16:29:51
+16:30:07
+16:30:22
+16:30:37
+batch-analytics-43d4a1a29e96bb0c-exec-1      804m    470Mi   
+batch-analytics-43d4a1a29e96bb0c-exec-2      1035m   449Mi   
+t2-perf-driver                               569m    390Mi   
+16:30:52
+batch-analytics-43d4a1a29e96bb0c-exec-1      1338m   2270Mi   
+batch-analytics-43d4a1a29e96bb0c-exec-2      792m    521Mi    
+t2-perf-driver                               791m    457Mi    
+16:31:07
+batch-analytics-43d4a1a29e96bb0c-exec-1      1691m   2357Mi   
+batch-analytics-43d4a1a29e96bb0c-exec-2      1773m   2345Mi   
+t2-perf-driver                               267m    479Mi    
+16:31:23
+batch-analytics-43d4a1a29e96bb0c-exec-1      1691m   2357Mi   
+batch-analytics-43d4a1a29e96bb0c-exec-2      1773m   2345Mi   
+t2-perf-driver                               398m    505Mi    
+16:31:38
+batch-analytics-43d4a1a29e96bb0c-exec-1      1183m   3400Mi   
+batch-analytics-43d4a1a29e96bb0c-exec-2      1509m   3392Mi   
+t2-perf-driver                               22m     505Mi    
+16:31:53
+batch-analytics-43d4a1a29e96bb0c-exec-1      1848m   3415Mi   
+batch-analytics-43d4a1a29e96bb0c-exec-2      1754m   3451Mi   
+t2-perf-driver                               88m     507Mi    
+16:32:08
+batch-analytics-43d4a1a29e96bb0c-exec-1      1069m   3474Mi   
+batch-analytics-43d4a1a29e96bb0c-exec-2      1235m   3426Mi   
+t2-perf-driver                               403m    535Mi    
+16:32:24
+batch-analytics-43d4a1a29e96bb0c-exec-1      1069m   3474Mi   
+batch-analytics-43d4a1a29e96bb0c-exec-2      1235m   3426Mi   
+t2-perf-driver                               403m    535Mi    
+16:32:39
+batch-analytics-43d4a1a29e96bb0c-exec-1      1988m   3475Mi   
+batch-analytics-43d4a1a29e96bb0c-exec-2      1986m   3426Mi   
+t2-perf-driver                               34m     529Mi    
+16:32:54
+batch-analytics-43d4a1a29e96bb0c-exec-1      1934m   3476Mi   
+batch-analytics-43d4a1a29e96bb0c-exec-2      1968m   3426Mi   
+t2-perf-driver                               34m     529Mi    
+16:33:09
+batch-analytics-43d4a1a29e96bb0c-exec-1      1958m   3471Mi   
+batch-analytics-43d4a1a29e96bb0c-exec-2      1962m   3422Mi   
+t2-perf-driver                               36m     523Mi    
+16:33:24
+batch-analytics-43d4a1a29e96bb0c-exec-1      1957m   3472Mi   
+batch-analytics-43d4a1a29e96bb0c-exec-2      1965m   3423Mi   
+t2-perf-driver                               20m     526Mi    
+16:33:40
+batch-analytics-43d4a1a29e96bb0c-exec-1      1954m   3473Mi   
+batch-analytics-43d4a1a29e96bb0c-exec-2      1965m   3423Mi   
+t2-perf-driver                               20m     526Mi    
+16:33:55
+batch-analytics-43d4a1a29e96bb0c-exec-1      1954m   3474Mi   
+batch-analytics-43d4a1a29e96bb0c-exec-2      1955m   3424Mi   
+t2-perf-driver                               18m     531Mi    
+16:34:10
+batch-analytics-43d4a1a29e96bb0c-exec-1      1953m   3474Mi   
+batch-analytics-43d4a1a29e96bb0c-exec-2      1944m   3423Mi   
+t2-perf-driver                               16m     532Mi    
+16:34:25
+batch-analytics-43d4a1a29e96bb0c-exec-1      1935m   3475Mi   
+batch-analytics-43d4a1a29e96bb0c-exec-2      1941m   3424Mi   
+t2-perf-driver                               18m     532Mi    
+16:34:41
+batch-analytics-43d4a1a29e96bb0c-exec-1      1941m   3474Mi   
+batch-analytics-43d4a1a29e96bb0c-exec-2      1930m   3424Mi   
+t2-perf-driver                               28m     532Mi    
+16:34:56
+batch-analytics-43d4a1a29e96bb0c-exec-1      1936m   3474Mi   
+batch-analytics-43d4a1a29e96bb0c-exec-2      1923m   3424Mi   
+t2-perf-driver                               18m     532Mi    
+16:35:11
+batch-analytics-43d4a1a29e96bb0c-exec-1      1910m   3476Mi   
+batch-analytics-43d4a1a29e96bb0c-exec-2      1908m   3429Mi   
+t2-perf-driver                               18m     532Mi    
+16:35:26
+batch-analytics-43d4a1a29e96bb0c-exec-1      1874m   3476Mi   
+batch-analytics-43d4a1a29e96bb0c-exec-2      1908m   3429Mi   
+t2-perf-driver                               12m     532Mi    
+16:35:41
+batch-analytics-43d4a1a29e96bb0c-exec-1      1417m   3487Mi   
+batch-analytics-43d4a1a29e96bb0c-exec-2      1585m   3430Mi   
+t2-perf-driver                               254m    560Mi    

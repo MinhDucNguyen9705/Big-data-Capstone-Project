@@ -1,0 +1,262 @@
+== Physical Plan ==
+AdaptiveSparkPlan (36)
++- == Final Plan ==
+   * HashAggregate (22)
+   +- AQEShuffleRead (21)
+      +- ShuffleQueryStage (20), Statistics(sizeInBytes=1312.0 B, rowCount=20)
+         +- Exchange (19)
+            +- * HashAggregate (18)
+               +- * Project (17)
+                  +- * BroadcastHashJoin Inner BuildRight (16)
+                     :- * Project (10)
+                     :  +- * BroadcastHashJoin Inner BuildRight (9)
+                     :     :- * Filter (3)
+                     :     :  +- * ColumnarToRow (2)
+                     :     :     +- Scan parquet spark_catalog.silver.trades_bucketed (1)
+                     :     +- BroadcastQueryStage (8), Statistics(sizeInBytes=32.0 MiB, rowCount=2)
+                     :        +- BroadcastExchange (7)
+                     :           +- * Filter (6)
+                     :              +- * ColumnarToRow (5)
+                     :                 +- Scan parquet spark_catalog.perf.fear_greed (4)
+                     +- BroadcastQueryStage (15), Statistics(sizeInBytes=32.0 MiB, rowCount=10)
+                        +- BroadcastExchange (14)
+                           +- * Filter (13)
+                              +- * ColumnarToRow (12)
+                                 +- Scan parquet spark_catalog.perf.asset_meta (11)
++- == Initial Plan ==
+   HashAggregate (35)
+   +- Exchange (34)
+      +- HashAggregate (33)
+         +- Project (32)
+            +- BroadcastHashJoin Inner BuildRight (31)
+               :- Project (28)
+               :  +- BroadcastHashJoin Inner BuildRight (27)
+               :     :- Filter (24)
+               :     :  +- Scan parquet spark_catalog.silver.trades_bucketed (23)
+               :     +- BroadcastExchange (26)
+               :        +- Filter (25)
+               :           +- Scan parquet spark_catalog.perf.fear_greed (4)
+               +- BroadcastExchange (30)
+                  +- Filter (29)
+                     +- Scan parquet spark_catalog.perf.asset_meta (11)
+
+
+(1) Scan parquet spark_catalog.silver.trades_bucketed
+Output [3]: [symbol#12128, price#12130, date#12137]
+Batched: true
+Bucketed: true
+Location: InMemoryFileIndex [hdfs://hdfs-namenode.storage:8020/user/spark/warehouse/silver.db/trades_bucketed/date=2025-09-01, ... 1 entries]
+PartitionFilters: [date#12137 IN (2025-09-01,2025-09-02), isnotnull(date#12137), dynamicpruningexpression(date#12137 IN dynamicpruning#12331)]
+PushedFilters: [IsNotNull(symbol)]
+ReadSchema: struct<symbol:string,price:double>
+SelectedBucketsCount: 16 out of 16
+
+(2) ColumnarToRow [codegen id : 3]
+Input [3]: [symbol#12128, price#12130, date#12137]
+
+(3) Filter [codegen id : 3]
+Input [3]: [symbol#12128, price#12130, date#12137]
+Condition : isnotnull(symbol#12128)
+
+(4) Scan parquet spark_catalog.perf.fear_greed
+Output [2]: [fg_date#12150, classification#12152]
+Batched: true
+Location: InMemoryFileIndex [hdfs://hdfs-namenode.storage:8020/lake/_profile/performance/tables/fear_greed]
+PushedFilters: [In(fg_date, [2025-09-01,2025-09-02]), IsNotNull(fg_date)]
+ReadSchema: struct<fg_date:string,classification:string>
+
+(5) ColumnarToRow [codegen id : 1]
+Input [2]: [fg_date#12150, classification#12152]
+
+(6) Filter [codegen id : 1]
+Input [2]: [fg_date#12150, classification#12152]
+Condition : (fg_date#12150 IN (2025-09-01,2025-09-02) AND isnotnull(fg_date#12150))
+
+(7) BroadcastExchange
+Input [2]: [fg_date#12150, classification#12152]
+Arguments: HashedRelationBroadcastMode(List(input[0, string, false]),false), [plan_id=2017]
+
+(8) BroadcastQueryStage
+Output [2]: [fg_date#12150, classification#12152]
+Arguments: 0
+
+(9) BroadcastHashJoin [codegen id : 3]
+Left keys [1]: [date#12137]
+Right keys [1]: [fg_date#12150]
+Join type: Inner
+Join condition: None
+
+(10) Project [codegen id : 3]
+Output [3]: [symbol#12128, price#12130, classification#12152]
+Input [5]: [symbol#12128, price#12130, date#12137, fg_date#12150, classification#12152]
+
+(11) Scan parquet spark_catalog.perf.asset_meta
+Output [2]: [symbol#12185, name#12186]
+Batched: true
+Location: InMemoryFileIndex [hdfs://hdfs-namenode.storage:8020/lake/_profile/performance/tables/asset_meta]
+PushedFilters: [IsNotNull(symbol)]
+ReadSchema: struct<symbol:string,name:string>
+
+(12) ColumnarToRow [codegen id : 2]
+Input [2]: [symbol#12185, name#12186]
+
+(13) Filter [codegen id : 2]
+Input [2]: [symbol#12185, name#12186]
+Condition : isnotnull(symbol#12185)
+
+(14) BroadcastExchange
+Input [2]: [symbol#12185, name#12186]
+Arguments: HashedRelationBroadcastMode(List(input[0, string, false]),false), [plan_id=2034]
+
+(15) BroadcastQueryStage
+Output [2]: [symbol#12185, name#12186]
+Arguments: 1
+
+(16) BroadcastHashJoin [codegen id : 3]
+Left keys [1]: [symbol#12128]
+Right keys [1]: [symbol#12185]
+Join type: Inner
+Join condition: None
+
+(17) Project [codegen id : 3]
+Output [3]: [price#12130, classification#12152, name#12186]
+Input [5]: [symbol#12128, price#12130, classification#12152, symbol#12185, name#12186]
+
+(18) HashAggregate [codegen id : 3]
+Input [3]: [price#12130, classification#12152, name#12186]
+Keys [2]: [classification#12152, name#12186]
+Functions [2]: [partial_count(1), partial_avg(price#12130)]
+Aggregate Attributes [3]: [count#12332L, sum#12333, count#12334L]
+Results [5]: [classification#12152, name#12186, count#12335L, sum#12336, count#12337L]
+
+(19) Exchange
+Input [5]: [classification#12152, name#12186, count#12335L, sum#12336, count#12337L]
+Arguments: hashpartitioning(classification#12152, name#12186, 16), ENSURE_REQUIREMENTS, [plan_id=2177]
+
+(20) ShuffleQueryStage
+Output [5]: [classification#12152, name#12186, count#12335L, sum#12336, count#12337L]
+Arguments: 2
+
+(21) AQEShuffleRead
+Input [5]: [classification#12152, name#12186, count#12335L, sum#12336, count#12337L]
+Arguments: coalesced
+
+(22) HashAggregate [codegen id : 4]
+Input [5]: [classification#12152, name#12186, count#12335L, sum#12336, count#12337L]
+Keys [2]: [classification#12152, name#12186]
+Functions [2]: [count(1), avg(price#12130)]
+Aggregate Attributes [2]: [count(1)#12323L, avg(price#12130)#12325]
+Results [4]: [classification#12152, name#12186, count(1)#12323L AS trades#12324L, avg(price#12130)#12325 AS avg_price#12326]
+
+(23) Scan parquet spark_catalog.silver.trades_bucketed
+Output [3]: [symbol#12128, price#12130, date#12137]
+Batched: true
+Bucketed: true
+Location: InMemoryFileIndex [hdfs://hdfs-namenode.storage:8020/user/spark/warehouse/silver.db/trades_bucketed/date=2025-09-01, ... 1 entries]
+PartitionFilters: [date#12137 IN (2025-09-01,2025-09-02), isnotnull(date#12137), dynamicpruningexpression(date#12137 IN dynamicpruning#12331)]
+PushedFilters: [IsNotNull(symbol)]
+ReadSchema: struct<symbol:string,price:double>
+SelectedBucketsCount: 16 out of 16
+
+(24) Filter
+Input [3]: [symbol#12128, price#12130, date#12137]
+Condition : isnotnull(symbol#12128)
+
+(25) Filter
+Input [2]: [fg_date#12150, classification#12152]
+Condition : (fg_date#12150 IN (2025-09-01,2025-09-02) AND isnotnull(fg_date#12150))
+
+(26) BroadcastExchange
+Input [2]: [fg_date#12150, classification#12152]
+Arguments: HashedRelationBroadcastMode(List(input[0, string, false]),false), [plan_id=1970]
+
+(27) BroadcastHashJoin
+Left keys [1]: [date#12137]
+Right keys [1]: [fg_date#12150]
+Join type: Inner
+Join condition: None
+
+(28) Project
+Output [3]: [symbol#12128, price#12130, classification#12152]
+Input [5]: [symbol#12128, price#12130, date#12137, fg_date#12150, classification#12152]
+
+(29) Filter
+Input [2]: [symbol#12185, name#12186]
+Condition : isnotnull(symbol#12185)
+
+(30) BroadcastExchange
+Input [2]: [symbol#12185, name#12186]
+Arguments: HashedRelationBroadcastMode(List(input[0, string, false]),false), [plan_id=1974]
+
+(31) BroadcastHashJoin
+Left keys [1]: [symbol#12128]
+Right keys [1]: [symbol#12185]
+Join type: Inner
+Join condition: None
+
+(32) Project
+Output [3]: [price#12130, classification#12152, name#12186]
+Input [5]: [symbol#12128, price#12130, classification#12152, symbol#12185, name#12186]
+
+(33) HashAggregate
+Input [3]: [price#12130, classification#12152, name#12186]
+Keys [2]: [classification#12152, name#12186]
+Functions [2]: [partial_count(1), partial_avg(price#12130)]
+Aggregate Attributes [3]: [count#12332L, sum#12333, count#12334L]
+Results [5]: [classification#12152, name#12186, count#12335L, sum#12336, count#12337L]
+
+(34) Exchange
+Input [5]: [classification#12152, name#12186, count#12335L, sum#12336, count#12337L]
+Arguments: hashpartitioning(classification#12152, name#12186, 16), ENSURE_REQUIREMENTS, [plan_id=1979]
+
+(35) HashAggregate
+Input [5]: [classification#12152, name#12186, count#12335L, sum#12336, count#12337L]
+Keys [2]: [classification#12152, name#12186]
+Functions [2]: [count(1), avg(price#12130)]
+Aggregate Attributes [2]: [count(1)#12323L, avg(price#12130)#12325]
+Results [4]: [classification#12152, name#12186, count(1)#12323L AS trades#12324L, avg(price#12130)#12325 AS avg_price#12326]
+
+(36) AdaptiveSparkPlan
+Output [4]: [classification#12152, name#12186, trades#12324L, avg_price#12326]
+Arguments: isFinalPlan=true
+
+===== Subqueries =====
+
+Subquery:1 Hosting operator id = 1 Hosting Expression = date#12137 IN dynamicpruning#12331
+AdaptiveSparkPlan (42)
++- == Final Plan ==
+   BroadcastQueryStage (38), Statistics(sizeInBytes=32.0 MiB, rowCount=2)
+   +- ReusedExchange (37)
++- == Initial Plan ==
+   BroadcastExchange (41)
+   +- Filter (40)
+      +- Scan parquet spark_catalog.perf.fear_greed (39)
+
+
+(37) ReusedExchange [Reuses operator id: 7]
+Output [2]: [fg_date#12150, classification#12152]
+
+(38) BroadcastQueryStage
+Output [2]: [fg_date#12150, classification#12152]
+Arguments: 1
+
+(39) Scan parquet spark_catalog.perf.fear_greed
+Output [2]: [fg_date#12150, classification#12152]
+Batched: true
+Location: InMemoryFileIndex [hdfs://hdfs-namenode.storage:8020/lake/_profile/performance/tables/fear_greed]
+PushedFilters: [In(fg_date, [2025-09-01,2025-09-02]), IsNotNull(fg_date)]
+ReadSchema: struct<fg_date:string,classification:string>
+
+(40) Filter
+Input [2]: [fg_date#12150, classification#12152]
+Condition : (fg_date#12150 IN (2025-09-01,2025-09-02) AND isnotnull(fg_date#12150))
+
+(41) BroadcastExchange
+Input [2]: [fg_date#12150, classification#12152]
+Arguments: HashedRelationBroadcastMode(List(input[0, string, false]),false), [plan_id=2145]
+
+(42) AdaptiveSparkPlan
+Output [2]: [fg_date#12150, classification#12152]
+Arguments: isFinalPlan=true
+
+

@@ -1,0 +1,8 @@
+Metrics:                                               ( current / target )
+  resource cpu on pods  (as a percentage of request):  7% (7m) / 60%
+Min replicas:                                          1
+Max replicas:                                          4
+Behavior:
+  Scale Up:
+    Stabilization Window: 0 seconds
+    Select Policy: Max

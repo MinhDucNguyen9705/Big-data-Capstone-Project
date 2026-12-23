@@ -1,0 +1,31 @@
+WARNING: log4j.properties is not found. HADOOP_CONF_DIR may be incomplete.
+WARNING: log4j.properties is not found. HADOOP_CONF_DIR may be incomplete.
+cat: Unable to write to output stream.
+ADAUSDT 52216 rows
+WARNING: log4j.properties is not found. HADOOP_CONF_DIR may be incomplete.
+cat: Unable to write to output stream.
+AVAXUSDT 27086 rows
+WARNING: log4j.properties is not found. HADOOP_CONF_DIR may be incomplete.
+cat: Unable to write to output stream.
+BNBUSDT 160927 rows
+WARNING: log4j.properties is not found. HADOOP_CONF_DIR may be incomplete.
+cat: Unable to write to output stream.
+BTCUSDT 563631 rows
+WARNING: log4j.properties is not found. HADOOP_CONF_DIR may be incomplete.
+cat: Unable to write to output stream.
+DOGEUSDT 204856 rows
+WARNING: log4j.properties is not found. HADOOP_CONF_DIR may be incomplete.
+cat: Unable to write to output stream.
+ETHUSDT 693095 rows
+WARNING: log4j.properties is not found. HADOOP_CONF_DIR may be incomplete.
+cat: Unable to write to output stream.
+LINKUSDT 43615 rows
+WARNING: log4j.properties is not found. HADOOP_CONF_DIR may be incomplete.
+cat: Unable to write to output stream.
+LTCUSDT 38558 rows
+WARNING: log4j.properties is not found. HADOOP_CONF_DIR may be incomplete.
+cat: Unable to write to output stream.
+SOLUSDT 532502 rows
+WARNING: log4j.properties is not found. HADOOP_CONF_DIR may be incomplete.
+cat: Unable to write to output stream.
+XRPUSDT 280742 rows

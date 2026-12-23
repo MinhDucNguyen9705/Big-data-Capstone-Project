@@ -1,0 +1,17 @@
+T4 – Existing experiments run and recorded (one summary.txt per experiment in this folder)
+crypto-vm e2-standard-8, kind-crypto PROFILE=local-ha unless noted. Branch final/T4-experiments (velocity row only).
+ exactly-once/   2026-12-21, disposable cluster (writes synthetic trades, so not on the shared cluster): driver SIGKILL
+                 after the Cassandra upsert -> PASSED; bronze 6 rows = 6 produced, 0 duplicates, idempotent candle rewrite
+ watermarks/     2026-12-22 19:11, local Spark: late rows dropped 400 / 300 / 200 of 1,000 at 10 s / 30 s / 2 min;
+                 state rows kept 1 / 2 / 3; median trigger 984 / 827 / 828 ms
+ drills/         2026-12-22 20:06-20:32, all six: snapshot restore 8.9 s (match); driver kill restart 9.6 s, 0 dup/gaps;
+                 broker down 0 of 360,000 lost, ISR full in 39.8 s; DataNode back 18.1 s; Cassandra outage 54.2 s,
+                 candles again at 131.6 s; NameNode safe mode off 57.6 s, streams resumed 130-158 s, 0 dup/gaps
+ udf-benchmark/  2026-12-22 19:38-20:02, 14,828,314 silver trades: native 5.42M rows/s (whale_tier) and 2.33M rows/s
+                 (normalize_symbol), 3.3-11.4x faster than Python / Arrow / pandas UDFs, 0 mismatches
+ batch-ml/       2026-12-21 (two runs, identical): GBT AUC 0.5396 vs majority 0.5000, momentum 0.4713, logistic 0.5466;
+                 KMeans k=2 silhouette 0.4768
+ batch-graph/    2026-12-21: 0 net-positive triangular arbitrage cycles (max net -49.1 bps); PageRank USD = USDT 2.7255;
+                 one correlation component of 10 symbols
+ stack-30min/    2026-12-22 15:52-16:22: 149 trades/s, offset lag 0, stream-bronze capacity ~17x the live input, no alerts
+docs/architecture.md Velocity row: filled from stack-30min + T1 (commit c242a34).

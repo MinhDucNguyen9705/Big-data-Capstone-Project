@@ -1,0 +1,6 @@
+09:38:43 LAST SEEN   TYPE     REASON              OBJECT                               MESSAGE
+09:38:43 0s          Normal   SuccessfulRescale   horizontalpodautoscaler/market-app   New size: 3; reason: cpu resource utilization (percentage of request) above target
+09:39:13 0s          Normal   SuccessfulRescale   horizontalpodautoscaler/market-app   New size: 4; reason: cpu resource utilization (percentage of request) above target
+09:46:48 0s          Normal   SuccessfulRescale   horizontalpodautoscaler/market-app   New size: 3; reason: All metrics below target
+09:47:18 0s          Normal   SuccessfulRescale   horizontalpodautoscaler/market-app   New size: 2; reason: All metrics below target
+09:47:48 0s          Normal   SuccessfulRescale   horizontalpodautoscaler/market-app   New size: 1; reason: All metrics below target

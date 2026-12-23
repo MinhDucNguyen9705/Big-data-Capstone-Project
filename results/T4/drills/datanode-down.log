@@ -1,0 +1,16 @@
+20:21:09 T+-       before: live DataNodes 3, under-replicated blocks 0, bronze=RUNNING attempts=2 ohlcv=RUNNING attempts=1
+20:21:09 T+0.0     FAULT: kubectl delete pod hdfs-datanode-2
+20:21:25 T+15.6    new hdfs-datanode-2 Ready
+20:21:25 T+15.6    RESULT new DataNode pod Ready: 15.6 s
+20:21:25 T+15.7    new hdfs-datanode-2 sent its first block report
+20:21:27 T+18.1    all 3 DataNodes live in the NameNode report
+20:21:27 T+18.1    RESULT DataNode back in the cluster (block report): 18.1 s
+20:21:29 T+20.0    under-replicated blocks back to the pre-fault level (0)
+20:21:29 T+20.1    RESULT replication back to pre-fault level (0): 20.0 s
+20:21:30 T+20.2    RESULT stream apps before / after: bronze=RUNNING attempts=2 ohlcv=RUNNING attempts=1 / bronze=RUNNING attempts=2 ohlcv=RUNNING attempts=1
+
+== RESULT (HDFS DataNode down (HOLD=0s), 2026-12-22)
+  new DataNode pod Ready             15.6 s
+  DataNode back in the cluster (block report) 18.1 s
+  replication back to pre-fault level (0) 20.0 s
+  stream apps before / after         bronze=RUNNING attempts=2 ohlcv=RUNNING attempts=1 / bronze=RUNNING attempts=2 ohlcv=RUNNING attempts=1

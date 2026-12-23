@@ -1,0 +1,21 @@
+20:27:48 T+-       before: last batch stream_bronze_raw_trades=2165 stream_ohlcv_candles=11349, bronze=RUNNING attempts=2 ohlcv=RUNNING attempts=2
+20:27:48 T+0.0     FAULT: kubectl delete pod hdfs-namenode-0
+20:28:04 T+15.8    NameNode pod Ready
+20:28:04 T+15.9    RESULT NameNode Ready: 15.8 s
+20:28:45 T+57.6    NameNode out of safe mode
+20:28:45 T+57.6    RESULT HDFS writable (safe mode off): 57.6 s
+20:28:46 T+57.9    streams now: bronze=RUNNING attempts=3 ohlcv=PENDING_RERUN attempts=3
+20:29:58 T+130.4   stream_bronze committed a new batch
+20:29:58 T+130.6   RESULT stream-bronze resumed: 130.4 s (batch 2166)
+20:30:25 T+157.5   stream_ohlcv committed a new batch
+20:30:25 T+157.7   RESULT stream-ohlcv resumed: 157.5 s (batch 11351)
+20:30:26 T+157.9   RESULT stream apps before / after: bronze=RUNNING attempts=2 ohlcv=RUNNING attempts=2 / bronze=RUNNING attempts=4 ohlcv=RUNNING attempts=4
+20:32:12 T+264.1   RESULT bronze raw.trades p0 today: duplicates|gaps: 0|0
+
+== RESULT (HDFS NameNode pod down, 2026-12-22)
+  NameNode Ready                     15.8 s
+  HDFS writable (safe mode off)      57.6 s
+  stream-bronze resumed              130.4 s (batch 2166)
+  stream-ohlcv resumed               157.5 s (batch 11351)
+  stream apps before / after         bronze=RUNNING attempts=2 ohlcv=RUNNING attempts=2 / bronze=RUNNING attempts=4 ohlcv=RUNNING attempts=4
+  bronze raw.trades p0 today: duplicates|gaps 0|0

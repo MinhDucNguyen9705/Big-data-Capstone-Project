@@ -1,0 +1,222 @@
++- SortAggregate(key=[exchange#49, symbol#50, trade_id#51], functions=[first(price#52, false), first(qty#53, false), first(side#54, false), first(event_ts#55L, false), first(ingest_ts#56L, false), first(schema_version#57L, false), first(event_time#71, false), first(date#85, false)], output=[exchange#49, symbol#50, trade_id#51, price#173, qty#175, side#177, event_ts#179L, ingest_ts#181L, schema_version#183L, event_time#187, date#189])
+   +- Sort [exchange#49 ASC NULLS FIRST, symbol#50 ASC NULLS FIRST, trade_id#51 ASC NULLS FIRST], false, 0
+      +- Exchange hashpartitioning(exchange#49, symbol#50, trade_id#51, 8), ENSURE_REQUIREMENTS, [plan_id=54]
+         +- SortAggregate(key=[exchange#49, symbol#50, trade_id#51], functions=[partial_first(price#52, false), partial_first(qty#53, false), partial_first(side#54, false), partial_first(event_ts#55L, false), partial_first(ingest_ts#56L, false), partial_first(schema_version#57L, false), partial_first(event_time#71, false), parti... MapPartitionsRDD[56] at count at NativeMethodAccessorImpl.java:0), which has no missing parents
++- SortAggregate(key=[exchange#49, symbol#50, trade_id#51], functions=[first(price#52, false), first(qty#53, false), first(side#54, false), first(event_ts#55L, false), first(ingest_ts#56L, false), first(schema_version#57L, false), first(event_time#71, false), first(date#85, false)], output=[exchange#49, symbol#50, trade_id#51, price#173, qty#175, side#177, event_ts#179L, ingest_ts#181L, schema_version#183L, event_time#187, date#189])
+   +- Sort [exchange#49 ASC NULLS FIRST, symbol#50 ASC NULLS FIRST, trade_id#51 ASC NULLS FIRST], false, 0
+      +- Exchange hashpartitioning(exchange#49, symbol#50, trade_id#51, 8), ENSURE_REQUIREMENTS, [plan_id=54]
+         +- SortAggregate(key=[exchange#49, symbol#50, trade_id#51], functions=[partial_first(price#52, false), partial_first(qty#53, false), partial_first(side#54, false), partial_first(event_ts#55L, false), partial_first(ingest_ts#56L, false), partial_first(schema_version#57L, false), partial_first(event_time#71, false), parti... MapPartitionsRDD[56] at count at NativeMethodAccessorImpl.java:0) (first 15 tasks are for partitions Vector(0, 1, 2, 3, 4, 5, 6, 7))
+26/12/22 14:19:21 ERROR TaskSchedulerImpl: Lost executor 4 on 10.244.0.11: 
+The executor with id 4 exited with exit code 137(SIGKILL, possible container OOM).
+
+
+
+The API gave the following container statuses:
+
+
+	 container name: spark-kubernetes-executor
+	 container image: docker.io/library/cryptopipe-spark:dev
+	 container state: terminated
+	 container started at: 2026-12-22T14:06:30Z
+	 container finished at: 2026-12-22T14:19:20Z
+	 exit code: 137
+	 termination reason: OOMKilled
+      
+The executor with id 4 exited with exit code 137(SIGKILL, possible container OOM).
+
+
+
+The API gave the following container statuses:
+
+
+	 container name: spark-kubernetes-executor
+	 container image: docker.io/library/cryptopipe-spark:dev
+	 container state: terminated
+	 container started at: 2026-12-22T14:06:30Z
+	 container finished at: 2026-12-22T14:19:20Z
+	 exit code: 137
+	 termination reason: OOMKilled
+      
+org.apache.spark.shuffle.FetchFailedException
+Caused by: org.apache.spark.ExecutorDeadException: [INTERNAL_ERROR_NETWORK] The relative remote executor(Id: 4), which maintains the block data to fetch is dead.
+	... 33 more
+
+)
+Caused by: org.apache.spark.ExecutorDeadException: [INTERNAL_ERROR_NETWORK] The relative remote executor(Id: 4), which maintains the block data to fetch is dead.
+	... 33 more
+
+26/12/22 14:19:22 ERROR TaskSchedulerImpl: Lost executor 2 on 10.244.2.24: 
+The executor with id 2 exited with exit code 137(SIGKILL, possible container OOM).
+
+
+
+The API gave the following container statuses:
+
+
+	 container name: spark-kubernetes-executor
+	 container image: docker.io/library/cryptopipe-spark:dev
+	 container state: terminated
+	 container started at: 2026-12-22T14:06:30Z
+	 container finished at: 2026-12-22T14:19:21Z
+	 exit code: 137
+	 termination reason: OOMKilled
+      
+The executor with id 2 exited with exit code 137(SIGKILL, possible container OOM).
+
+
+
+The API gave the following container statuses:
+
+
+	 container name: spark-kubernetes-executor
+	 container image: docker.io/library/cryptopipe-spark:dev
+	 container state: terminated
+	 container started at: 2026-12-22T14:06:30Z
+	 container finished at: 2026-12-22T14:19:21Z
+	 exit code: 137
+	 termination reason: OOMKilled
+      
+org.apache.spark.shuffle.FetchFailedException
+Caused by: org.apache.spark.ExecutorDeadException: [INTERNAL_ERROR_NETWORK] The relative remote executor(Id: 4), which maintains the block data to fetch is dead.
+	... 14 more
+
+)
+26/12/22 14:24:23 ERROR TaskSchedulerImpl: Lost executor 1 on 10.244.0.10: 
+The executor with id 1 exited with exit code 137(SIGKILL, possible container OOM).
+
+
+
+The API gave the following container statuses:
+
+
+	 container name: spark-kubernetes-executor
+	 container image: docker.io/library/cryptopipe-spark:dev
+	 container state: terminated
+	 container started at: 2026-12-22T14:06:29Z
+	 container finished at: 2026-12-22T14:24:22Z
+	 exit code: 137
+	 termination reason: OOMKilled
+      
+The executor with id 1 exited with exit code 137(SIGKILL, possible container OOM).
+
+
+
+The API gave the following container statuses:
+
+
+	 container name: spark-kubernetes-executor
+	 container image: docker.io/library/cryptopipe-spark:dev
+	 container state: terminated
+	 container started at: 2026-12-22T14:06:29Z
+	 container finished at: 2026-12-22T14:24:22Z
+	 exit code: 137
+	 termination reason: OOMKilled
+      
+org.apache.spark.shuffle.MetadataFetchFailedException: Missing an output location for shuffle 5 partition 2
+
+)
+
+org.apache.spark.shuffle.FetchFailedException
+Caused by: org.apache.spark.ExecutorDeadException: [INTERNAL_ERROR_NETWORK] The relative remote executor(Id: 1), which maintains the block data to fetch is dead.
+	... 30 more
+
+)
+26/12/22 14:29:31 ERROR TaskSchedulerImpl: Lost executor 5 on 10.244.1.25: 
+The executor with id 5 exited with exit code 137(SIGKILL, possible container OOM).
+
+
+
+The API gave the following container statuses:
+
+
+	 container name: spark-kubernetes-executor
+	 container image: docker.io/library/cryptopipe-spark:dev
+	 container state: terminated
+	 container started at: 2026-12-22T14:19:22Z
+	 container finished at: 2026-12-22T14:29:31Z
+	 exit code: 137
+	 termination reason: OOMKilled
+      
+The executor with id 5 exited with exit code 137(SIGKILL, possible container OOM).
+
+
+
+The API gave the following container statuses:
+
+
+	 container name: spark-kubernetes-executor
+	 container image: docker.io/library/cryptopipe-spark:dev
+	 container state: terminated
+	 container started at: 2026-12-22T14:19:22Z
+	 container finished at: 2026-12-22T14:29:31Z
+	 exit code: 137
+	 termination reason: OOMKilled
+      
+org.apache.spark.shuffle.MetadataFetchFailedException: Missing an output location for shuffle 5 partition 7
+
+)
+
+org.apache.spark.shuffle.FetchFailedException
+Caused by: org.apache.spark.ExecutorDeadException: [INTERNAL_ERROR_NETWORK] The relative remote executor(Id: 5), which maintains the block data to fetch is dead.
+	... 30 more
+
+)
+26/12/22 14:33:24 ERROR TaskSchedulerImpl: Lost executor 6 on 10.244.0.12: 
+The executor with id 6 exited with exit code 137(SIGKILL, possible container OOM).
+
+
+
+The API gave the following container statuses:
+
+
+	 container name: spark-kubernetes-executor
+	 container image: docker.io/library/cryptopipe-spark:dev
+	 container state: terminated
+	 container started at: 2026-12-22T14:19:23Z
+	 container finished at: 2026-12-22T14:33:22Z
+	 exit code: 137
+	 termination reason: OOMKilled
+      
+The executor with id 6 exited with exit code 137(SIGKILL, possible container OOM).
+
+
+
+The API gave the following container statuses:
+
+
+	 container name: spark-kubernetes-executor
+	 container image: docker.io/library/cryptopipe-spark:dev
+	 container state: terminated
+	 container started at: 2026-12-22T14:19:23Z
+	 container finished at: 2026-12-22T14:33:22Z
+	 exit code: 137
+	 termination reason: OOMKilled
+      
+org.apache.spark.shuffle.MetadataFetchFailedException: Missing an output location for shuffle 5 partition 7
+
+)
+
+26/12/22 14:33:27 ERROR FileFormatWriter: Aborting job d48ef797-393c-44b0-b034-6dd6493121a9.
+org.apache.spark.SparkException: Job aborted due to stage failure: ResultStage 25 (parquet at NativeMethodAccessorImpl.java:0) has failed the maximum allowable number of times: 4. Most recent failure reason:
+org.apache.spark.shuffle.MetadataFetchFailedException: Missing an output location for shuffle 5 partition 7
+
+Traceback (most recent call last):
+  File "/opt/cryptopipe/jobs/batch_silver.py", line 14, in <module>
+    sys.exit(main(sys.argv[1:]))
+             ^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/cryptopipe/jobs/batch_silver.py", line 264, in main
+    print_result(run_kind(spark, kind, raw, root, dates, bucketed=not args.no_bucketed))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/cryptopipe/jobs/batch_silver.py", line 198, in run_kind
+    write_partitioned(ordered, silver_path)
+  File "/usr/local/lib/python3.11/site-packages/cryptopipe/jobs/batch_silver.py", line 103, in write_partitioned
+    df.write.mode("overwrite").partitionBy(contracts.PARTITION_DATE).parquet(path)
+  File "/opt/spark/python/lib/pyspark.zip/pyspark/sql/readwriter.py", line 1721, in parquet
+  File "/opt/spark/python/lib/py4j-0.10.9.7-src.zip/py4j/java_gateway.py", line 1322, in __call__
+  File "/opt/spark/python/lib/pyspark.zip/pyspark/errors/exceptions/captured.py", line 179, in deco
+  File "/opt/spark/python/lib/py4j-0.10.9.7-src.zip/py4j/protocol.py", line 326, in get_return_value
+py4j.protocol.Py4JJavaError: An error occurred while calling o507.parquet.
+: org.apache.spark.SparkException: Job aborted due to stage failure: ResultStage 25 (parquet at NativeMethodAccessorImpl.java:0) has failed the maximum allowable number of times: 4. Most recent failure reason:
+org.apache.spark.shuffle.MetadataFetchFailedException: Missing an output location for shuffle 5 partition 7
+
+

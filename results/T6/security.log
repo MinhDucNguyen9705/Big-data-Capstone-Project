@@ -1,0 +1,32 @@
+== Kafka (TLS + SCRAM-SHA-512, ACLs)
+PASS  no credentials (TLS only) cannot list topics               ok (exit 1)
+PASS  PLAINTEXT port 9092 is closed                              ok (exit 124)
+PASS  binance-producer cannot read raw.trades                    ok (exit 1)
+PASS  stream-bronze can read raw.trades (own group prefix)       ok (exit 0)
+PASS  stream-bronze cannot write alerts (only stream-ohlcv may)  ok (exit 1)
+== NetworkPolicies
+PASS  ingest -> cassandra.storage:9042 is blocked                ok (exit 1)
+PASS  ingest -> crypto-kafka-bootstrap.kafka:9093 is allowed     ok (exit 0)
+PASS  ingest -> hdfs-namenode.storage:8020 is blocked            ok (exit 1)
+PASS  spark -> hdfs-namenode.storage:8020 is allowed             ok (exit 0)
+== RBAC (kubectl auth can-i)
+PASS  spark:spark (drivers) can create pods in spark             ok (exit 0)
+PASS  spark:spark cannot create pods in storage                  ok (exit 1)
+PASS  spark:spark cannot read secrets in spark                   ok (exit 1)
+PASS  spark:cryptopipe-streaming can create pods in spark        ok (exit 0)
+PASS  spark:cryptopipe-streaming cannot list nodes               ok (exit 1)
+PASS  spark:default (executors) cannot create pods               ok (exit 1)
+PASS  ingest:default cannot get pods                             ok (exit 1)
+PASS  ingest pods run without a ServiceAccount token             automountServiceAccountToken: false
+== Cassandra (PasswordAuthenticator, roles)
+PASS  default superuser cassandra/cassandra is refused           ok (exit 1)
+PASS  reader can SELECT crypto.ohlcv_1m                          1 rows
+PASS  reader cannot INSERT into crypto.alerts (Unauthorized)     ok (exit 0)
+PASS  writer has MODIFY on keyspace crypto                       ok (exit 0)
+== HDFS permissions (simple auth, HADOOP_USER_NAME)
+PASS  stream cannot delete a batch folder in /lake (sticky bit)  Permission denied
+PASS  stream cannot write into /lake/silver                      Permission denied
+PASS  stream can write its own /lake/bronze/trades               ok (exit 0)
+PASS  stream can read /lake/silver (world-readable)              ok (exit 0)
+
+ok  all security checks passed

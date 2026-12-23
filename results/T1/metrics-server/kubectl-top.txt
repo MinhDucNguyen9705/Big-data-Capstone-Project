@@ -1,0 +1,61 @@
+2026-12-22T09:37:24Z
+NAME                   CPU(cores)   CPU(%)   MEMORY(bytes)   MEMORY(%)   
+crypto-control-plane   2235m        27%      5834Mi          18%         
+crypto-worker          1751m        21%      10622Mi         33%         
+crypto-worker2         2251m        28%      8387Mi          26%         
+
+NAMESPACE            NAME                                                    CPU(cores)   MEMORY(bytes)   
+ingest               binance-producer-6dd4bb5f5d-vpvpl                       32m          64Mi            
+ingest               coinbase-producer-85cb84578d-kr494                      9m           50Mi            
+kafka                crypto-brokers-1                                        41m          847Mi           
+kafka                crypto-brokers-2                                        51m          923Mi           
+kafka                crypto-dual-0                                           61m          901Mi           
+kafka                crypto-entity-operator-7984f89467-rmg6l                 6m           334Mi           
+kafka                crypto-kafka-exporter-c7dd54b7b-hc4vf                   1m           16Mi            
+kafka                strimzi-cluster-operator-dc9d864f4-xzsc6                4m           300Mi           
+kube-system          coredns-559f6c778d-k2bdm                                3m           25Mi            
+kube-system          coredns-559f6c778d-k4q6p                                3m           25Mi            
+kube-system          etcd-crypto-control-plane                               36m          75Mi            
+kube-system          kindnet-45w8v                                           3m           23Mi            
+kube-system          kindnet-5kvtk                                           1m           22Mi            
+kube-system          kindnet-dfntd                                           3m           23Mi            
+kube-system          kube-apiserver-crypto-control-plane                     162m         723Mi           
+kube-system          kube-controller-manager-crypto-control-plane            24m          97Mi            
+kube-system          kube-proxy-n65vl                                        2m           21Mi            
+kube-system          kube-proxy-nszcd                                        3m           19Mi            
+kube-system          kube-proxy-twzjk                                        1m           20Mi            
+kube-system          kube-scheduler-crypto-control-plane                     10m          42Mi            
+kube-system          metrics-server-85c5d7f546-k5j9f                         8m           18Mi            
+local-path-storage   local-path-provisioner-75f7fc7dc5-jpqw2                 1m           11Mi            
+monitoring           alertmanager-crypto-monitoring-alertmanager-0           1m           43Mi            
+monitoring           batch-metrics-774fc97fcf-zkvj5                          0m           18Mi            
+monitoring           crypto-monitoring-grafana-6db74b9f68-9lrcm              16m          293Mi           
+monitoring           crypto-monitoring-kube-state-metrics-59986686b5-nhpkf   2m           29Mi            
+monitoring           crypto-monitoring-operator-688fb9d954-f2qxc             1m           33Mi            
+monitoring           crypto-monitoring-prometheus-node-exporter-8zv6r        1m           5Mi             
+monitoring           crypto-monitoring-prometheus-node-exporter-rm4vz        1m           5Mi             
+monitoring           crypto-monitoring-prometheus-node-exporter-wdqbm        1m           5Mi             
+monitoring           cryptopipe-alloy-7867d779d7-n48v7                       7m           166Mi           
+monitoring           cryptopipe-loki-0                                       9m           87Mi            
+monitoring           prometheus-crypto-monitoring-prometheus-0               17m          219Mi           
+serving              market-app-55ff46cdd-kzb8g                              7m           66Mi            
+spark                batch-ml-1797929864735565000-driver                     437m         897Mi           
+spark                batch-ml-c4cb13a29cfa2c8c-exec-1                        1612m        3627Mi          
+spark                crypto-stream-alerts-b053e7a29cfe5609-exec-1            202m         1932Mi          
+spark                crypto-stream-bronze-2038fba29cfc0751-exec-1            2m           695Mi           
+spark                crypto-stream-market-05b848a29cf9e34f-exec-1            43m          1567Mi          
+spark                crypto-stream-ohlcv-f62f26a29cfc8ca6-exec-1             346m         1885Mi          
+spark                spark-history-server-86cc5b5dc-bfrpz                    8m           200Mi           
+spark                spark-operator-controller-6c54b66c8b-jvqlm              2m           29Mi            
+spark                spark-operator-webhook-5c5c8cb95c-4qmn2                 4m           18Mi            
+spark                stream-alerts-driver                                    336m         1030Mi          
+spark                stream-bronze-driver                                    84m          634Mi           
+spark                stream-market-driver                                    214m         736Mi           
+spark                stream-ohlcv-driver                                     856m         1220Mi          
+storage              cassandra-0                                             87m          1428Mi          
+storage              hdfs-datanode-0                                         88m          532Mi           
+storage              hdfs-datanode-1                                         64m          559Mi           
+storage              hdfs-datanode-2                                         76m          509Mi           
+storage              hdfs-namenode-0                                         130m         404Mi           
+storage              hive-metastore-ff78f9c9d-mq9nv                          2m           265Mi           
+storage              hive-postgres-0                                         4m           55Mi            

@@ -1,0 +1,34 @@
+T3 – Hand-run features wired into the pipeline: verified on the cluster
+Date: 2026-12-22, crypto-vm e2-standard-8, kind-crypto PROFILE=local-ha, PLAINTEXT, JSON on Kafka.
+Branch: final/T3-wire-features (269655c, 4d81ea3, 4099064, + header update).
+Command: ~/results/T3/run-t3.sh  = a one-off SparkApplication rendered from the live batch-gold template
+         (~/results/T2/perf-app.py, HIVE=0), 1 executor x 2 cores x 3g+4g, driver 1500m+384m, the 4 streams paused.
+  run 1 (image t3-4d81ea3): exactly the new schedule's arguments
+         --stage all --write-cassandra --reference-from-kafka --join-recent-days 2
+  run 2 (image t3-4099064): --stage joins --reference-from-kafka --join-recent-days 2 (after the fix below)
+
+Run 1, 17:33:21–18:42:32 UTC, COMPLETED, 4,151 s wall:
+  indicators (17:33–17:45, ~12 min):
+    gold/indicators_1m   10,549,291 rows
+    gold/close_matrix_1h 17,603 hours x 10 symbol columns (PIVOT, explicit value list). The UNPIVOT (stack)
+                         round-trip check gave back 176,030 rows = indicators_1h, so nothing was lost.
+    gold/indicators_1h   176,030 rows, upserted to Cassandra crypto.indicators_1h. Check: the newest BTC-USDT row
+                         (2026-12-22 17:00, close 45164.93) has writetime 1797961524258000 us = 17:45:24 UTC, this run.
+  joins (17:45–18:42, 57 min) over bronze trades of 2026-12-21..22:
+    ref.asset_meta and ref.fear_greed read straight from Kafka. The plans show
+    Scan KafkaRelation(Subscribe[ref.asset_meta] / [ref.fear_greed], Earliest..Latest), latest value per key.
+    Plans printed: broadcast trades x metadata, AQE skew join (BTC/ETH), salted join, sort-merge Binance x
+    Coinbase minute join, and the multi-join spread x Fear & Greed x metadata: 10,266 rows. gold/spread_1m written.
+  Finding: only 334 s of the run was inside Spark jobs. The joins re-parsed the bronze JSON for each of the 5 plans
+    (~6 min per pass on 1 executor). With the 00:30 schedule that would run until ~01:40 and overlap batch-ml (01:30).
+Fix (4099064): persist the validated trades once for all the join plans, and unpersist them afterwards.
+Run 2, 18:50:05–18:59:28 UTC, COMPLETED, 563 s wall (joins only, same 2 days): multi-join 10,957 rows (more of
+  today's minutes by then). The joins stage went from 57 min to 9.4 min (6.1x). MemAvailable >= 10.9 GB.
+  New nightly estimate: 00:30 + ~12 + ~9 min, done by ~00:55, before batch-stats at 01:10.
+Other wired features (unit-tested; they reach the cluster with the next image rollout):
+  * symbol normalization (native) in batch_silver for non-canonical spellings; whale tier (native) in stream_alerts,
+    with `tier` in whale alert details.
+  * Streamlit Market tab reads gold/close_matrix_1h and unpivots it ("All symbols · hourly close rebased to 100").
+    The serving image on the cluster was not rebuilt in this task.
+Files: run1-4d81ea3/ (t3-gold.json app spec, driver log, top samples, runs.txt), t3-gold.json / t3-gold-driver-full.log /
+       t3-gold.top (run 2), runs.txt, make-lint-test.log

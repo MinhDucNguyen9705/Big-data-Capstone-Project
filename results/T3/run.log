@@ -1,0 +1,17 @@
+sparkapplication.sparkoperator.k8s.io "stream-bronze" deleted from spark namespace
+sparkapplication.sparkoperator.k8s.io "stream-ohlcv" deleted from spark namespace
+sparkapplication.sparkoperator.k8s.io "stream-market" deleted from spark namespace
+sparkapplication.sparkoperator.k8s.io "stream-alerts" deleted from spark namespace
+sparkapplication.sparkoperator.k8s.io "t3-gold" deleted from spark namespace
+sparkapplication.sparkoperator.k8s.io/t3-gold created
+2026-12-22T18:50:05Z submitted t3-gold image=cryptopipe-spark:t3-4099064 1 x 2c x 3g+4g
+2026-12-22T18:59:28Z t3-gold state=COMPLETED wall_s=563
+T3_DONE
+sparkapplication.sparkoperator.k8s.io/stream-bronze created
+configmap/crypto-streaming-env unchanged
+sparkapplication.sparkoperator.k8s.io/stream-ohlcv created
+serviceaccount/cryptopipe-streaming unchanged
+role.rbac.authorization.k8s.io/cryptopipe-streaming unchanged
+rolebinding.rbac.authorization.k8s.io/cryptopipe-streaming unchanged
+sparkapplication.sparkoperator.k8s.io/stream-alerts created
+sparkapplication.sparkoperator.k8s.io/stream-market created

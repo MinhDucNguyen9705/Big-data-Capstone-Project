@@ -1,0 +1,3 @@
+NAME             READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS       IMAGES                                                 SELECTOR
+metrics-server   1/1     1            1           45s   metrics-server   registry.k8s.io/metrics-server/metrics-server:v0.9.0   app.kubernetes.io/instance=metrics-server,app.kubernetes.io/name=metrics-server
+["--secure-port=10250","--cert-dir=/tmp","--kubelet-preferred-address-types=InternalIP,ExternalIP,Hostname","--kubelet-use-node-status-port","--metric-resolution=15s","--kubelet-insecure-tls","--kubelet-preferred-address-types=InternalIP","--metric-resolution=15s"]

@@ -1,0 +1,61 @@
+# kind cluster for PROFILE=local: 1 control plane + 2 workers. Owner: A (Platform).
+# NodePorts are published on the control-plane node and mapped to the laptop (hostPort).
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: crypto-t6
+# Single control plane: kube-controller-manager and kube-scheduler need no leader election. With it on, a slow
+# etcd (image pulls and builds saturating the laptop disk) made both miss lease renewals and crash-loop
+# ("leaderelection lost"), which stalled Jobs and scheduling.
+kubeadmConfigPatches:
+  - |
+    kind: ClusterConfiguration
+    controllerManager:
+      extraArgs:
+        - name: leader-elect
+          value: "false"
+    scheduler:
+      extraArgs:
+        - name: leader-elect
+          value: "false"
+    # A5: API audit log (policy in deploy/kind/audit-policy.yaml, mounted below). Read it with
+    #   docker exec crypto-control-plane tail /var/log/kubernetes/audit.log
+    apiServer:
+      extraArgs:
+        - { name: audit-policy-file, value: /etc/kubernetes/audit/audit-policy.yaml }
+        - { name: audit-log-path, value: /var/log/kubernetes/audit.log }
+        - { name: audit-log-maxage, value: "7" }
+        - { name: audit-log-maxbackup, value: "3" }
+        - { name: audit-log-maxsize, value: "100" }
+      extraVolumes:
+        - { name: audit-policy, hostPath: /etc/kubernetes/audit, mountPath: /etc/kubernetes/audit, readOnly: true, pathType: DirectoryOrCreate }
+        - { name: audit-logs, hostPath: /var/log/kubernetes, mountPath: /var/log/kubernetes, readOnly: false, pathType: DirectoryOrCreate }
+nodes:
+  - role: control-plane
+    # T6 clean-cluster check only: node images and PV data on the scratch disk (/mnt/scratch)
+    extraMounts:
+      - { hostPath: /mnt/scratch/t6/control-plane/containerd, containerPath: /var/lib/containerd }
+      - { hostPath: /mnt/scratch/t6/control-plane/local-path, containerPath: /var/local-path-provisioner }
+      # Relative to the directory kind runs in: cluster-up.sh runs kind from the repo root.
+      - { hostPath: /home/minhducnguyen9705_gmail_com/wt-int/deploy/kind/audit-policy.yaml, containerPath: /etc/kubernetes/audit/audit-policy.yaml, readOnly: true }
+    extraPortMappings:
+      - { containerPort: 30092, hostPort: 9092, protocol: TCP }   # Kafka external bootstrap
+      - { containerPort: 30093, hostPort: 9093, protocol: TCP }   # Kafka broker 0
+      - { containerPort: 30094, hostPort: 9094, protocol: TCP }   # Kafka broker 1 (spare, cloud-like 3 brokers)
+      - { containerPort: 30095, hostPort: 9095, protocol: TCP }   # Kafka broker 2 (spare)
+      - { containerPort: 30300, hostPort: 3000, protocol: TCP }   # Grafana (E)
+      - { containerPort: 30870, hostPort: 9870, protocol: TCP }   # HDFS NameNode UI
+      - { containerPort: 31808, hostPort: 18080, protocol: TCP }  # Spark History Server
+  - role: worker
+    # T6 clean-cluster check only: node images and PV data on the scratch disk (/mnt/scratch)
+    extraMounts:
+      - { hostPath: /mnt/scratch/t6/worker/containerd, containerPath: /var/lib/containerd }
+      - { hostPath: /mnt/scratch/t6/worker/local-path, containerPath: /var/local-path-provisioner }
+    labels:
+      crypto/role: worker
+  - role: worker
+    # T6 clean-cluster check only: node images and PV data on the scratch disk (/mnt/scratch)
+    extraMounts:
+      - { hostPath: /mnt/scratch/t6/worker2/containerd, containerPath: /var/lib/containerd }
+      - { hostPath: /mnt/scratch/t6/worker2/local-path, containerPath: /var/local-path-provisioner }
+    labels:
+      crypto/role: worker

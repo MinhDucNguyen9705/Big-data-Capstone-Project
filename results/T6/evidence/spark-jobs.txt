@@ -1,0 +1,14 @@
+NAME                                                                     SUSPEND   STATUS      ATTEMPTS   START                  FINISH                 AGE
+sparkapplication.sparkoperator.k8s.io/batch-silver-1798017600007831281             COMPLETED   1          2026-12-23T09:20:00Z   2026-12-23T09:23:07Z   7m18s
+sparkapplication.sparkoperator.k8s.io/platform-hdfs-check                          COMPLETED   1          2026-12-23T09:22:36Z   2026-12-23T09:24:23Z   4m42s
+sparkapplication.sparkoperator.k8s.io/stream-alerts                                RUNNING     1          2026-12-23T09:11:27Z   <no value>             16m
+sparkapplication.sparkoperator.k8s.io/stream-bronze                                RUNNING     1          2026-12-23T09:11:05Z   <no value>             16m
+sparkapplication.sparkoperator.k8s.io/stream-market                                RUNNING     1          2026-12-23T09:11:33Z   <no value>             16m
+sparkapplication.sparkoperator.k8s.io/stream-ohlcv                                 RUNNING     1          2026-12-23T09:11:22Z   <no value>             16m
+
+NAME                                                          SCHEDULE     TIMEZONE   SUSPEND   LAST RUN   LAST RUN NAME                      AGE
+scheduledsparkapplication.sparkoperator.k8s.io/batch-gold     30 0 * * *                                                                      16m
+scheduledsparkapplication.sparkoperator.k8s.io/batch-graph    50 1 * * *                                                                      16m
+scheduledsparkapplication.sparkoperator.k8s.io/batch-ml       30 1 * * *                                                                      16m
+scheduledsparkapplication.sparkoperator.k8s.io/batch-silver   20 * * * *                        7m18s      batch-silver-1798017600007831281   16m
+scheduledsparkapplication.sparkoperator.k8s.io/batch-stats    10 1 * * *                                                                      16m

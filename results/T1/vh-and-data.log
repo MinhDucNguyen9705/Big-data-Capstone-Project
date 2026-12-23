@@ -1,0 +1,25 @@
+11:42:19 pausing streams
+sparkapplication.sparkoperator.k8s.io "stream-bronze" deleted from spark namespace
+sparkapplication.sparkoperator.k8s.io "stream-ohlcv" deleted from spark namespace
+sparkapplication.sparkoperator.k8s.io "stream-market" deleted from spark namespace
+sparkapplication.sparkoperator.k8s.io "stream-alerts" deleted from spark namespace
+11:42:50 submitted vh-1x4c-2g (1 x 4c x 2g+384m) args: --kind trades --dates 2025-09-01 --no-bucketed
+vh-1x4c-2g state=COMPLETED wall_s=873 job_time_s=848.5 executors=1 cores=4 mem=2g+384m times=2026-12-22T11:42:50Z 2026-12-22T11:57:13Z
+11:57:23 submitted vh-4x1c-2g (4 x 1c x 2g+384m) args: --kind trades --dates 2025-09-01 --no-bucketed
+vh-4x1c-2g state=COMPLETED wall_s=474 job_time_s=452.7 executors=4 cores=1 mem=2g+384m times=2026-12-22T11:57:23Z 2026-12-22T12:05:11Z
+12:05:17 submitted vh-1x4c-4g (1 x 4c x 4g+512m) args: --kind trades --dates 2025-09-01 --no-bucketed
+vh-1x4c-4g state=COMPLETED wall_s=505 job_time_s=477.2 executors=1 cores=4 mem=4g+512m times=2026-12-22T12:05:17Z 2026-12-22T12:13:28Z
+12:13:42 submitted vh-4x1c-4g (4 x 1c x 4g+512m) args: --kind trades --dates 2025-09-01 --no-bucketed
+vh-4x1c-4g state=COMPLETED wall_s=474 job_time_s=446.0 executors=4 cores=1 mem=4g+512m times=2026-12-22T12:13:42Z 2026-12-22T12:21:24Z
+12:21:36 restoring streams
+sparkapplication.sparkoperator.k8s.io/stream-bronze created
+configmap/crypto-streaming-env unchanged
+sparkapplication.sparkoperator.k8s.io/stream-ohlcv created
+serviceaccount/cryptopipe-streaming unchanged
+role.rbac.authorization.k8s.io/cryptopipe-streaming unchanged
+rolebinding.rbac.authorization.k8s.io/cryptopipe-streaming unchanged
+sparkapplication.sparkoperator.k8s.io/stream-alerts created
+sparkapplication.sparkoperator.k8s.io/stream-market created
+12:23:42 submitted ds-1d (4 x 1c x 2g+384m) args: --kind trades --dates 2025-09-01 --no-bucketed
+ds-1d state=COMPLETED wall_s=675 job_time_s=634.0 executors=4 cores=1 mem=2g+384m times=2026-12-22T12:23:42Z 2026-12-22T12:34:49Z
+12:34:58 submitted ds-7d (4 x 1c x 2g+384m) args: --kind trades --dates 2025-09-01,2025-09-02,2025-09-03,2025-09-04,2025-09-05,2025-09-06,2025-09-07 --no-bucketed

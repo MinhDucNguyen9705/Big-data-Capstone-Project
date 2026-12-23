@@ -1,0 +1,19 @@
+apiVersion: batch/v1
+kind: Job
+metadata: { name: __NAME__, namespace: ingest, labels: { app.kubernetes.io/component: t5-check } }
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 3600
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: check
+          image: cryptopipe-ingest:latest
+          imagePullPolicy: IfNotPresent
+          command: [python, /opt/t5/__SCRIPT__]
+          args: [__ARGS__]
+          envFrom: [{ configMapRef: { name: cryptopipe-env } }]
+          volumeMounts: [{ name: t5, mountPath: /opt/t5 }]
+          resources: { requests: { cpu: 50m, memory: 128Mi }, limits: { memory: 512Mi } }
+      volumes: [{ name: t5, configMap: { name: t5-scripts } }]

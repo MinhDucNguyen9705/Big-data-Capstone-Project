@@ -1,0 +1,705 @@
+=== 2026-12-23T08:00:01Z preload host images (ghcr operator is slow from GCP)
+ok  loaded into crypto-t6-control-plane: postgres:16-alpine quay.io/strimzi/kafka:1.3.0-kafka-4.3.1 ghcr.io/kubeflow/spark-operator/controller:2.5.2 cassandra:5.0.6 quay.io/prometheus/prometheus:v3.2.1 quay.io/prometheus-operator/prometheus-config-reloader:v0.80.1 quay.io/prometheus-operator/prometheus-operator:v0.80.1 grafana/grafana:11.5.2 quay.io/prometheus/node-exporter:v1.9.0 registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.15.0 quay.io/kiwigrid/k8s-sidecar:1.30.0 registry.k8s.io/ingress-nginx/kube-webhook-certgen:v1.5.1 apache/hive:3.1.3 apache/hadoop:3.3.6
+ok  loaded into crypto-t6-worker: postgres:16-alpine quay.io/strimzi/kafka:1.3.0-kafka-4.3.1 ghcr.io/kubeflow/spark-operator/controller:2.5.2 cassandra:5.0.6 quay.io/prometheus/prometheus:v3.2.1 quay.io/prometheus-operator/prometheus-config-reloader:v0.80.1 quay.io/prometheus-operator/prometheus-operator:v0.80.1 grafana/grafana:11.5.2 quay.io/prometheus/node-exporter:v1.9.0 registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.15.0 quay.io/kiwigrid/k8s-sidecar:1.30.0 registry.k8s.io/ingress-nginx/kube-webhook-certgen:v1.5.1 apache/hive:3.1.3 apache/hadoop:3.3.6
+ok  loaded into crypto-t6-worker2: postgres:16-alpine quay.io/strimzi/kafka:1.3.0-kafka-4.3.1 ghcr.io/kubeflow/spark-operator/controller:2.5.2 cassandra:5.0.6 quay.io/prometheus/prometheus:v3.2.1 quay.io/prometheus-operator/prometheus-config-reloader:v0.80.1 quay.io/prometheus-operator/prometheus-operator:v0.80.1 grafana/grafana:11.5.2 quay.io/prometheus/node-exporter:v1.9.0 registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.15.0 quay.io/kiwigrid/k8s-sidecar:1.30.0 registry.k8s.io/ingress-nginx/kube-webhook-certgen:v1.5.1 apache/hive:3.1.3 apache/hadoop:3.3.6
+=== 2026-12-23T08:11:12Z make cluster-up
+bash deploy/scripts/cluster-up.sh
+ok  kind cluster 'crypto-t6' already exists
+ok  nodes ready: 3
+ok  namespaces applied
+ok  ConfigMap cryptopipe-env applied to ingest, spark, serving
+ok  helm repos ready
+==> installing Strimzi operator 1.3.0 (Kafka 4.3.1)
+==> waiting for deployment/strimzi-cluster-operator in kafka (timeout 300s)
+deployment "strimzi-cluster-operator" successfully rolled out
+ok  Strimzi operator ready
+ok  ConfigMap spark-defaults (spark) from conf/spark-defaults.conf
+==> installing spark-operator chart 2.5.2
+==> waiting for deployment/spark-operator-controller in spark (timeout 300s)
+deployment "spark-operator-controller" successfully rolled out
+==> waiting for deployment/spark-operator-webhook in spark (timeout 300s)
+deployment "spark-operator-webhook" successfully rolled out
+ok  spark-operator ready (jobs run in namespace spark with ServiceAccount spark)
+==> running deploy/monitoring/install.sh
+Grafana dashboards and ConfigMap match the generator
+configmap/cryptopipe-dashboards created
+Release "crypto-monitoring" does not exist. Installing it now.
+NAME: crypto-monitoring
+LAST DEPLOYED: Wed Dec 23 08:12:38 2026
+NAMESPACE: monitoring
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+NOTES:
+kube-prometheus-stack has been installed. Check its status by running:
+  kubectl --namespace monitoring get pods -l "release=crypto-monitoring"
+
+Get Grafana 'admin' user password by running:
+
+  kubectl --namespace monitoring get secrets crypto-monitoring-grafana -o jsonpath="{.data.admin-password}" | base64 -d ; echo
+
+Access Grafana local instance:
+
+  export POD_NAME=$(kubectl --namespace monitoring get pod -l "app.kubernetes.io/name=grafana,app.kubernetes.io/instance=crypto-monitoring" -oname)
+  kubectl --namespace monitoring port-forward $POD_NAME 3000
+
+Visit https://github.com/prometheus-operator/kube-prometheus for instructions on how to create & configure Alertmanager and Prometheus instances using the Operator.
+podmonitor.monitoring.coreos.com/cryptopipe-kafka-exporter created
+prometheusrule.monitoring.coreos.com/cryptopipe-alerts created
+deployment.apps/batch-metrics created
+service/batch-metrics created
+servicemonitor.monitoring.coreos.com/batch-metrics created
+ok  Monitoring deployed. Grafana: http://localhost:3000 (or bash deploy/monitoring/port-forward.sh)
+ok  Read the generated admin password with the command in deploy/monitoring/README.md
+ok  cluster-up done (PROFILE=local-ha). Next: make build-images && make deploy
+=== 2026-12-23T08:13:28Z make build-images
+bash deploy/scripts/build-images.sh
+==> building cryptopipe-spark:471846e
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 3.46kB 0.0s done
+#1 DONE 0.1s
+
+#2 [internal] load metadata for docker.io/library/python:3.11-slim-bookworm
+#2 DONE 0.3s
+
+#3 [internal] load metadata for docker.io/apache/spark:3.5.9-scala2.12-java17-ubuntu
+#3 DONE 1.5s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 327B done
+#4 DONE 0.0s
+
+#5 [wheel 1/5] FROM docker.io/library/python:3.11-slim-bookworm@sha256:239247b4474bd06f64928957080b8b3f0e6b889288c1d1c9cbe77ad489628254
+#5 resolve docker.io/library/python:3.11-slim-bookworm@sha256:239247b4474bd06f64928957080b8b3f0e6b889288c1d1c9cbe77ad489628254 0.0s done
+#5 DONE 0.0s
+
+#6 [spark 1/1] FROM docker.io/apache/spark:3.5.9-scala2.12-java17-ubuntu@sha256:5eb9236efcfee5e447d6fe30cf8376e2ca4f79671350ed89f990f9b3e84b954c
+#6 resolve docker.io/apache/spark:3.5.9-scala2.12-java17-ubuntu@sha256:5eb9236efcfee5e447d6fe30cf8376e2ca4f79671350ed89f990f9b3e84b954c 0.0s done
+#6 DONE 0.0s
+
+#7 [internal] load build context
+#7 transferring context: 453.44kB 0.0s done
+#7 DONE 0.1s
+
+#5 [wheel 1/5] FROM docker.io/library/python:3.11-slim-bookworm@sha256:239247b4474bd06f64928957080b8b3f0e6b889288c1d1c9cbe77ad489628254
+#5 CACHED
+
+#8 [wheel 2/5] WORKDIR /src
+#8 DONE 0.1s
+
+#9 [wheel 3/5] COPY pyproject.toml README.md LICENSE ./
+#9 DONE 0.1s
+
+#10 [wheel 4/5] COPY src ./src
+#10 DONE 0.1s
+
+#11 [wheel 5/5] RUN pip wheel --no-cache-dir --no-deps -w /wheels .
+#11 4.115 Processing /src
+#11 4.119   Installing build dependencies: started
+#11 6.191   Installing build dependencies: finished with status 'done'
+#11 6.192   Getting requirements to build wheel: started
+#11 6.467   Getting requirements to build wheel: finished with status 'done'
+#11 6.469   Preparing metadata (pyproject.toml): started
+#11 6.724   Preparing metadata (pyproject.toml): finished with status 'done'
+#11 6.740 Building wheels for collected packages: cryptopipe
+#11 6.742   Building wheel for cryptopipe (pyproject.toml): started
+#11 7.107   Building wheel for cryptopipe (pyproject.toml): finished with status 'done'
+#11 7.109   Created wheel for cryptopipe: filename=cryptopipe-0.1.0-py3-none-any.whl size=181130 sha256=bd814d43002b6fa779948317329f373fb6c8b79108b70ac2844e0b634c1e96f4
+#11 7.109   Stored in directory: /tmp/pip-ephem-wheel-cache-je_iqdwh/wheels/a0/a1/77/062e875f5b546d9255c4403d3277b732c25c5e17cdbf8d14d3
+#11 7.114 Successfully built cryptopipe
+#11 7.230 
+#11 7.230 [notice] A new release of pip is available: 24.0 -> 26.3.1
+#11 7.230 [notice] To update, run: pip install --upgrade pip
+#11 DONE 7.5s
+
+#12 [stage-3  3/15] COPY --from=spark /opt/spark /opt/spark
+#12 CACHED
+
+#13 [stage-3  4/15] COPY --from=spark /opt/entrypoint.sh /opt/decom.sh /opt/
+#13 CACHED
+
+#14 [stage-3  5/15] RUN python -c "import site, glob; open(site.getsitepackages()[0] + '/spark.pth', 'w').write('/opt/spark/python\n' + glob.glob('/opt/spark/python/lib/py4j-*-src.zip')[0] + '\n')"
+#14 CACHED
+
+#15 [jars 2/3] COPY docker/spark/jars.txt docker/spark/fetch_jars.py /build/
+#15 CACHED
+
+#16 [jars 3/3] RUN python /build/fetch_jars.py /build/jars.txt /jars
+#16 CACHED
+
+#17 [stage-3  2/15] RUN apt-get update  && apt-get install -y --no-install-recommends openjdk-17-jre-headless tini procps bash libnss3  && rm -rf /var/lib/apt/lists/*  && groupadd --system --gid 185 spark && useradd --system --uid 185 --gid spark --home-dir /opt/spark spark
+#17 CACHED
+
+#18 [stage-3  6/15] COPY --from=jars /jars/ /opt/spark/jars/
+#18 CACHED
+
+#19 [stage-3  7/15] COPY --from=wheel /wheels /tmp/wheels
+#19 DONE 0.1s
+
+#20 [stage-3  8/15] RUN wheel=$(echo /tmp/wheels/cryptopipe-*.whl) && pip install --no-cache-dir "${wheel}[speed]"     && pip uninstall -y pyspark && rm -rf /tmp/wheels /root/.cache
+#20 4.894 Processing /tmp/wheels/cryptopipe-0.1.0-py3-none-any.whl (from cryptopipe==0.1.0)
+#20 5.086 Collecting pyspark<3.6,>=3.5 (from cryptopipe==0.1.0->cryptopipe==0.1.0)
+#20 5.179   Downloading pyspark-3.5.10.tar.gz (317.9 MB)
+#20 8.130      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 317.9/317.9 MB 99.2 MB/s eta 0:00:00
+#20 14.28   Preparing metadata (setup.py): started
+#20 15.79   Preparing metadata (setup.py): finished with status 'done'
+#20 16.22 Collecting pandas<3,>=2.0 (from cryptopipe==0.1.0->cryptopipe==0.1.0)
+#20 16.23   Downloading pandas-2.3.3-cp311-cp311-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl.metadata (91 kB)
+#20 16.24      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 91.2/91.2 kB 88.9 MB/s eta 0:00:00
+#20 16.55 Collecting pyarrow>=12 (from cryptopipe==0.1.0->cryptopipe==0.1.0)
+#20 16.55   Downloading pyarrow-27.0.0-cp311-cp311-manylinux_2_28_x86_64.whl.metadata (3.0 kB)
+#20 17.04 Collecting pydantic>=2 (from cryptopipe==0.1.0->cryptopipe==0.1.0)
+#20 17.04   Downloading pydantic-2.14.4-py3-none-any.whl.metadata (143 kB)
+#20 17.05      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 144.0/144.0 kB 79.9 MB/s eta 0:00:00
+#20 17.12 Collecting pydantic-settings (from cryptopipe==0.1.0->cryptopipe==0.1.0)
+#20 17.13   Downloading pydantic_settings-2.16.4-py3-none-any.whl.metadata (4.0 kB)
+#20 17.22 Collecting typer (from cryptopipe==0.1.0->cryptopipe==0.1.0)
+#20 17.22   Downloading typer-0.29.5-py3-none-any.whl.metadata (16 kB)
+#20 17.57 Collecting confluent-kafka (from cryptopipe==0.1.0->cryptopipe==0.1.0)
+#20 17.58   Downloading confluent_kafka-2.16.2-cp311-cp311-manylinux_2_28_x86_64.whl.metadata (38 kB)
+#20 17.94 Collecting websockets (from cryptopipe==0.1.0->cryptopipe==0.1.0)
+#20 17.95   Downloading websockets-17.4-cp311-cp311-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl.metadata (6.3 kB)
+#20 18.02 Collecting httpx (from cryptopipe==0.1.0->cryptopipe==0.1.0)
+#20 18.03   Downloading httpx-0.29.0-py3-none-any.whl.metadata (7.1 kB)
+#20 18.07 Collecting prometheus-client (from cryptopipe==0.1.0->cryptopipe==0.1.0)
+#20 18.08   Downloading prometheus_client-0.27.0-py3-none-any.whl.metadata (2.0 kB)
+#20 18.20 Collecting pyyaml (from cryptopipe==0.1.0->cryptopipe==0.1.0)
+#20 18.21   Downloading pyyaml-6.0.5-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (2.3 kB)
+#20 18.40 Collecting cassandra-driver (from cryptopipe==0.1.0->cryptopipe==0.1.0)
+#20 18.40   Downloading cassandra_driver-3.30.1-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (6.8 kB)
+#20 18.44 Collecting graphframes-py==0.12.3 (from cryptopipe==0.1.0->cryptopipe==0.1.0)
+#20 18.45   Downloading graphframes_py-0.12.3-py3-none-any.whl.metadata (4.2 kB)
+#20 18.85 Collecting fastavro==1.12.1 (from cryptopipe==0.1.0->cryptopipe==0.1.0)
+#20 18.86   Downloading fastavro-1.12.1-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (5.8 kB)
+#20 18.96 Collecting pyarrow>=12 (from cryptopipe==0.1.0->cryptopipe==0.1.0)
+#20 18.97   Downloading pyarrow-19.0.1-cp311-cp311-manylinux_2_28_x86_64.whl.metadata (3.3 kB)
+#20 19.81 Collecting numpy>=1.23.2 (from pandas<3,>=2.0->cryptopipe==0.1.0->cryptopipe==0.1.0)
+#20 19.82   Downloading numpy-2.4.6-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (6.6 kB)
+#20 19.87 Collecting python-dateutil>=2.8.2 (from pandas<3,>=2.0->cryptopipe==0.1.0->cryptopipe==0.1.0)
+#20 19.87   Downloading python_dateutil-4.0.0-py3-none-any.whl.metadata (7.3 kB)
+#20 19.99 Collecting pytz>=2020.1 (from pandas<3,>=2.0->cryptopipe==0.1.0->cryptopipe==0.1.0)
+#20 19.99   Downloading pytz-2026.6-py2.py3-none-any.whl.metadata (22 kB)
+#20 20.04 Collecting tzdata>=2022.7 (from pandas<3,>=2.0->cryptopipe==0.1.0->cryptopipe==0.1.0)
+#20 20.05   Downloading tzdata-2026.6-py2.py3-none-any.whl.metadata (1.4 kB)
+#20 20.11 Collecting annotated-types>=0.6.0 (from pydantic>=2->cryptopipe==0.1.0->cryptopipe==0.1.0)
+#20 20.11   Downloading annotated_types-0.8.0-py3-none-any.whl.metadata (15 kB)
+#20 22.35 Collecting pydantic-core==2.50.5 (from pydantic>=2->cryptopipe==0.1.0->cryptopipe==0.1.0)
+#20 22.35   Downloading pydantic_core-2.50.5-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (6.6 kB)
+#20 22.41 Collecting typing-extensions>=4.16.0 (from pydantic>=2->cryptopipe==0.1.0->cryptopipe==0.1.0)
+#20 22.42   Downloading typing_extensions-4.16.0-py3-none-any.whl.metadata (3.3 kB)
+#20 22.45 Collecting typing-inspection>=0.4.4 (from pydantic>=2->cryptopipe==0.1.0->cryptopipe==0.1.0)
+#20 22.46   Downloading typing_inspection-0.4.5-py3-none-any.whl.metadata (2.6 kB)
+#20 22.54 Collecting py4j<0.10.9.10,>=0.10.9.7 (from pyspark<3.6,>=3.5->cryptopipe==0.1.0->cryptopipe==0.1.0)
+#20 22.55   Downloading py4j-0.10.9.9-py2.py3-none-any.whl.metadata (1.3 kB)
+#20 22.60 Collecting geomet>=1.1 (from cassandra-driver->cryptopipe==0.1.0->cryptopipe==0.1.0)
+#20 22.61   Downloading geomet-1.1.0-py3-none-any.whl.metadata (11 kB)
+#20 22.66 Collecting Deprecated>=1.3.1 (from cassandra-driver->cryptopipe==0.1.0->cryptopipe==0.1.0)
+#20 22.67   Downloading deprecated-1.3.1-py2.py3-none-any.whl.metadata (5.9 kB)
+#20 23.32 Collecting anyio (from httpx->cryptopipe==0.1.0->cryptopipe==0.1.0)
+#20 23.33   Downloading anyio-4.16.0-py3-none-any.whl.metadata (4.7 kB)
+#20 23.40 Collecting certifi (from httpx->cryptopipe==0.1.0->cryptopipe==0.1.0)
+#20 23.41   Downloading certifi-2026.11.20-py3-none-any.whl.metadata (2.5 kB)
+#20 23.48 Collecting httpcore==1.* (from httpx->cryptopipe==0.1.0->cryptopipe==0.1.0)
+#20 23.49   Downloading httpcore-1.0.9-py3-none-any.whl.metadata (21 kB)
+#20 23.54 Collecting idna (from httpx->cryptopipe==0.1.0->cryptopipe==0.1.0)
+#20 23.55   Downloading idna-3.22-py3-none-any.whl.metadata (7.2 kB)
+#20 23.60 Collecting h11>=0.16 (from httpcore==1.*->httpx->cryptopipe==0.1.0->cryptopipe==0.1.0)
+#20 23.61   Downloading h11-0.16.0-py3-none-any.whl.metadata (8.3 kB)
+#20 23.71 Collecting python-dotenv>=1.2.2 (from pydantic-settings->cryptopipe==0.1.0->cryptopipe==0.1.0)
+#20 23.72   Downloading python_dotenv-1.2.4-py3-none-any.whl.metadata (29 kB)
+#20 23.83 Collecting shellingham>=1.3.0 (from typer->cryptopipe==0.1.0->cryptopipe==0.1.0)
+#20 23.84   Downloading shellingham-1.5.4-py2.py3-none-any.whl.metadata (3.5 kB)
+#20 23.99 Collecting rich>=13.8.0 (from typer->cryptopipe==0.1.0->cryptopipe==0.1.0)
+#20 24.00   Downloading rich-15.0.0-py3-none-any.whl.metadata (18 kB)
+#20 24.03 Collecting annotated-doc>=0.0.2 (from typer->cryptopipe==0.1.0->cryptopipe==0.1.0)
+#20 24.04   Downloading annotated_doc-0.0.7-py3-none-any.whl.metadata (6.4 kB)
+#20 25.27 Collecting wrapt<3,>=1.10 (from Deprecated>=1.3.1->cassandra-driver->cryptopipe==0.1.0->cryptopipe==0.1.0)
+#20 25.27   Downloading wrapt-2.5.2-cp311-cp311-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl.metadata (7.6 kB)
+#20 25.35 Collecting click (from geomet>=1.1->cassandra-driver->cryptopipe==0.1.0->cryptopipe==0.1.0)
+#20 25.35   Downloading click-8.5.1-py3-none-any.whl.metadata (2.6 kB)
+#20 25.46 Collecting markdown-it-py>=2.2.0 (from rich>=13.8.0->typer->cryptopipe==0.1.0->cryptopipe==0.1.0)
+#20 25.47   Downloading markdown_it_py-4.4.0-py3-none-any.whl.metadata (8.1 kB)
+#20 25.55 Collecting pygments<3.0.0,>=2.13.0 (from rich>=13.8.0->typer->cryptopipe==0.1.0->cryptopipe==0.1.0)
+#20 25.55   Downloading pygments-2.21.1-py3-none-any.whl.metadata (2.5 kB)
+#20 25.76 Collecting mdurl~=0.1 (from markdown-it-py>=2.2.0->rich>=13.8.0->typer->cryptopipe==0.1.0->cryptopipe==0.1.0)
+#20 25.76   Downloading mdurl-0.1.2-py3-none-any.whl.metadata (1.6 kB)
+#20 25.85 Downloading fastavro-1.12.1-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (3.4 MB)
+#20 25.90    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 3.4/3.4 MB 86.6 MB/s eta 0:00:00
+#20 25.91 Downloading graphframes_py-0.12.3-py3-none-any.whl (97 kB)
+#20 25.91    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 97.5/97.5 kB 183.2 MB/s eta 0:00:00
+#20 25.92 Downloading pandas-2.3.3-cp311-cp311-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl (12.8 MB)
+#20 26.05    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 12.8/12.8 MB 108.1 MB/s eta 0:00:00
+#20 26.06 Downloading pyarrow-19.0.1-cp311-cp311-manylinux_2_28_x86_64.whl (42.1 MB)
+#20 26.42    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 42.1/42.1 MB 109.5 MB/s eta 0:00:00
+#20 26.43 Downloading pydantic-2.14.4-py3-none-any.whl (494 kB)
+#20 26.44    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 494.9/494.9 kB 99.9 MB/s eta 0:00:00
+#20 26.45 Downloading pydantic_core-2.50.5-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (2.3 MB)
+#20 26.47    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.3/2.3 MB 116.2 MB/s eta 0:00:00
+#20 26.48 Downloading cassandra_driver-3.30.1-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (3.7 MB)
+#20 26.53    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 3.7/3.7 MB 91.7 MB/s eta 0:00:00
+#20 26.54 Downloading confluent_kafka-2.16.2-cp311-cp311-manylinux_2_28_x86_64.whl (5.0 MB)
+#20 26.58    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 5.0/5.0 MB 120.7 MB/s eta 0:00:00
+#20 26.59 Downloading httpx-0.29.0-py3-none-any.whl (73 kB)
+#20 26.60    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 73.5/73.5 kB 74.7 MB/s eta 0:00:00
+#20 26.60 Downloading httpcore-1.0.9-py3-none-any.whl (78 kB)
+#20 26.61    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 78.8/78.8 kB 158.0 MB/s eta 0:00:00
+#20 26.61 Downloading prometheus_client-0.27.0-py3-none-any.whl (68 kB)
+#20 26.62    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 68.5/68.5 kB 72.0 MB/s eta 0:00:00
+#20 26.63 Downloading pydantic_settings-2.16.4-py3-none-any.whl (85 kB)
+#20 26.63    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 85.1/85.1 kB 105.2 MB/s eta 0:00:00
+#20 26.64 Downloading pyyaml-6.0.5-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (828 kB)
+#20 26.65    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 828.8/828.8 kB 115.3 MB/s eta 0:00:00
+#20 26.66 Downloading typer-0.29.5-py3-none-any.whl (124 kB)
+#20 26.66    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 124.3/124.3 kB 91.8 MB/s eta 0:00:00
+#20 26.67 Downloading websockets-17.4-cp311-cp311-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl (226 kB)
+#20 26.67    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 226.0/226.0 kB 96.9 MB/s eta 0:00:00
+#20 26.68 Downloading annotated_doc-0.0.7-py3-none-any.whl (5.3 kB)
+#20 26.69 Downloading annotated_types-0.8.0-py3-none-any.whl (13 kB)
+#20 26.70 Downloading deprecated-1.3.1-py2.py3-none-any.whl (11 kB)
+#20 26.71 Downloading geomet-1.1.0-py3-none-any.whl (31 kB)
+#20 26.72 Downloading numpy-2.4.6-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (16.9 MB)
+#20 26.86    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 16.9/16.9 MB 123.5 MB/s eta 0:00:00
+#20 26.87 Downloading py4j-0.10.9.9-py2.py3-none-any.whl (203 kB)
+#20 26.88    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 203.0/203.0 kB 101.4 MB/s eta 0:00:00
+#20 26.88 Downloading python_dateutil-4.0.0-py3-none-any.whl (92 kB)
+#20 26.89    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 92.9/92.9 kB 61.3 MB/s eta 0:00:00
+#20 26.90 Downloading python_dotenv-1.2.4-py3-none-any.whl (23 kB)
+#20 26.91 Downloading pytz-2026.6-py2.py3-none-any.whl (506 kB)
+#20 26.92    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 506.3/506.3 kB 124.4 MB/s eta 0:00:00
+#20 26.93 Downloading rich-15.0.0-py3-none-any.whl (310 kB)
+#20 26.94    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 310.7/310.7 kB 83.5 MB/s eta 0:00:00
+#20 26.94 Downloading shellingham-1.5.4-py2.py3-none-any.whl (9.8 kB)
+#20 26.95 Downloading typing_extensions-4.16.0-py3-none-any.whl (45 kB)
+#20 26.96    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 45.6/45.6 kB 34.7 MB/s eta 0:00:00
+#20 26.97 Downloading typing_inspection-0.4.5-py3-none-any.whl (14 kB)
+#20 26.97 Downloading tzdata-2026.6-py2.py3-none-any.whl (348 kB)
+#20 26.98    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 348.2/348.2 kB 93.9 MB/s eta 0:00:00
+#20 26.99 Downloading anyio-4.16.0-py3-none-any.whl (134 kB)
+#20 27.00    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 134.5/134.5 kB 113.6 MB/s eta 0:00:00
+#20 27.01 Downloading idna-3.22-py3-none-any.whl (70 kB)
+#20 27.01    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 70.7/70.7 kB 101.8 MB/s eta 0:00:00
+#20 27.02 Downloading certifi-2026.11.20-py3-none-any.whl (127 kB)
+#20 27.03    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 127.9/127.9 kB 197.9 MB/s eta 0:00:00
+#20 27.03 Downloading h11-0.16.0-py3-none-any.whl (37 kB)
+#20 27.04 Downloading markdown_it_py-4.4.0-py3-none-any.whl (100 kB)
+#20 27.04    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100.2/100.2 kB 79.9 MB/s eta 0:00:00
+#20 27.05 Downloading pygments-2.21.1-py3-none-any.whl (1.3 MB)
+#20 27.07    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.3/1.3 MB 118.6 MB/s eta 0:00:00
+#20 27.07 Downloading wrapt-2.5.2-cp311-cp311-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl (240 kB)
+#20 27.08    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 240.3/240.3 kB 85.4 MB/s eta 0:00:00
+#20 27.09 Downloading click-8.5.1-py3-none-any.whl (126 kB)
+#20 27.10    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 126.2/126.2 kB 60.9 MB/s eta 0:00:00
+#20 27.11 Downloading mdurl-0.1.2-py3-none-any.whl (10.0 kB)
+#20 27.41 Building wheels for collected packages: pyspark
+#20 27.41   Building wheel for pyspark (setup.py): started
+#20 41.17   Building wheel for pyspark (setup.py): finished with status 'done'
+#20 41.40   Created wheel for pyspark: filename=pyspark-3.5.10-py2.py3-none-any.whl size=318514834 sha256=02dbb7e0eea2d001cf781cee3685f5396367658fa60a1d57216476ded4f5dc81
+#20 41.41   Stored in directory: /tmp/pip-ephem-wheel-cache-cpgaht2z/wheels/d4/c7/da/a0c8e2f5b56b18ec3da58c95f3eb5e41633578bce320303b62
+#20 41.41 Successfully built pyspark
+#20 41.98 Installing collected packages: pytz, py4j, wrapt, websockets, tzdata, typing-extensions, shellingham, pyyaml, python-dotenv, pyspark, pygments, pyarrow, prometheus-client, numpy, mdurl, idna, h11, graphframes-py, fastavro, confluent-kafka, click, certifi, annotated-types, annotated-doc, typing-inspection, python-dateutil, pydantic-core, markdown-it-py, httpcore, geomet, Deprecated, anyio, rich, pydantic, pandas, httpx, cassandra-driver, typer, pydantic-settings, cryptopipe
+#20 59.26 Successfully installed Deprecated-1.3.1 annotated-doc-0.0.7 annotated-types-0.8.0 anyio-4.16.0 cassandra-driver-3.30.1 certifi-2026.11.20 click-8.5.1 confluent-kafka-2.16.2 cryptopipe-0.1.0 fastavro-1.12.1 geomet-1.1.0 graphframes-py-0.12.3 h11-0.16.0 httpcore-1.0.9 httpx-0.29.0 idna-3.22 markdown-it-py-4.4.0 mdurl-0.1.2 numpy-2.4.6 pandas-2.3.3 prometheus-client-0.27.0 py4j-0.10.9.9 pyarrow-19.0.1 pydantic-2.14.4 pydantic-core-2.50.5 pydantic-settings-2.16.4 pygments-2.21.1 pyspark-3.5.10 python-dateutil-4.0.0 python-dotenv-1.2.4 pytz-2026.6 pyyaml-6.0.5 rich-15.0.0 shellingham-1.5.4 typer-0.29.5 typing-extensions-4.16.0 typing-inspection-0.4.5 tzdata-2026.6 websockets-17.4 wrapt-2.5.2
+#20 59.26 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv
+#20 59.39 
+#20 59.39 [notice] A new release of pip is available: 24.0 -> 26.3.1
+#20 59.39 [notice] To update, run: pip install --upgrade pip
+#20 62.28 Found existing installation: pyspark 3.5.10
+#20 62.34 Uninstalling pyspark-3.5.10:
+#20 62.35   Successfully uninstalled pyspark-3.5.10
+#20 62.43 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv
+#20 DONE 64.6s
+
+#21 [stage-3  9/15] COPY conf/spark-defaults.conf /opt/spark/conf/spark-defaults.conf
+#21 DONE 0.2s
+
+#22 [stage-3 10/15] COPY conf/symbols.yaml /opt/cryptopipe/conf/symbols.yaml
+#22 DONE 0.1s
+
+#23 [stage-3 11/15] COPY docker/spark/run_job.py docker/spark/verify_jars.py /opt/cryptopipe/
+#23 DONE 0.1s
+
+#24 [stage-3 12/15] COPY docker/spark/gen_entrypoints.py /tmp/gen_entrypoints.py
+#24 DONE 0.1s
+
+#25 [stage-3 13/15] RUN python /tmp/gen_entrypoints.py /opt/cryptopipe/jobs && rm /tmp/gen_entrypoints.py  && mkdir -p /opt/hadoop-conf
+#25 0.280 local:///opt/cryptopipe/jobs/stream_bronze.py -> cryptopipe.jobs.stream_bronze.main
+#25 0.280 local:///opt/cryptopipe/jobs/stream_ohlcv.py -> cryptopipe.jobs.stream_ohlcv.main
+#25 0.280 local:///opt/cryptopipe/jobs/stream_market.py -> cryptopipe.jobs.stream_market.main
+#25 0.280 local:///opt/cryptopipe/jobs/stream_alerts.py -> cryptopipe.jobs.stream_alerts.main
+#25 0.280 local:///opt/cryptopipe/jobs/stream_load.py -> cryptopipe.jobs.stream_load.main
+#25 0.281 local:///opt/cryptopipe/jobs/batch_load_archive.py -> cryptopipe.jobs.batch_load_archive.main
+#25 0.281 local:///opt/cryptopipe/jobs/batch_silver.py -> cryptopipe.jobs.batch_silver.main
+#25 0.281 local:///opt/cryptopipe/jobs/batch_analytics.py -> cryptopipe.jobs.batch_analytics.main
+#25 0.281 local:///opt/cryptopipe/jobs/profile.py -> cryptopipe.jobs.profile.main
+#25 0.281 local:///opt/cryptopipe/jobs/batch_ml.py -> cryptopipe.jobs.batch_ml.main
+#25 0.281 local:///opt/cryptopipe/jobs/batch_graph.py -> cryptopipe.jobs.batch_graph.main
+#25 0.282 local:///opt/cryptopipe/jobs/batch_stats.py -> cryptopipe.jobs.batch_stats.main
+#25 0.282 local:///opt/cryptopipe/jobs/udf_benchmark.py -> cryptopipe.jobs.udf_benchmark.main
+#25 DONE 0.3s
+
+#26 [stage-3 14/15] WORKDIR /opt/spark/work-dir
+#26 DONE 0.1s
+
+#27 [stage-3 15/15] RUN chown spark:spark /opt/spark/work-dir && chmod g+w /opt/spark/work-dir
+#27 DONE 0.3s
+
+#28 exporting to image
+#28 exporting layers
+#28 exporting layers 18.1s done
+#28 exporting manifest sha256:af5f7c6b2e1f2a49020f6e1d761a958573a38caf035da2c7d2bd96823e6ef80f 0.0s done
+#28 exporting config sha256:33cf8fff1151a36dd5cfa25c531842a9156c32f2f6a4ecfd5a3064f5b473efcb 0.0s done
+#28 exporting attestation manifest sha256:3c312fc35904a8f776a263af9fd0b3eddb18878f7c4783f61beb6e30840172fd 0.0s done
+#28 exporting manifest list sha256:7c5d00246f4dde5486e6a66987d646fb8d077666d4e027860c87441eed6d1f00
+#28 exporting manifest list sha256:7c5d00246f4dde5486e6a66987d646fb8d077666d4e027860c87441eed6d1f00 0.0s done
+#28 naming to docker.io/library/cryptopipe-spark:471846e done
+#28 unpacking to docker.io/library/cryptopipe-spark:471846e
+#28 unpacking to docker.io/library/cryptopipe-spark:471846e 5.4s done
+#28 naming to docker.io/library/cryptopipe-spark:latest done
+#28 unpacking to docker.io/library/cryptopipe-spark:latest 0.0s done
+#28 naming to docker.io/library/cryptopipe-spark:dev done
+#28 unpacking to docker.io/library/cryptopipe-spark:dev 0.0s done
+#28 DONE 23.9s
+ok  cryptopipe-spark:471846e built in 102 s, size 1757 MB
+==> building cryptopipe-ingest:471846e
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 1.23kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/python:3.11-slim-bookworm
+#2 DONE 0.1s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 327B done
+#3 DONE 0.0s
+
+#4 [internal] load build context
+#4 transferring context: 5.94kB 0.0s done
+#4 DONE 0.0s
+
+#5 [wheel 1/5] FROM docker.io/library/python:3.11-slim-bookworm@sha256:239247b4474bd06f64928957080b8b3f0e6b889288c1d1c9cbe77ad489628254
+#5 resolve docker.io/library/python:3.11-slim-bookworm@sha256:239247b4474bd06f64928957080b8b3f0e6b889288c1d1c9cbe77ad489628254 0.0s done
+#5 DONE 0.0s
+
+#6 [wheel 3/5] COPY pyproject.toml README.md LICENSE ./
+#6 CACHED
+
+#7 [wheel 2/5] WORKDIR /src
+#7 CACHED
+
+#8 [wheel 4/5] COPY src ./src
+#8 CACHED
+
+#9 [wheel 5/5] RUN pip wheel --no-cache-dir --no-deps -w /wheels .
+#9 CACHED
+
+#10 [stage-1 2/6] RUN useradd --create-home --uid 10001 app
+#10 CACHED
+
+#11 [stage-1 3/6] WORKDIR /app
+#11 CACHED
+
+#12 [stage-1 4/6] COPY --from=wheel /wheels /tmp/wheels
+#12 DONE 2.1s
+
+#13 [stage-1 5/6] RUN pip install --no-cache-dir /tmp/wheels/*.whl && rm -rf /tmp/wheels /root/.cache
+#13 3.596 Processing /tmp/wheels/cryptopipe-0.1.0-py3-none-any.whl
+#13 3.700 Collecting pyspark<3.6,>=3.5 (from cryptopipe==0.1.0)
+#13 3.756   Downloading pyspark-3.5.10.tar.gz (317.9 MB)
+#13 6.511      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 317.9/317.9 MB 115.6 MB/s eta 0:00:00
+#13 10.15   Preparing metadata (setup.py): started
+#13 10.73   Preparing metadata (setup.py): finished with status 'done'
+#13 10.95 Collecting pandas<3,>=2.0 (from cryptopipe==0.1.0)
+#13 10.96   Downloading pandas-2.3.3-cp311-cp311-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl.metadata (91 kB)
+#13 10.96      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 91.2/91.2 kB 136.7 MB/s eta 0:00:00
+#13 11.11 Collecting pyarrow>=12 (from cryptopipe==0.1.0)
+#13 11.11   Downloading pyarrow-27.0.0-cp311-cp311-manylinux_2_28_x86_64.whl.metadata (3.0 kB)
+#13 11.34 Collecting pydantic>=2 (from cryptopipe==0.1.0)
+#13 11.34   Downloading pydantic-2.14.4-py3-none-any.whl.metadata (143 kB)
+#13 11.35      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 144.0/144.0 kB 134.6 MB/s eta 0:00:00
+#13 11.38 Collecting pydantic-settings (from cryptopipe==0.1.0)
+#13 11.38   Downloading pydantic_settings-2.16.4-py3-none-any.whl.metadata (4.0 kB)
+#13 11.42 Collecting typer (from cryptopipe==0.1.0)
+#13 11.43   Downloading typer-0.29.5-py3-none-any.whl.metadata (16 kB)
+#13 11.60 Collecting confluent-kafka (from cryptopipe==0.1.0)
+#13 11.61   Downloading confluent_kafka-2.16.2-cp311-cp311-manylinux_2_28_x86_64.whl.metadata (38 kB)
+#13 11.80 Collecting websockets (from cryptopipe==0.1.0)
+#13 11.81   Downloading websockets-17.4-cp311-cp311-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl.metadata (6.3 kB)
+#13 11.84 Collecting httpx (from cryptopipe==0.1.0)
+#13 11.85   Downloading httpx-0.29.0-py3-none-any.whl.metadata (7.1 kB)
+#13 11.88 Collecting prometheus-client (from cryptopipe==0.1.0)
+#13 11.88   Downloading prometheus_client-0.27.0-py3-none-any.whl.metadata (2.0 kB)
+#13 11.95 Collecting pyyaml (from cryptopipe==0.1.0)
+#13 11.95   Downloading pyyaml-6.0.5-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (2.3 kB)
+#13 12.06 Collecting cassandra-driver (from cryptopipe==0.1.0)
+#13 12.07   Downloading cassandra_driver-3.30.1-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (6.8 kB)
+#13 12.09 Collecting graphframes-py==0.12.3 (from cryptopipe==0.1.0)
+#13 12.09   Downloading graphframes_py-0.12.3-py3-none-any.whl.metadata (4.2 kB)
+#13 12.29 Collecting fastavro==1.12.1 (from cryptopipe==0.1.0)
+#13 12.30   Downloading fastavro-1.12.1-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (5.8 kB)
+#13 12.78 Collecting numpy>=1.23.2 (from pandas<3,>=2.0->cryptopipe==0.1.0)
+#13 12.79   Downloading numpy-2.4.6-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (6.6 kB)
+#13 12.81 Collecting python-dateutil>=2.8.2 (from pandas<3,>=2.0->cryptopipe==0.1.0)
+#13 12.81   Downloading python_dateutil-4.0.0-py3-none-any.whl.metadata (7.3 kB)
+#13 12.87 Collecting pytz>=2020.1 (from pandas<3,>=2.0->cryptopipe==0.1.0)
+#13 12.88   Downloading pytz-2026.6-py2.py3-none-any.whl.metadata (22 kB)
+#13 12.90 Collecting tzdata>=2022.7 (from pandas<3,>=2.0->cryptopipe==0.1.0)
+#13 12.91   Downloading tzdata-2026.6-py2.py3-none-any.whl.metadata (1.4 kB)
+#13 12.95 Collecting annotated-types>=0.6.0 (from pydantic>=2->cryptopipe==0.1.0)
+#13 12.95   Downloading annotated_types-0.8.0-py3-none-any.whl.metadata (15 kB)
+#13 14.19 Collecting pydantic-core==2.50.5 (from pydantic>=2->cryptopipe==0.1.0)
+#13 14.19   Downloading pydantic_core-2.50.5-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (6.6 kB)
+#13 14.35 Collecting typing-extensions>=4.16.0 (from pydantic>=2->cryptopipe==0.1.0)
+#13 14.36   Downloading typing_extensions-4.16.0-py3-none-any.whl.metadata (3.3 kB)
+#13 14.37 Collecting typing-inspection>=0.4.4 (from pydantic>=2->cryptopipe==0.1.0)
+#13 14.38   Downloading typing_inspection-0.4.5-py3-none-any.whl.metadata (2.6 kB)
+#13 14.42 Collecting py4j<0.10.9.10,>=0.10.9.7 (from pyspark<3.6,>=3.5->cryptopipe==0.1.0)
+#13 14.43   Downloading py4j-0.10.9.9-py2.py3-none-any.whl.metadata (1.3 kB)
+#13 14.45 Collecting geomet>=1.1 (from cassandra-driver->cryptopipe==0.1.0)
+#13 14.45   Downloading geomet-1.1.0-py3-none-any.whl.metadata (11 kB)
+#13 14.48 Collecting Deprecated>=1.3.1 (from cassandra-driver->cryptopipe==0.1.0)
+#13 14.48   Downloading deprecated-1.3.1-py2.py3-none-any.whl.metadata (5.9 kB)
+#13 14.78 Collecting anyio (from httpx->cryptopipe==0.1.0)
+#13 14.79   Downloading anyio-4.16.0-py3-none-any.whl.metadata (4.7 kB)
+#13 14.82 Collecting certifi (from httpx->cryptopipe==0.1.0)
+#13 14.82   Downloading certifi-2026.11.20-py3-none-any.whl.metadata (2.5 kB)
+#13 14.86 Collecting httpcore==1.* (from httpx->cryptopipe==0.1.0)
+#13 14.86   Downloading httpcore-1.0.9-py3-none-any.whl.metadata (21 kB)
+#13 14.89 Collecting idna (from httpx->cryptopipe==0.1.0)
+#13 14.89   Downloading idna-3.22-py3-none-any.whl.metadata (7.2 kB)
+#13 14.91 Collecting h11>=0.16 (from httpcore==1.*->httpx->cryptopipe==0.1.0)
+#13 14.92   Downloading h11-0.16.0-py3-none-any.whl.metadata (8.3 kB)
+#13 14.98 Collecting python-dotenv>=1.2.2 (from pydantic-settings->cryptopipe==0.1.0)
+#13 14.98   Downloading python_dotenv-1.2.4-py3-none-any.whl.metadata (29 kB)
+#13 15.04 Collecting shellingham>=1.3.0 (from typer->cryptopipe==0.1.0)
+#13 15.05   Downloading shellingham-1.5.4-py2.py3-none-any.whl.metadata (3.5 kB)
+#13 15.13 Collecting rich>=13.8.0 (from typer->cryptopipe==0.1.0)
+#13 15.13   Downloading rich-15.0.0-py3-none-any.whl.metadata (18 kB)
+#13 15.15 Collecting annotated-doc>=0.0.2 (from typer->cryptopipe==0.1.0)
+#13 15.16   Downloading annotated_doc-0.0.7-py3-none-any.whl.metadata (6.4 kB)
+#13 15.72 Collecting wrapt<3,>=1.10 (from Deprecated>=1.3.1->cassandra-driver->cryptopipe==0.1.0)
+#13 15.73   Downloading wrapt-2.5.2-cp311-cp311-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl.metadata (7.6 kB)
+#13 15.77 Collecting click (from geomet>=1.1->cassandra-driver->cryptopipe==0.1.0)
+#13 15.78   Downloading click-8.5.1-py3-none-any.whl.metadata (2.6 kB)
+#13 15.83 Collecting markdown-it-py>=2.2.0 (from rich>=13.8.0->typer->cryptopipe==0.1.0)
+#13 15.84   Downloading markdown_it_py-4.4.0-py3-none-any.whl.metadata (8.1 kB)
+#13 16.05 Collecting pygments<3.0.0,>=2.13.0 (from rich>=13.8.0->typer->cryptopipe==0.1.0)
+#13 16.06   Downloading pygments-2.21.1-py3-none-any.whl.metadata (2.5 kB)
+#13 16.16 Collecting mdurl~=0.1 (from markdown-it-py>=2.2.0->rich>=13.8.0->typer->cryptopipe==0.1.0)
+#13 16.17   Downloading mdurl-0.1.2-py3-none-any.whl.metadata (1.6 kB)
+#13 16.21 Downloading fastavro-1.12.1-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (3.4 MB)
+#13 16.24    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 3.4/3.4 MB 157.2 MB/s eta 0:00:00
+#13 16.24 Downloading graphframes_py-0.12.3-py3-none-any.whl (97 kB)
+#13 16.25    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 97.5/97.5 kB 119.5 MB/s eta 0:00:00
+#13 16.25 Downloading pandas-2.3.3-cp311-cp311-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl (12.8 MB)
+#13 16.37    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 12.8/12.8 MB 110.6 MB/s eta 0:00:00
+#13 16.37 Downloading pyarrow-27.0.0-cp311-cp311-manylinux_2_28_x86_64.whl (62.7 MB)
+#13 16.87    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 62.7/62.7 MB 128.9 MB/s eta 0:00:00
+#13 16.87 Downloading pydantic-2.14.4-py3-none-any.whl (494 kB)
+#13 16.88    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 494.9/494.9 kB 135.9 MB/s eta 0:00:00
+#13 16.89 Downloading pydantic_core-2.50.5-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (2.3 MB)
+#13 16.91    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.3/2.3 MB 135.9 MB/s eta 0:00:00
+#13 16.91 Downloading cassandra_driver-3.30.1-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (3.7 MB)
+#13 16.95    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 3.7/3.7 MB 104.7 MB/s eta 0:00:00
+#13 16.96 Downloading confluent_kafka-2.16.2-cp311-cp311-manylinux_2_28_x86_64.whl (5.0 MB)
+#13 17.00    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 5.0/5.0 MB 125.9 MB/s eta 0:00:00
+#13 17.01 Downloading httpx-0.29.0-py3-none-any.whl (73 kB)
+#13 17.01    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 73.5/73.5 kB 114.1 MB/s eta 0:00:00
+#13 17.02 Downloading httpcore-1.0.9-py3-none-any.whl (78 kB)
+#13 17.02    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 78.8/78.8 kB 74.3 MB/s eta 0:00:00
+#13 17.03 Downloading prometheus_client-0.27.0-py3-none-any.whl (68 kB)
+#13 17.03    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 68.5/68.5 kB 89.9 MB/s eta 0:00:00
+#13 17.04 Downloading pydantic_settings-2.16.4-py3-none-any.whl (85 kB)
+#13 17.04    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 85.1/85.1 kB 92.1 MB/s eta 0:00:00
+#13 17.05 Downloading pyyaml-6.0.5-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (828 kB)
+#13 17.06    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 828.8/828.8 kB 134.4 MB/s eta 0:00:00
+#13 17.06 Downloading typer-0.29.5-py3-none-any.whl (124 kB)
+#13 17.07    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 124.3/124.3 kB 112.7 MB/s eta 0:00:00
+#13 17.07 Downloading websockets-17.4-cp311-cp311-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl (226 kB)
+#13 17.08    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 226.0/226.0 kB 113.6 MB/s eta 0:00:00
+#13 17.08 Downloading annotated_doc-0.0.7-py3-none-any.whl (5.3 kB)
+#13 17.09 Downloading annotated_types-0.8.0-py3-none-any.whl (13 kB)
+#13 17.09 Downloading deprecated-1.3.1-py2.py3-none-any.whl (11 kB)
+#13 17.10 Downloading geomet-1.1.0-py3-none-any.whl (31 kB)
+#13 17.10 Downloading numpy-2.4.6-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (16.9 MB)
+#13 17.24    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 16.9/16.9 MB 132.6 MB/s eta 0:00:00
+#13 17.24 Downloading py4j-0.10.9.9-py2.py3-none-any.whl (203 kB)
+#13 17.25    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 203.0/203.0 kB 97.3 MB/s eta 0:00:00
+#13 17.25 Downloading python_dateutil-4.0.0-py3-none-any.whl (92 kB)
+#13 17.26    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 92.9/92.9 kB 85.9 MB/s eta 0:00:00
+#13 17.26 Downloading python_dotenv-1.2.4-py3-none-any.whl (23 kB)
+#13 17.27 Downloading pytz-2026.6-py2.py3-none-any.whl (506 kB)
+#13 17.27    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 506.3/506.3 kB 140.4 MB/s eta 0:00:00
+#13 17.28 Downloading rich-15.0.0-py3-none-any.whl (310 kB)
+#13 17.28    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 310.7/310.7 kB 141.5 MB/s eta 0:00:00
+#13 17.29 Downloading shellingham-1.5.4-py2.py3-none-any.whl (9.8 kB)
+#13 17.29 Downloading typing_extensions-4.16.0-py3-none-any.whl (45 kB)
+#13 17.29    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 45.6/45.6 kB 93.2 MB/s eta 0:00:00
+#13 17.30 Downloading typing_inspection-0.4.5-py3-none-any.whl (14 kB)
+#13 17.30 Downloading tzdata-2026.6-py2.py3-none-any.whl (348 kB)
+#13 17.31    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 348.2/348.2 kB 133.1 MB/s eta 0:00:00
+#13 17.31 Downloading anyio-4.16.0-py3-none-any.whl (134 kB)
+#13 17.32    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 134.5/134.5 kB 104.5 MB/s eta 0:00:00
+#13 17.32 Downloading idna-3.22-py3-none-any.whl (70 kB)
+#13 17.33    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 70.7/70.7 kB 70.8 MB/s eta 0:00:00
+#13 17.33 Downloading certifi-2026.11.20-py3-none-any.whl (127 kB)
+#13 17.34    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 127.9/127.9 kB 101.2 MB/s eta 0:00:00
+#13 17.34 Downloading h11-0.16.0-py3-none-any.whl (37 kB)
+#13 17.35 Downloading markdown_it_py-4.4.0-py3-none-any.whl (100 kB)
+#13 17.35    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100.2/100.2 kB 109.4 MB/s eta 0:00:00
+#13 17.36 Downloading pygments-2.21.1-py3-none-any.whl (1.3 MB)
+#13 17.37    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.3/1.3 MB 131.5 MB/s eta 0:00:00
+#13 17.37 Downloading wrapt-2.5.2-cp311-cp311-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl (240 kB)
+#13 17.38    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 240.3/240.3 kB 107.4 MB/s eta 0:00:00
+#13 17.38 Downloading click-8.5.1-py3-none-any.whl (126 kB)
+#13 17.39    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 126.2/126.2 kB 96.3 MB/s eta 0:00:00
+#13 17.39 Downloading mdurl-0.1.2-py3-none-any.whl (10.0 kB)
+#13 17.58 Building wheels for collected packages: pyspark
+#13 17.58   Building wheel for pyspark (setup.py): started
+#13 30.43   Building wheel for pyspark (setup.py): finished with status 'done'
+#13 30.67   Created wheel for pyspark: filename=pyspark-3.5.10-py2.py3-none-any.whl size=318514834 sha256=6758fa0871905baee168c5c576de8d4ca49f88f7123bc8c36681ba3f99c15717
+#13 30.67   Stored in directory: /tmp/pip-ephem-wheel-cache-_aa9u88g/wheels/d4/c7/da/a0c8e2f5b56b18ec3da58c95f3eb5e41633578bce320303b62
+#13 30.68 Successfully built pyspark
+#13 31.20 Installing collected packages: pytz, py4j, wrapt, websockets, tzdata, typing-extensions, shellingham, pyyaml, python-dotenv, pyspark, pygments, pyarrow, prometheus-client, numpy, mdurl, idna, h11, graphframes-py, fastavro, confluent-kafka, click, certifi, annotated-types, annotated-doc, typing-inspection, python-dateutil, pydantic-core, markdown-it-py, httpcore, geomet, Deprecated, anyio, rich, pydantic, pandas, httpx, cassandra-driver, typer, pydantic-settings, cryptopipe
+#13 50.29 Successfully installed Deprecated-1.3.1 annotated-doc-0.0.7 annotated-types-0.8.0 anyio-4.16.0 cassandra-driver-3.30.1 certifi-2026.11.20 click-8.5.1 confluent-kafka-2.16.2 cryptopipe-0.1.0 fastavro-1.12.1 geomet-1.1.0 graphframes-py-0.12.3 h11-0.16.0 httpcore-1.0.9 httpx-0.29.0 idna-3.22 markdown-it-py-4.4.0 mdurl-0.1.2 numpy-2.4.6 pandas-2.3.3 prometheus-client-0.27.0 py4j-0.10.9.9 pyarrow-27.0.0 pydantic-2.14.4 pydantic-core-2.50.5 pydantic-settings-2.16.4 pygments-2.21.1 pyspark-3.5.10 python-dateutil-4.0.0 python-dotenv-1.2.4 pytz-2026.6 pyyaml-6.0.5 rich-15.0.0 shellingham-1.5.4 typer-0.29.5 typing-extensions-4.16.0 typing-inspection-0.4.5 tzdata-2026.6 websockets-17.4 wrapt-2.5.2
+#13 50.30 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv
+#13 50.46 
+#13 50.46 [notice] A new release of pip is available: 24.0 -> 26.3.1
+#13 50.46 [notice] To update, run: pip install --upgrade pip
+#13 DONE 56.8s
+
+#14 [stage-1 6/6] COPY conf ./conf
+#14 DONE 0.2s
+
+#15 exporting to image
+#15 exporting layers
+#15 exporting layers 38.4s done
+#15 exporting manifest sha256:781f6df6d3a4635ba8d0703da634efb595fbb2da74d7b3897c29c0844c8c01f3 0.0s done
+#15 exporting config sha256:82bf0d930e539967b90c1af4497a6eea1ce42a4470f6fca6bf115a8a07bc8ac4 0.0s done
+#15 exporting attestation manifest sha256:0c2da5fcb0214da85467ca5485d6eddd3e49a2e66d63f7ca7552e4ee1c267651 0.0s done
+#15 exporting manifest list sha256:0d3e4866529ab3dca76422652402e7c158dd593a73305d37e8970d72e5b18964 0.0s done
+#15 naming to docker.io/library/cryptopipe-ingest:471846e
+#15 naming to docker.io/library/cryptopipe-ingest:471846e done
+#15 unpacking to docker.io/library/cryptopipe-ingest:471846e
+#15 unpacking to docker.io/library/cryptopipe-ingest:471846e 5.8s done
+#15 naming to docker.io/library/cryptopipe-ingest:latest done
+#15 unpacking to docker.io/library/cryptopipe-ingest:latest 0.0s done
+#15 DONE 44.4s
+ok  cryptopipe-ingest:471846e built in 104 s, size 1486 MB
+==> building cryptopipe-hive:471846e
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 1.39kB done
+#1 DONE 0.0s
+
+#2 resolve image config for docker-image://docker.io/docker/dockerfile:1.7
+#2 DONE 0.1s
+
+#3 docker-image://docker.io/docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f2813635de6f17269be881f696fbfdf2d83dda33e
+#3 resolve docker.io/docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f2813635de6f17269be881f696fbfdf2d83dda33e 0.0s done
+#3 CACHED
+
+#4 [internal] load metadata for docker.io/apache/hive:3.1.3
+#4 DONE 1.8s
+
+#5 [internal] load .dockerignore
+#5 transferring context: 327B done
+#5 DONE 0.0s
+
+#6 [3/3] ADD --chmod=644 --checksum=sha256:188976721ead8e8627eb6d8389d500dccc0c9bebd885268a3047180274a6031e     https://repo1.maven.org/maven2/org/postgresql/postgresql/42.7.4/postgresql-42.7.4.jar     /opt/hive/lib/postgresql-42.7.4.jar
+#6 DONE 0.0s
+
+#7 [1/3] FROM docker.io/apache/hive:3.1.3@sha256:d102ba29ad07e93c303894896203a80b903c0001d80221f1cb9fea92dcac06e4
+#7 resolve docker.io/apache/hive:3.1.3@sha256:d102ba29ad07e93c303894896203a80b903c0001d80221f1cb9fea92dcac06e4 0.0s done
+#7 DONE 0.0s
+
+#8 [2/3] RUN rm -f /opt/hive/lib/postgresql-9.4.1208.jre7.jar
+#8 CACHED
+
+#9 [3/3] ADD --chmod=644 --checksum=sha256:188976721ead8e8627eb6d8389d500dccc0c9bebd885268a3047180274a6031e     https://repo1.maven.org/maven2/org/postgresql/postgresql/42.7.4/postgresql-42.7.4.jar     /opt/hive/lib/postgresql-42.7.4.jar
+#9 CACHED
+
+#10 exporting to image
+#10 exporting layers 0.0s done
+#10 exporting manifest sha256:0e93d3762667ba863fe9c70118ac3c437f94538f893bf4a38a801f14f9b95319 done
+#10 exporting config sha256:a84d35913f3d22cef6d5f15da384a7c4eda2882a35c85de4fd945c5691ed8339 done
+#10 exporting attestation manifest sha256:49d150ac486c122e889626263854e1ead4747c6b9df5415711dc150bcdf4fcaa 0.0s done
+#10 exporting manifest list sha256:731f290da6dfd8738e81c6b0b9ab2068b1996065c52b5869a657f235f7eab32d 0.0s done
+#10 naming to docker.io/library/cryptopipe-hive:471846e done
+#10 unpacking to docker.io/library/cryptopipe-hive:471846e 0.0s done
+#10 naming to docker.io/library/cryptopipe-hive:latest
+#10 naming to docker.io/library/cryptopipe-hive:latest done
+#10 unpacking to docker.io/library/cryptopipe-hive:latest 0.0s done
+#10 DONE 0.3s
+ok  cryptopipe-hive:471846e built in 8 s, size 1551 MB
+==> building cryptopipe-serving:471846e
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 621B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/python:3.11-slim
+#2 DONE 0.1s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 327B done
+#3 DONE 0.0s
+
+#4 [internal] load build context
+#4 transferring context: 317.89kB 0.0s done
+#4 DONE 0.0s
+
+#5 [1/6] FROM docker.io/library/python:3.11-slim@sha256:d53230baf257e695b3d3096b8bfe47bb24ebde171eb74b9d3c5164cf017849cf
+#5 resolve docker.io/library/python:3.11-slim@sha256:d53230baf257e695b3d3096b8bfe47bb24ebde171eb74b9d3c5164cf017849cf 0.0s done
+#5 DONE 0.0s
+
+#6 [2/6] WORKDIR /app
+#6 CACHED
+
+#7 [3/6] COPY deploy/serving/requirements.txt /app/requirements.txt
+#7 CACHED
+
+#8 [4/6] RUN pip install --no-cache-dir -r requirements.txt
+#8 CACHED
+
+#9 [5/6] COPY src/cryptopipe /app/src/cryptopipe
+#9 DONE 0.1s
+
+#10 [6/6] COPY tests/fixtures/gold /app/fixtures
+#10 DONE 0.1s
+
+#11 exporting to image
+#11 exporting layers
+#11 exporting layers 0.2s done
+#11 exporting manifest sha256:06db590138c8d4b640627733473dcfe48467577f240514fb14823d2ec5a3489a 0.0s done
+#11 exporting config sha256:7b4126fe4334a5ef507abea1aeb31d60e83897e3d01569a161421b844df9d337 0.0s done
+#11 exporting attestation manifest sha256:61566b6c19b669899be64ccbe1672276d8df8048f1e1313b1848d7e28de93348 0.0s done
+#11 exporting manifest list sha256:a4c032845b3c1b7fb252608e0af5038ef79db787daf8fbb5c2573b015975fbf1
+#11 exporting manifest list sha256:a4c032845b3c1b7fb252608e0af5038ef79db787daf8fbb5c2573b015975fbf1 0.0s done
+#11 naming to docker.io/library/cryptopipe-serving:471846e done
+#11 unpacking to docker.io/library/cryptopipe-serving:471846e 0.1s done
+#11 naming to docker.io/library/cryptopipe-serving:latest done
+#11 unpacking to docker.io/library/cryptopipe-serving:latest 0.0s done
+#11 DONE 0.5s
+ok  cryptopipe-serving:471846e built in 1 s, size 977 MB
+ok  loaded into crypto-t6-control-plane: cryptopipe-spark:471846e cryptopipe-spark:latest cryptopipe-spark:dev cryptopipe-ingest:471846e cryptopipe-ingest:latest cryptopipe-hive:471846e cryptopipe-hive:latest cryptopipe-serving:471846e cryptopipe-serving:latest
+ok  loaded into crypto-t6-worker: cryptopipe-spark:471846e cryptopipe-spark:latest cryptopipe-spark:dev cryptopipe-ingest:471846e cryptopipe-ingest:latest cryptopipe-hive:471846e cryptopipe-hive:latest cryptopipe-serving:471846e cryptopipe-serving:latest
+ok  loaded into crypto-t6-worker2: cryptopipe-spark:471846e cryptopipe-spark:latest cryptopipe-spark:dev cryptopipe-ingest:471846e cryptopipe-ingest:latest cryptopipe-hive:471846e cryptopipe-hive:latest cryptopipe-serving:471846e cryptopipe-serving:latest
+=== 2026-12-23T08:22:02Z make deploy WITH_JOBS=1 WITH_SERVING=1 WITH_LOGGING=1 WITH_SCALING=1 SECURE=1
+bash deploy/scripts/deploy-all.sh
+ok  namespaces and cryptopipe-env applied
+==> Kafka (overlay local-ha-secure)
+Traceback (most recent call last):
+  File "/home/minhducnguyen9705_gmail_com/wt-int/deploy/kafka/gen_topics.py", line 21, in <module>
+    from cryptopipe.contracts import TOPICS, Topic  # noqa: E402  (read only)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/minhducnguyen9705_gmail_com/wt-int/src/cryptopipe/contracts.py", line 17, in <module>
+    from pyspark.sql.types import (
+ModuleNotFoundError: No module named 'pyspark'
+error deploy/kafka/topics.generated.yaml is out of date: run python deploy/kafka/gen_topics.py
+make: *** [Makefile:74: deploy] Error 1
+FAIL deploy rc=2

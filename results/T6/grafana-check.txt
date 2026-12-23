@@ -1,0 +1,26 @@
+PASS datasource cassandra
+PASS datasource prometheus
+PASS crypto-market/${symbol} · ${exchange} · 1-minute candles: 29 rows
+PASS crypto-market/Latest trade · check event_ts: 1 rows
+PASS crypto-market/Trades per minute: 29 rows
+PASS crypto-market/Traded volume per minute: 29 rows
+PASS crypto-market/Volume-weighted average price: 29 rows
+EMPTY crypto-market/Stateful alerts: 0 rows
+PASS crypto-market/Top movers · 5m: 10 rows
+EMPTY crypto-market/Daily batch history: 0 rows
+PASS crypto-pipeline/Producer enqueue rate: 72 rows
+EMPTY crypto-pipeline/DLQ records / second: 0 rows
+EMPTY crypto-pipeline/Kafka delivery errors / second: 0 rows
+PASS crypto-pipeline/Producer event lag: 74 rows
+PASS crypto-pipeline/Kafka committed consumer-group lag: 1 rows
+PASS crypto-pipeline/Spark offset backlog: 116 rows
+PASS crypto-pipeline/Spark lag availability (0 unknown / 1 measured): 281 rows
+EMPTY crypto-pipeline/Batch statistics duration: 0 rows
+EMPTY crypto-pipeline/WebSocket reconnects / second: 0 rows
+PASS crypto-pipeline/Spark query input rate: 298 rows
+PASS crypto-pipeline/Spark query processing rate: 298 rows
+PASS crypto-pipeline/Spark trigger execution duration: 298 rows
+PASS crypto-pipeline/Spark state rows: 298 rows
+PASS crypto-pipeline/Spark state memory: 298 rows
+PASS crypto-pipeline/Scrape health (0 down / 1 up): 427 rows
+Query checks complete; empty metrics are not proof of live readiness

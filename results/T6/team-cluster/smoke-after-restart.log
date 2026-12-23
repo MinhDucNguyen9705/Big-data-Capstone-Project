@@ -1,0 +1,44 @@
+bash deploy/scripts/smoke-test.sh
+PASS  nodes Ready: 3/3
+PASS  pods kafka: 7 Ready
+PASS  pods storage: 7 Ready
+FAIL  pods spark: not ready: crypto-stream-alerts-3dc349a2a1966731-exec-1(Unknown) crypto-stream-alerts-d6579fa2a23c8d3a-exec-1(Error) crypto-stream-bronze-3793b5a2a196286d-exec-1(Unknown) crypto-stream-bronze-922c1ea2a23cda88-exec-1(Error) crypto-stream-market-b13765a2a196705b-exec-1(Unknown) crypto-stream-market-fae22fa2a23d0eaa-exec-1(Error) crypto-stream-ohlcv-90cd5ba2a23d3adf-exec-1(Error) crypto-stream-ohlcv-93866ba2a1d3d725-exec-1(Unknown) 
+PASS  pods ingest: 2 Ready
+PASS  pods serving: 1 Ready
+PASS  pods monitoring: 11 Ready
+PASS  kafka messages raw.trades: 25498250
+PASS  kafka messages raw.klines: 30851
+PASS  kafka messages ref.asset_meta: 3300
+PASS  kafka messages ref.fear_greed: 61345
+PASS  kafka messages alerts: 2489
+PASS  kafka messages dlq.ingest: 0
+PASS  kafka topics vs contracts: 6 topics, partitions match
+PASS  hdfs live DataNodes: 3/3
+PASS  hdfs /lake usage: 35.1G total (by folder: _checkpoints=1.3G _dev=275.0M _platform_check=15.0K _preview=27.2M _profile=67.8M _ref=272.1K bronze=3.9G gold=1.2G models=232.6K quarantine=210 raw=26.7G silver=1.6G warehouse=671.7K)
+PASS  spark sample job: COMPLETED in 283s, listed by History Server
+PASS  cassandra ohlcv_1m rows: 59985
+PASS  grafana reachable: http://localhost:3000
+
+RESULT CHECK                            DETAIL
+PASS  nodes Ready                      3/3
+PASS  pods kafka                       7 Ready
+PASS  pods storage                     7 Ready
+FAIL  pods spark                       not ready: crypto-stream-alerts-3dc349a2a1966731-exec-1(Unknown) crypto-stream-alerts-d6579fa2a23c8d3a-exec-1(Error) crypto-stream-bronze-3793b5a2a196286d-exec-1(Unknown) crypto-stream-bronze-922c1ea2a23cda88-exec-1(Error) crypto-stream-market-b13765a2a196705b-exec-1(Unknown) crypto-stream-market-fae22fa2a23d0eaa-exec-1(Error) crypto-stream-ohlcv-90cd5ba2a23d3adf-exec-1(Error) crypto-stream-ohlcv-93866ba2a1d3d725-exec-1(Unknown) 
+PASS  pods ingest                      2 Ready
+PASS  pods serving                     1 Ready
+PASS  pods monitoring                  11 Ready
+PASS  kafka messages raw.trades        25498250
+PASS  kafka messages raw.klines        30851
+PASS  kafka messages ref.asset_meta    3300
+PASS  kafka messages ref.fear_greed    61345
+PASS  kafka messages alerts            2489
+PASS  kafka messages dlq.ingest        0
+PASS  kafka topics vs contracts        6 topics, partitions match
+PASS  hdfs live DataNodes              3/3
+PASS  hdfs /lake usage                 35.1G total (by folder: _checkpoints=1.3G _dev=275.0M _platform_check=15.0K _preview=27.2M _profile=67.8M _ref=272.1K bronze=3.9G gold=1.2G models=232.6K quarantine=210 raw=26.7G silver=1.6G warehouse=671.7K)
+PASS  spark sample job                 COMPLETED in 283s, listed by History Server
+PASS  cassandra ohlcv_1m rows          59985
+PASS  grafana reachable                http://localhost:3000
+
+1 check(s) FAILED
+make: *** [Makefile:77: smoke] Error 1

@@ -1,0 +1,12 @@
+T4 – Exactly-once drill (tests/integration/test_exactly_once.py, C3)
+Date: 2026-12-21 09:25 UTC. Setup: disposable kind cluster crypto-test (PROFILE=lite: Kafka + HDFS + Cassandra),
+  test pod image cryptopipe-spark:dev (code = a/demo-ready), fresh HDFS prefix; the team cluster was stopped.
+  The test writes synthetic trades into raw.trades and Cassandra, so it must not run on the shared cluster
+  (tests/integration/README.md): it was not rerun on kind-crypto for T4.
+Command: CRYPTO_SPEED_TEST_LAKE_ROOT=hdfs://.../_dev/c/eo-<ts> python -m pytest -s -m integration tests/integration/test_exactly_once.py
+Fault: SIGKILL of the child driver inside foreachBatch, after the Cassandra upsert, before Spark commits the batch
+Result: PASSED in 71.6 s
+  restart + drain 30.5 s; offsets start {11: 6} -> end {9: 6, 11: 6} (6 new records in partition 9)
+  bronze rows = 6 (exactly the 6 produced: no duplicate, no gap), candle trades = 4 (finalized candle),
+  gold rows = 1; the redelivered batch rewrote the same Cassandra candle (idempotent upsert by primary key)
+Files: c-tests-exactly-once.log, c3-driver-kill-drill.json

@@ -1,0 +1,5 @@
+ds-1d-streams-up state=COMPLETED wall_s=675 job_time_s=634.0 executors=4 cores=1 mem=2g+384m times=2026-12-22T12:23:42Z 2026-12-22T12:34:49Z
+ds-7d-oom state=FAILED wall_s=1647 job_time_s=n/a executors=4 cores=1 mem=2g+384m times=2026-12-22T14:06:03Z 2026-12-22T14:33:29Z
+ds-1d state=COMPLETED wall_s=335 job_time_s=309.1 executors=4 cores=1 mem=2g+384m times=2026-12-22T14:43:36Z 2026-12-22T14:49:03Z
+ds-7d state=COMPLETED wall_s=899 job_time_s=878.0 executors=4 cores=1 mem=2g+384m times=2026-12-22T14:49:12Z 2026-12-22T15:04:02Z
+ds-30d state=COMPLETED wall_s=4231 job_time_s=4195.6 executors=4 cores=1 mem=2g+384m times=2026-12-23T05:17:32Z 2026-12-23T06:27:49Z

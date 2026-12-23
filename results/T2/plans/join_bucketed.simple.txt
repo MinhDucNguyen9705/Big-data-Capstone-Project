@@ -1,0 +1,13 @@
+== Physical Plan ==
+AdaptiveSparkPlan isFinalPlan=false
++- Project [symbol#910, trade_id#911, price#912, qty#942]
+   +- SortMergeJoin [symbol#910, trade_id#911], [symbol#939, trade_id#940], Inner
+      :- Sort [symbol#910 ASC NULLS FIRST, trade_id#911 ASC NULLS FIRST], false, 0
+      :  +- Project [symbol#910, trade_id#911, price#912]
+      :     +- Filter (isnotnull(symbol#910) AND isnotnull(trade_id#911))
+      :        +- FileScan parquet spark_catalog.silver.trades_bucketed[symbol#910,trade_id#911,price#912,date#919] Batched: true, Bucketed: true, DataFilters: [isnotnull(symbol#910), isnotnull(trade_id#911)], Format: Parquet, Location: InMemoryFileIndex(2 paths)[hdfs://hdfs-namenode.storage:8020/user/spark/warehouse/silver.db/trade..., PartitionFilters: [date#919 IN (2025-09-01,2025-09-02)], PushedFilters: [IsNotNull(symbol), IsNotNull(trade_id)], ReadSchema: struct<symbol:string,trade_id:string,price:double>, SelectedBucketsCount: 16 out of 16
+      +- Sort [symbol#939 ASC NULLS FIRST, trade_id#940 ASC NULLS FIRST], false, 0
+         +- Project [symbol#939, trade_id#940, qty#942]
+            +- Filter (isnotnull(symbol#939) AND isnotnull(trade_id#940))
+               +- FileScan parquet spark_catalog.silver.trades_bucketed[symbol#939,trade_id#940,qty#942,date#948] Batched: true, Bucketed: true, DataFilters: [isnotnull(symbol#939), isnotnull(trade_id#940)], Format: Parquet, Location: InMemoryFileIndex(2 paths)[hdfs://hdfs-namenode.storage:8020/user/spark/warehouse/silver.db/trade..., PartitionFilters: [date#948 IN (2025-09-01,2025-09-02)], PushedFilters: [IsNotNull(symbol), IsNotNull(trade_id)], ReadSchema: struct<symbol:string,trade_id:string,qty:double>, SelectedBucketsCount: 16 out of 16
+

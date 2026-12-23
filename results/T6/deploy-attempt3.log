@@ -1,0 +1,142 @@
+=== 2026-12-23T08:48:41Z make deploy WITH_JOBS=1 WITH_SERVING=1 WITH_LOGGING=1 WITH_SCALING=1 SECURE=1 (attempt 3: after the T3 lake-dirs fix 9b898f3)
+bash deploy/scripts/deploy-all.sh
+ok  namespaces and cryptopipe-env applied
+==> Kafka (overlay local-ha-secure)
+ok  Kafka crypto Ready, 6 topics Ready
+ok  synced 8 Kafka user Secrets (kafka-user-<user>) to ingest, spark, serving
+ok  synced the Kafka cluster CA (Secret kafka-cluster-ca, key ca.crt) to ingest, spark, serving
+==> HDFS (overlay local-ha)
+==> waiting for statefulset/hdfs-namenode in storage (timeout 600s)
+Waiting for 1 pods to be ready...
+partitioned roll out complete: 1 new pods have been updated...
+==> waiting for statefulset/hdfs-datanode in storage (timeout 600s)
+Waiting for 3 pods to be ready...
+Waiting for 2 pods to be ready...
+Waiting for 1 pods to be ready...
+partitioned roll out complete: 3 new pods have been updated...
+ok  HDFS ready, lake folders created
+ok  HDFS permissions per component (stream, batch; deploy/security/hdfs-permissions-job.yaml)
+==> running deploy/hive/install.sh
+ok  Secret hive-metastore-db created (storage)
+==> waiting for statefulset/hive-postgres in storage (timeout 300s)
+Waiting for 1 pods to be ready...
+partitioned roll out complete: 1 new pods have been updated...
+==> waiting for deployment/hive-metastore in storage (timeout 600s)
+Waiting for deployment "hive-metastore" rollout to finish: 0 of 1 updated replicas are available...
+deployment "hive-metastore" successfully rolled out
+ok  Hive Metastore ready: thrift://hive-metastore.storage:9083 (warehouse hdfs:///lake/warehouse)
+ok  ConfigMap hadoop-conf (spark) synced from hdfs-config (storage)
+==> waiting for deployment/spark-history-server in spark (timeout 600s)
+Waiting for deployment "spark-history-server" rollout to finish: 0 of 1 updated replicas are available...
+deployment "spark-history-server" successfully rolled out
+==> running deploy/cassandra/install.sh
+service/cassandra created
+service/cassandra-headless created
+statefulset.apps/cassandra created
+==> waiting for statefulset/cassandra in storage (timeout 1000s)
+Waiting for 1 pods to be ready...
+partitioned roll out complete: 1 new pods have been updated...
+configmap/cassandra-schema created
+job.batch/cassandra-schema created
+job.batch/cassandra-schema condition met
+partitioned roll out complete: 1 new pods have been updated...
+ok  Cassandra table crypto.ohlcv_1m is queryable
+ok  Cassandra table crypto.latest_price is queryable
+ok  Cassandra table crypto.alerts is queryable
+ok  Cassandra table crypto.daily_stats is queryable
+ok  Secret cassandra-admin created (storage)
+ok  Secret cassandra-writer created (storage)
+ok  Secret cassandra-reader created (storage)
+ok  Cassandra role Secrets synced (writer -> spark, reader -> serving, monitoring)
+==> restarting Cassandra to switch on PasswordAuthenticator + CassandraAuthorizer
+==> waiting for statefulset/cassandra in storage (timeout 1000s)
+Waiting for 1 pods to be ready...
+partitioned roll out complete: 1 new pods have been updated...
+command terminated with exit code 1
+==> creating role admin (logging in with the default superuser)
+Warning: Using a password on the command line interface can be insecure.
+Recommendation: use the credentials file to securely provide the password.
+Warning: Cannot create directory at `/home/cassandra/.cassandra`. Command history will not be saved. Please check what was the environment property CQL_HISTORY set to.
+ok  Cassandra roles: admin (superuser), writer (MODIFY+SELECT crypto), reader (SELECT crypto); default login disabled
+==> running deploy/monitoring/install.sh
+Grafana dashboards and ConfigMap match the generator
+configmap/cryptopipe-dashboards unchanged
+Release "crypto-monitoring" has been upgraded. Happy Helming!
+NAME: crypto-monitoring
+LAST DEPLOYED: Wed Dec 23 08:54:07 2026
+NAMESPACE: monitoring
+STATUS: deployed
+REVISION: 2
+DESCRIPTION: Upgrade complete
+NOTES:
+kube-prometheus-stack has been installed. Check its status by running:
+  kubectl --namespace monitoring get pods -l "release=crypto-monitoring"
+
+Get Grafana 'admin' user password by running:
+
+  kubectl --namespace monitoring get secrets crypto-monitoring-grafana -o jsonpath="{.data.admin-password}" | base64 -d ; echo
+
+Access Grafana local instance:
+
+  export POD_NAME=$(kubectl --namespace monitoring get pod -l "app.kubernetes.io/name=grafana,app.kubernetes.io/instance=crypto-monitoring" -oname)
+  kubectl --namespace monitoring port-forward $POD_NAME 3000
+
+Visit https://github.com/prometheus-operator/kube-prometheus for instructions on how to create & configure Alertmanager and Prometheus instances using the Operator.
+podmonitor.monitoring.coreos.com/cryptopipe-kafka-exporter unchanged
+prometheusrule.monitoring.coreos.com/cryptopipe-alerts unchanged
+deployment.apps/batch-metrics unchanged
+service/batch-metrics unchanged
+servicemonitor.monitoring.coreos.com/batch-metrics unchanged
+networkpolicy.networking.k8s.io/spark-progress-metrics created
+networkpolicy.networking.k8s.io/monitoring-progress-metrics created
+configmap/cryptopipe-loki created
+statefulset.apps/cryptopipe-loki created
+service/cryptopipe-loki created
+serviceaccount/cryptopipe-alloy created
+role.rbac.authorization.k8s.io/cryptopipe-log-reader created
+rolebinding.rbac.authorization.k8s.io/cryptopipe-log-reader created
+configmap/cryptopipe-alloy created
+deployment.apps/cryptopipe-alloy created
+role.rbac.authorization.k8s.io/cryptopipe-log-reader created
+rolebinding.rbac.authorization.k8s.io/cryptopipe-log-reader created
+role.rbac.authorization.k8s.io/cryptopipe-log-reader created
+rolebinding.rbac.authorization.k8s.io/cryptopipe-log-reader created
+role.rbac.authorization.k8s.io/cryptopipe-log-reader created
+rolebinding.rbac.authorization.k8s.io/cryptopipe-log-reader created
+role.rbac.authorization.k8s.io/cryptopipe-log-reader created
+rolebinding.rbac.authorization.k8s.io/cryptopipe-log-reader created
+==> waiting for statefulset/cryptopipe-loki in monitoring (timeout 300s)
+Waiting for 1 pods to be ready...
+partitioned roll out complete: 1 new pods have been updated...
+==> waiting for deployment/cryptopipe-alloy in monitoring (timeout 300s)
+deployment "cryptopipe-alloy" successfully rolled out
+deployment.apps/market-app created
+service/market-app created
+networkpolicy.networking.k8s.io/serving-webhdfs created
+networkpolicy.networking.k8s.io/webhdfs-serving-reader created
+==> waiting for deployment/market-app in serving (timeout 300s)
+Waiting for deployment "market-app" rollout to finish: 0 of 1 updated replicas are available...
+deployment "market-app" successfully rolled out
+ok  Market app ready: kubectl -n serving port-forward svc/market-app 8501:8501
+ok  Monitoring deployed. Grafana: http://localhost:3000 (or bash deploy/monitoring/port-forward.sh)
+ok  Read the generated admin password with the command in deploy/monitoring/README.md
+==> running deploy/ingest/install.sh
+deployment.apps/binance-producer created
+deployment.apps/coinbase-producer created
+cronjob.batch/coingecko-poller created
+cronjob.batch/fear-greed-poller created
+==> waiting for deployment/binance-producer in ingest (timeout 300s)
+Waiting for deployment "binance-producer" rollout to finish: 0 of 1 updated replicas are available...
+deployment "binance-producer" successfully rolled out
+==> waiting for deployment/coinbase-producer in ingest (timeout 300s)
+Waiting for deployment "coinbase-producer" rollout to finish: 0 of 1 updated replicas are available...
+deployment "coinbase-producer" successfully rolled out
+ok  coingecko-poller: first poll done
+ok  fear-greed-poller: first poll done
+ok  PASS binance-producer: 1092 messages sent, 0 to DLQ, 0 delivery errors
+ok  PASS coinbase-producer: 1051 messages sent, 0 to DLQ, 0 delivery errors
+ok  cronjob coingecko-poller present (last success: 2026-12-23T08:56:55Z)
+ok  cronjob fear-greed-poller present (last success: 2026-12-23T08:57:02Z)
+Error from server (InternalError): error when creating "STDIN": Internal error occurred: failed calling webhook "mutate-sparkoperator-k8s-io-v1beta2-sparkapplication.sparkoperator.k8s.io": failed to call webhook: Post "https://spark-operator-webhook-svc.spark.svc:9443/mutate-sparkoperator-k8s-io-v1beta2-sparkapplication?timeout=10s": context deadline exceeded
+make: *** [Makefile:74: deploy] Error 1
+FAIL deploy rc=2
