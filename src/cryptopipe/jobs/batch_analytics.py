@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 import argparse
-import time
+import json
 from datetime import date
 
 import pandas as pd
@@ -15,6 +15,7 @@ from pyspark.sql.functions import pandas_udf
 from pyspark.sql.types import DoubleType
 
 from cryptopipe import contracts
+from cryptopipe.jobs import _perf as perf
 from cryptopipe.jobs._batch import base_parser, lake_path, lake_root, read_parquet_if_exists, session
 from cryptopipe.transforms.normalize import parse_trades
 from cryptopipe.transforms.quality import validate_trades
@@ -266,69 +267,163 @@ def build_joins(
     return {"spread_1m": _write_gold(spread.select(*contracts.SPREAD_1M_SCHEMA.fieldNames()), target, dates)}
 
 
-def run_performance(spark: SparkSession, root: str, dates: list[str], sample_rows: int | None) -> None:
-    """Run the D4 explain/timing matrix and emit machine-readable CSV results under _profile/performance."""
+def run_performance(
+    spark: SparkSession,
+    root: str,
+    dates: list[str],
+    sample_rows: int | None,
+    metadata_path: str | None = None,
+    fear_greed_path: str | None = None,
+) -> list[perf.Result]:
+    """D4 experiment matrix: partition pruning, caching, bucketing, CBO, shuffle partitions / AQE.
+
+    Every experiment runs with its own confs inside `perf.conf_override` (restored afterwards) and releases its
+    cache, so the order does not matter. Results (CSV) and every plan (JSON lines) go to _profile/performance/.
+    """
     silver = read_parquet_if_exists(spark, lake_path(root, contracts.LAKE_SILVER_TRADES))
     if silver is None:
         print("batch_analytics perf: no silver/trades; run batch_silver first")
-        return
-    if dates:
-        silver = silver.filter(F.col("date").isin(*dates))
+        return []
+    if not dates:
+        rows = silver.select("date").distinct().orderBy(F.col("date").desc()).limit(2).collect()
+        dates = sorted(str(r.date) for r in rows)
+    base = silver.filter(F.col("date").cast("string").isin(*dates))
     if sample_rows:
-        silver = silver.orderBy("symbol", "event_ts", "trade_id").limit(sample_rows)
-    results: list[tuple[str, str, float, int]] = []
+        base = base.orderBy("symbol", "event_ts", "trade_id").limit(sample_rows)
+    results: list[perf.Result] = []
+    plans: list[tuple[str, str, str]] = []
 
-    def measure(label: str, frame: DataFrame, explain: bool = False) -> None:
-        if explain:
-            print(f"\n--- {label}: explain(formatted) ---")
-            frame.explain("formatted")
-        start = time.perf_counter()
-        count = frame.count()
-        results.append((label, "default", time.perf_counter() - start, count))
+    def keep_plan(experiment: str, df: DataFrame, mode: str = "formatted") -> str:
+        text = perf.explain_string(df, mode)
+        plans.append((experiment, mode, text))
+        print(f"\n--- {experiment}: explain({mode}) ---\n{text}")
+        return text
 
-    prune_date = dates[0] if dates else silver.select("date").where(F.col("date").isNotNull()).first()[0]
-    measure("partition_pruning", silver.filter(F.col("date") == prune_date).select("symbol", "event_ts"), True)
-    from pyspark import StorageLevel
+    # 1. Partition pruning: the same scan with and without the date filter (non-adaptive plan, so the scan
+    #    node's driver metrics are readable).
+    with perf.conf_override(spark, {"spark.sql.adaptive.enabled": "false"}):
+        for variant, frame in (
+            ("date_filter", silver.filter(F.col("date") == dates[0])),
+            ("no_filter", silver),
+        ):
+            # sum(price * qty) makes the scan decode two columns: a bare count() is answered from Parquet
+            # footers and would hide what pruning saves. An untimed warm-up runs an identical but separate
+            # DataFrame first (cold JVM / HDFS client): a re-run resets the plan's metrics and the scan's
+            # file metrics are only sent once, so the timed DataFrame must be fresh.
+            def make(f=frame):
+                return f.groupBy().agg(F.count("*").alias("n"), F.sum(F.col("price") * F.col("qty")).alias("v"))
 
-    cached = silver.persist(StorageLevel.MEMORY_ONLY)
-    measure("cache_memory", cached.select("symbol", "event_ts"))
-    cached.unpersist()
-    disk = silver.persist(StorageLevel.DISK_ONLY)
-    measure("cache_disk", disk.select("symbol", "event_ts"))
-    disk.unpersist()
-    # Compare standard join with the existing bucketed catalog table when present.
-    if spark.catalog.tableExists("silver.trades_bucketed"):
-        bucketed = spark.table("silver.trades_bucketed")
-        try:
-            spark.sql("ANALYZE TABLE silver.trades_bucketed COMPUTE STATISTICS FOR ALL COLUMNS")
-        except Exception as exc:
-            print(f"CBO table statistics unavailable (Hive Metastore may not be enabled): {exc}")
-        unbucketed = (
-            silver.alias("a").join(silver.alias("b"), ["symbol", "trade_id"], "inner").select("symbol", "trade_id")
-        )
-        measure("unbucketed_join", unbucketed, True)
-        join = silver.alias("a").join(bucketed.alias("b"), ["symbol", "trade_id"], "inner").select("symbol", "trade_id")
-        measure("bucketed_join", join, True)
-    # AQE and CBO are session options; capture each plan and duration for the same projection.
-    query = silver.groupBy("symbol").agg(F.count("*").alias("n"))
-    for key, value in (
-        ("spark.sql.adaptive.enabled", "false"),
-        ("spark.sql.adaptive.enabled", "true"),
-        ("spark.sql.cbo.enabled", "false"),
-        ("spark.sql.cbo.enabled", "true"),
-        ("spark.sql.shuffle.partitions", "8"),
-        ("spark.sql.shuffle.partitions", "200"),
-    ):
-        try:
-            spark.conf.set(key, value)
-            measure(f"config_{key.rsplit('.', 1)[-1]}_{value}", query, True)
-        except Exception as exc:
-            print(f"Skipping {key}={value}: {exc}")
+            make().collect()
+            query = make()
+            seconds, rows = perf.timed(lambda q=query: q.collect()[0][0])
+            plan = keep_plan(f"partition_pruning_{variant}", query)
+            details = {**perf.scan_metrics(query), "partition_filters": perf.partition_filters(plan)}
+            results.append(perf.Result("partition_pruning", variant, seconds, rows, details=details))
+
+    # 2. Caching: warm-up action fills the cache, the second action is timed; cached size per level.
+    narrow = base.select("symbol", "event_ts", "price", "qty")
+    results += perf.measure_cache(
+        "cache", narrow, lambda f: f.agg(F.count("*"), F.sum(F.col("price") * F.col("qty"))).first()[0]
+    )
+
+    # 3. Bucketing: self-join of the bucketed catalog table vs the same join on the unbucketed Parquet. Both are
+    #    limited to the same dates and columns. The table is bucketed by symbol, so co-partitioning on
+    #    (symbol, trade_id) needs requireAllClusterKeysForCoPartition=false; broadcast is off on both sides.
+    join_conf = {
+        "spark.sql.autoBroadcastJoinThreshold": "-1",
+        "spark.sql.sources.bucketing.enabled": "true",
+        "spark.sql.requireAllClusterKeysForCoPartition": "false",
+    }
+    if spark.catalog.tableExists(BUCKETED):
+        bucketed = spark.table(BUCKETED).filter(F.col("date").cast("string").isin(*dates))
+        with perf.conf_override(spark, join_conf):
+            for variant, side in (("bucketed", bucketed), ("unbucketed", base)):
+                left = side.select("symbol", "trade_id", "price")
+                right = side.select("symbol", "trade_id", F.col("qty"))
+                joined = left.join(right, ["symbol", "trade_id"])
+                joined.count()  # untimed warm-up
+                seconds, rows = perf.timed(joined.count)
+                simple = keep_plan(f"join_{variant}", joined, "simple")
+                keep_plan(f"join_{variant}", joined)
+                # How the join's rows spread over its tasks: one task per bucket of symbol (bucketed) or per
+                # shuffle partition of (symbol, trade_id) (unbucketed); both use pmod(hash(keys), n).
+                keys = ["symbol"] if variant == "bucketed" else ["symbol", "trade_id"]
+                tasks = int(spark.conf.get("spark.sql.shuffle.partitions")) if variant == "unbucketed" else BUCKETS
+                details = {"shuffle_exchanges": perf.shuffle_exchanges(simple), **perf.task_spread(left, keys, tasks)}
+                results.append(perf.Result("bucketing_join", variant, seconds, rows, details=details))
+    else:
+        print(f"batch_analytics perf: {BUCKETED} not in the catalog; bucketing and CBO skipped (enable Hive)")
+
+    # 4. CBO on a catalog multi-join (trades x Fear & Greed x metadata) after ANALYZE ... FOR ALL COLUMNS.
+    if spark.catalog.tableExists(BUCKETED) and metadata_path and fear_greed_path:
+        results += _cbo_experiment(spark, root, dates, metadata_path, fear_greed_path, keep_plan)
+
+    # 5. Shuffle partitions without AQE (8 / 64 / 200), then 200 with AQE coalescing.
+    #    A new DataFrame per setting: a DataFrame keeps the physical plan of its first action, so reusing one
+    #    would rerun the first setting's plan (and skip its stages, whose shuffle files still exist).
+    for aqe, partitions in (("false", "8"), ("false", "64"), ("false", "200"), ("true", "200")):
+        settings = {"spark.sql.adaptive.enabled": aqe, "spark.sql.shuffle.partitions": partitions}
+        with perf.conf_override(spark, settings):
+            agg = base.groupBy("symbol", "date").agg(F.count("*").alias("n"), F.sum("qty").alias("qty"))
+            group = f"perf-shuffle-{partitions}-aqe-{aqe}"
+            seconds, rows = perf.run_in_group(spark, group, lambda a=agg: len(a.collect()))
+            keep_plan(f"shuffle_{partitions}_aqe_{aqe}", agg)
+            details = {"final_stage_tasks": perf.final_stage_tasks(spark, group)}
+            results.append(perf.Result("shuffle_partitions", f"{partitions}_aqe_{aqe}", seconds, rows, details=details))
+
     output = lake_path(root, contracts.LAKE_PROFILE, "performance")
-    spark.createDataFrame(results, "experiment string, config string, seconds double, rows long").write.mode(
+    rows = [r.row() for r in results]
+    spark.createDataFrame(rows, perf.RESULT_SCHEMA).coalesce(1).write.mode("overwrite").option("header", True).csv(
+        f"{output}/results"
+    )
+    spark.createDataFrame(plans, "experiment string, mode string, plan string").coalesce(1).write.mode(
         "overwrite"
-    ).option("header", True).csv(output)
-    print(f"Performance results: {output}")
+    ).json(f"{output}/plans")
+    for r in results:
+        print("perf_result " + json.dumps(dict(zip(("experiment", "variant", "warmup_s", "seconds", "rows", "details"),
+                                                   r.row(), strict=True))))  # fmt: skip
+    print(f"Performance results: {output}/results, plans: {output}/plans")
+    return results
+
+
+BUCKETED = "silver.trades_bucketed"
+BUCKETS = 16  # batch_silver.BUCKETS
+
+
+def _cbo_experiment(spark, root, dates, metadata_path, fear_greed_path, keep_plan) -> list[perf.Result]:
+    from cryptopipe.schemas import AssetMeta, FearGreed, to_spark_schema
+
+    tables = lake_path(root, contracts.LAKE_PROFILE, "performance", "tables")
+    spark.sql("CREATE DATABASE IF NOT EXISTS perf")
+    meta = _json_value(spark, metadata_path, to_spark_schema(AssetMeta)).select("symbol", "name", "market_cap")
+    fear = _json_value(spark, fear_greed_path, to_spark_schema(FearGreed)).select(
+        F.date_format(F.timestamp_millis("ts"), "yyyy-MM-dd").alias("fg_date"), "value", "classification"
+    )
+    for name, frame in (("asset_meta", meta), ("fear_greed", fear)):
+        frame.write.mode("overwrite").option("path", f"{tables}/{name}").saveAsTable(f"perf.{name}")
+    analyze_s = {}
+    for table in (BUCKETED, "perf.asset_meta", "perf.fear_greed"):
+        seconds, _ = perf.timed(lambda t=table: spark.sql(f"ANALYZE TABLE {t} COMPUTE STATISTICS FOR ALL COLUMNS")
+                                .count())  # fmt: skip
+        analyze_s[table] = round(seconds, 1)
+    results = []
+    for cbo in ("false", "true"):
+        settings = {"spark.sql.cbo.enabled": cbo, "spark.sql.cbo.joinReorder.enabled": cbo}
+        with perf.conf_override(spark, settings):
+            trades = spark.table(BUCKETED).filter(F.col("date").cast("string").isin(*dates))
+            # Written order: the big fact table first, then F&G (by day), then metadata (by symbol).
+            query = (
+                trades.join(spark.table("perf.fear_greed"), F.col("date").cast("string") == F.col("fg_date"))
+                .join(spark.table("perf.asset_meta"), "symbol")
+                .groupBy("classification", "name")
+                .agg(F.count("*").alias("trades"), F.avg("price").alias("avg_price"))
+            )
+            seconds, rows = perf.timed(lambda q=query: len(q.collect()))
+            cost = keep_plan(f"cbo_{cbo}", query, "cost")
+            keep_plan(f"cbo_{cbo}", query)
+            details = {"analyze_seconds": analyze_s, "cost_plan_lines": len(cost.splitlines())}
+            results.append(perf.Result("cbo_multi_join", f"cbo_{cbo}", seconds, rows, details=details))
+    return results
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -357,7 +452,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.stage in ("joins", "all"):
         build_joins(spark, root, dates, args.metadata, args.fear_greed)
     if args.stage == "perf":
-        run_performance(spark, root, dates, args.sample_rows)
+        run_performance(spark, root, dates, args.sample_rows, args.metadata, args.fear_greed)
     return 0
 
 
