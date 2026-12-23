@@ -62,6 +62,8 @@ asyncio_mode = "auto"
 line-length = 120
 target-version = "py311"
 src = ["src", "tests"]
+# results/: measurement evidence and one-off helper scripts (T1-T6), not package code
+extend-exclude = ["results"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM"]
