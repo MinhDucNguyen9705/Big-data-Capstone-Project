@@ -12,7 +12,7 @@ latency) and historical analytics (indicators, correlations, ML; milestones B2 t
 
 | V | Measured / planned | Source |
 |---|---|---|
-| **Velocity** | To measure on the integrated workload: producer rate, Spark query input/processing rates and trigger duration. Replay speed is an input setting, not a measured throughput result. | Pipeline dashboard; timestamped run evidence |
+| **Velocity** | Measured over 30 min of the whole stack (2026-12-22 15:52–16:22 UTC, live feeds): producers wrote 149 trades/s on average (max 237) with 42 ms (Binance) / 212 ms (Coinbase) event-to-Kafka lag and 0 delivery errors; stream-bronze processed up to 4,620 rows/s against 151 rows/s of input (~17× headroom); Kafka offset lag 0 in every sample; trigger durations 3–7 s on average (bronze trades 3.9 s, OHLCV candles 7.0 s), no alerts fired. Capacity (T1 load test on Kubernetes): a 2.6 M-trade backlog drains at 26.6k rows/s (1 executor, 6 partitions) to 52.8k rows/s (4 executors, 12 partitions). | Prometheus over the run window; T1/T4 run evidence (summary.txt per run) |
 | **Volume** | The batch owner's local report lists 5,325,712 trades for BTCUSDT over two days. The full checkpoint target remains 30 days x 10 symbols trades + 2 years x 50 symbols 1m klines; target size is not an achieved cluster measurement. | [data.md](data.md); local report not rerun by serving work |
 | **Variety** | WebSocket JSON (2 exchanges, different schemas), REST JSON (CoinGecko metadata, Fear & Greed index), zipped CSV archives with a timestamp unit change (ms -> us in 2025) | [data.md](data.md) |
 
