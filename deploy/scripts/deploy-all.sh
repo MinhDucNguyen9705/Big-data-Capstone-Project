@@ -4,7 +4,8 @@
 # Usage: PROFILE=local|lite|cloud WITH_JOBS=0|1 SECURE=0|1 deploy/scripts/deploy-all.sh
 #   WITH_JOBS=1 also applies C's deploy/spark/stream-*.yaml and speed/stream-*.yaml (with their metrics Service), and
 #   the batch-*.yaml schedules. WITH_SERVING=1 / WITH_LOGGING=1 (read by deploy/monitoring/install.sh) add E's
-#   Streamlit app and Loki + Alloy.
+#   Streamlit app and Loki + Alloy. WITH_SCALING=1 (T1, deploy/scaling) adds metrics-server, the Streamlit HPA and
+#   Spark dynamic allocation for batch-silver/batch-gold (DA_MIN_EXECUTORS/DA_MAX_EXECUTORS, default 1/4).
 #   SECURE=1 adds the A5 security layer (deploy/security/README.md): Kafka TLS + SCRAM + ACLs, per-component
 #   credentials, HDFS permissions per user, Cassandra auth, NetworkPolicies. Unset = keep what the cluster runs.
 set -euo pipefail
@@ -97,6 +98,9 @@ if [[ "$WITH_JOBS" == 1 ]]; then
 else
   log "skipped Spark pipeline jobs (WITH_JOBS=1 to apply deploy/spark/stream-*.yaml and batch-*.yaml)"
 fi
+
+# 5b. Autoscaling (T1, opt-in): metrics-server + Streamlit HPA; batch dynamic allocation was added at apply time
+if scaling_mode; then bash "$DEPLOY_DIR/scaling/install.sh"; fi
 
 # 6. NetworkPolicies last (SECURE=1): default deny + the allowed flows, once every component is in place.
 if secure_mode; then bash "$DEPLOY_DIR/security/networkpolicies/apply.sh"; fi

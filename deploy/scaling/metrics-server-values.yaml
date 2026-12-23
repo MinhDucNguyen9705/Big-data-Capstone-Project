@@ -1,0 +1,10 @@
+# metrics-server Helm values for kind (owner A, T1). Installed by deploy/scaling/install.sh (WITH_SCALING=1).
+# kind's kubelets serve self-signed certificates without IP SANs, so metrics-server must skip verification and
+# talk to the node's InternalIP. Without this, `kubectl top` fails with "x509: cannot validate certificate".
+args:
+  - --kubelet-insecure-tls
+  - --kubelet-preferred-address-types=InternalIP
+  - --metric-resolution=15s
+resources:
+  requests: { cpu: 50m, memory: 64Mi }
+  limits: { memory: 256Mi }

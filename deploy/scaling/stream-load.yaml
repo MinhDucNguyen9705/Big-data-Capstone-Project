@@ -1,0 +1,86 @@
+# C4 / T1: speed-layer horizontal scaling on Kubernetes (owner A, job owner C). Not applied by `make deploy`.
+# Render and run with deploy/scaling/stream-load.sh (EXECUTORS, PARTITIONS, SPEEDS); it fills the double-underscore placeholders.
+# stream_load replays archive trades into a fresh topic with PARTITIONS partitions, reads it with the bronze query
+# on EXECUTORS executors and checks the exact persisted row count; it creates and deletes only its own topics and
+# writes under /lake/_dev/c/. Input: the first __MINUTES__ minutes of __DATE__ for every tracked symbol, cut from the
+# HDFS landing zone (/lake/raw/archive/trades) by the init container into the driver's emptyDir.
+apiVersion: sparkoperator.k8s.io/v1beta2
+kind: SparkApplication
+metadata:
+  name: __NAME__
+  namespace: spark
+  labels: { app.kubernetes.io/part-of: crypto-pipeline, app.kubernetes.io/component: load-test }
+spec:
+  type: Python
+  pythonVersion: "3"
+  mode: cluster
+  image: cryptopipe-spark:dev
+  imagePullPolicy: IfNotPresent
+  mainApplicationFile: local:///opt/cryptopipe/run_job.py
+  sparkVersion: 3.5.9
+  arguments: [stream_load, --csv, /opt/load/trades, --partitions, __PARTITIONS__, --speeds, __SPEEDS__,
+              --max-offsets-per-trigger, "__MAX_OFFSETS__"__EXTRA_ARGS__]
+  restartPolicy: { type: Never }
+  sparkConf:
+    spark.sql.session.timeZone: UTC
+    # One shuffle partition per Kafka partition is the natural parallelism of the bronze query (no shuffle)
+    spark.sql.shuffle.partitions: "__SHUFFLE__"
+    spark.sql.parquet.compression.codec: zstd
+    spark.eventLog.enabled: "true"
+    spark.eventLog.dir: hdfs://hdfs-namenode.storage:8020/spark-events
+    spark.ui.prometheus.enabled: "true"
+    spark.sql.streaming.metricsEnabled: "true"
+  volumes:
+    - name: load-input
+      emptyDir: { sizeLimit: 2Gi }
+    - name: hadoop-conf-cli
+      configMap: { name: hadoop-conf }
+  driver:
+    cores: 1
+    memory: 1g
+    memoryOverhead: 1g                 # the replayer (Python, confluent-kafka) runs in the driver pod
+    serviceAccount: cryptopipe-streaming
+    envFrom:
+      - configMapRef: { name: cryptopipe-env, optional: true }
+      - configMapRef: { name: crypto-streaming-env }
+    labels: { cryptopipe.io/load-test: "true" }
+    volumeMounts:
+      - { name: load-input, mountPath: /opt/load }
+      # Spark only creates the pod volumes its own container mounts, so the init container's one is mounted here too
+      - { name: hadoop-conf-cli, mountPath: /opt/hadoop-conf-cli, readOnly: true }
+    initContainers:
+      - name: cut-input
+        image: apache/hadoop:3.3.6
+        imagePullPolicy: IfNotPresent
+        command: ["bash", "-ec"]
+        args:
+          - |
+            mkdir -p /opt/load/trades
+            # Binance trade CSV: id,price,qty,quote_qty,time(us since 2025),is_buyer_maker,is_best_match
+            start=$(date -u -d "__DATE__" +%s); end=$(( (start + __MINUTES__ * 60) * 1000000 ))
+            for dir in $(hdfs dfs -ls -C /lake/raw/archive/trades); do
+              sym=$(basename "$dir"); f="$dir/$sym-trades-__DATE__.csv"
+              hdfs dfs -cat "$f" | awk -F, -v end="$end" '$5 >= end { exit } { print }' \
+                > "/opt/load/trades/$sym-trades-__DATE__.csv" || true
+              echo "$sym $(wc -l < /opt/load/trades/$sym-trades-__DATE__.csv) rows"
+            done
+        env:
+          - { name: HADOOP_CONF_DIR, value: /opt/hadoop-conf }
+          - { name: HADOOP_USER_NAME, value: spark }
+          - { name: HADOOP_ROOT_LOGGER, value: "WARN,console" }
+        volumeMounts:
+          - { name: load-input, mountPath: /opt/load }
+          - { name: hadoop-conf-cli, mountPath: /opt/hadoop-conf }
+    tolerations: &controlPlane
+      - { key: node-role.kubernetes.io/control-plane, operator: Exists, effect: NoSchedule }
+  executor:
+    cores: 1
+    coreLimit: "1"
+    instances: __EXECUTORS__
+    memory: 1g
+    memoryOverhead: 384m
+    labels: { cryptopipe.io/load-test: "true" }
+    envFrom:
+      - configMapRef: { name: cryptopipe-env, optional: true }
+      - configMapRef: { name: crypto-streaming-env }
+    tolerations: *controlPlane
