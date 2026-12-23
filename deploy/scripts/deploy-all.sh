@@ -79,6 +79,10 @@ wait_for_rollout spark deployment/spark-history-server 600s
 # 5. Other members' components, only if present
 run_if_exists deploy/cassandra/install.sh
 if secure_mode && [[ -f "$DEPLOY_DIR/cassandra/install.sh" ]]; then bash "$DEPLOY_DIR/security/cassandra-auth.sh"; fi
+# SECURE=1: monitoring/install.sh applies E's own policies (podSelector {} in spark, monitoring, storage). Any policy
+# isolates the pods it selects, so on a fresh cluster those namespaces lost DNS, node/API-server traffic (the
+# spark-operator webhook) and the A5 flows until step 6. Apply the full set first; step 6 re-applies it (idempotent).
+if secure_mode; then bash "$DEPLOY_DIR/security/networkpolicies/apply.sh"; fi
 run_if_exists deploy/monitoring/install.sh
 run_if_exists deploy/ingest/install.sh
 
