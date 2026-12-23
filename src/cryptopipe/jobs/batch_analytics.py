@@ -4,10 +4,8 @@
 from __future__ import annotations
 
 import argparse
-import time
-from datetime import UTC, date, datetime, timedelta
 import json
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 
 import pandas as pd
 from pyspark import StorageLevel
