@@ -102,6 +102,8 @@ Desktop's IPv6 forwarding to kind hangs (librdkafka reports `Broker transport fa
   * **Multi-day silver rebuilds:** add `--write-partitions <8 x days>` to the batch_silver arguments. The default write
     is one task per date, and the date hash can put several days in one task (7 dates in 8 partitions land
     3/2/1/1), which OOM-kills a 2 GB executor. The flag range-partitions the write into balanced, sorted tasks.
+    Also set `spark.sql.shuffle.partitions` to about 8 x days in the sparkConf: the manifest's 8 puts ~37M rows into
+    each dedup task at 30 days and OOM-kills the executors (measured: 30 days, 364.6M rows, 4195.6 s at 240).
 * **Batch schedules (A4):** copy [spark/examples/batch-template.yaml](spark/examples/batch-template.yaml); start each job
   with `cryptopipe.common.orchestration.check_inputs` (missing input = logged skip, exit 0); rerun or backfill any
   schedule with `make batch-run JOB=<name> [ARGS="..."] [WAIT=1]`.
