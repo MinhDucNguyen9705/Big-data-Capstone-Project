@@ -45,6 +45,13 @@ ok "data dir $DATA_DIR ($(df -h --output=avail "$SCRATCH_MNT" | tail -1 | tr -d 
 # 2. K3s server on this host. traefik/servicelb off: nothing binds 80/443, Services stay ClusterIP/NodePort.
 #    Autostart is off: after a reboot the scratch disk is not mounted, and k3s would start an empty cluster on the
 #    root disk. `make k3s-up` mounts it and starts k3s again.
+#    The kubelet root dir (emptyDir volumes, pod sandboxes) goes on the scratch disk too: with it on a nearly full root
+#    disk the node reports DiskPressure (nodefs.available < 10 %) and nothing schedules (/etc/rancher/k3s/config.yaml).
+if ! sudo grep -qs "root-dir=$DATA_DIR/kubelet" /etc/rancher/k3s/config.yaml; then
+  sudo mkdir -p /etc/rancher/k3s "$DATA_DIR/kubelet"
+  printf 'kubelet-arg:\n  - "root-dir=%s/kubelet"\n' "$DATA_DIR" | sudo tee /etc/rancher/k3s/config.yaml >/dev/null
+  if systemctl is-active --quiet k3s; then sudo systemctl restart k3s; fi
+fi
 if systemctl is-active --quiet k3s; then
   ok "k3s server already running ($(sudo k3s --version | head -1 | awk '{print $3}'))"
 elif systemctl cat k3s >/dev/null 2>&1; then
