@@ -1,19 +1,24 @@
 #!/usr/bin/env bash
 # Create the cluster and install the shared pieces: namespaces, the cryptopipe-env ConfigMap, operators.
 # Owner: A (Platform). Idempotent: safe to rerun.
-# Usage: PROFILE=local|lite|cloud deploy/scripts/cluster-up.sh
+# Usage: PROFILE=local|lite|cloud|k3s deploy/scripts/cluster-up.sh
 #   local: kind, 1 control plane + 2 workers     lite: kind, 1 control plane + 1 worker
 #   cloud: no kind; uses the existing kubectl context named in KUBE_CONTEXT
+#   k3s: no kind; the 3-host K3s cluster from `make k3s-up` (context k3s-crypto, T7)
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 
 require_tools kubectl helm
-[[ "$PROFILE" == cloud ]] || require_tools docker kind
+[[ "$PROFILE" == cloud || "$PROFILE" == k3s ]] || require_tools docker kind
 
 # 1. Cluster
 if [[ "$PROFILE" == cloud ]]; then
   [[ -n "${KUBE_CONTEXT:-}" ]] || die "PROFILE=cloud needs KUBE_CONTEXT=<kubectl context of the managed cluster>"
   log "using existing cluster context $KUBE_CONTEXT"
+elif k3s_profile; then
+  kubectl config get-contexts -o name | grep -qx "${KUBE_CONTEXT:-$KCTX}" \
+    || die "no kubectl context ${KUBE_CONTEXT:-$KCTX}: run make k3s-up first (deploy/k3s/up.sh)"
+  log "using the K3s cluster, context ${KUBE_CONTEXT:-$KCTX}"
 elif cluster_exists; then
   ok "kind cluster '$CLUSTER_NAME' already exists"
 else

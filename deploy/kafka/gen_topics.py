@@ -23,7 +23,8 @@ from cryptopipe.contracts import TOPICS, Topic  # noqa: E402  (read only)
 OUT = Path(__file__).with_name("topics.generated.yaml")
 CLUSTER = "crypto"
 NAMESPACE = "kafka"
-REPLICAS = {"local": 1, "local-ha": 3, "lite": 1, "cloud": 3}  # local-ha: A6 drills on the VM
+# local-ha: A6 drills on the VM; k3s: T7, 3 hosts
+REPLICAS = {"local": 1, "local-ha": 3, "lite": 1, "cloud": 3, "k3s": 3}
 
 
 def resource_name(topic: str) -> str:

@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Undo deploy/k3s/up.sh (T7). Owner: A (Platform). Run ON crypto-vm: `make k3s-down`.
+#   default        stop the agent VMs (no CPU cost while stopped; their disks and the cluster state are kept)
+#   STOP_SERVER=1  also stop the k3s server on this host (systemctl stop k3s + k3s-killall.sh): frees its memory
+#   DELETE_AGENTS=1  delete the agent VMs and their disks (asks first; YES=1 to skip)
+#   UNINSTALL=1    uninstall k3s from this host and remove the kubectl context (asks first; YES=1 to skip)
+# Never touches the kind cluster. Bring it back afterwards with
+#   docker start crypto-control-plane crypto-worker crypto-worker2 && make vm-start
+set -euo pipefail
+. "$(dirname "$0")/../scripts/lib.sh"
+
+require_tools gcloud
+ZONE="${ZONE:-asia-southeast1-b}"
+PROJECT="${PROJECT:-$(gcloud config get-value project 2>/dev/null)}"
+K3S_AGENTS="${K3S_AGENTS:-crypto-k3s-2 crypto-k3s-3}"
+CTX="${KUBE_CONTEXT:-$KCTX}"
+[[ "${YES:-0}" == 1 ]] && ASSUME_YES=1
+
+# shellcheck disable=SC2086
+if [[ "${DELETE_AGENTS:-0}" == 1 ]]; then
+  confirm "delete the VMs $K3S_AGENTS and their disks in $PROJECT/$ZONE?" || die "not deleted"
+  gcloud compute instances delete $K3S_AGENTS --zone "$ZONE" --project "$PROJECT" --quiet
+  ok "deleted $K3S_AGENTS"
+else
+  gcloud compute instances stop $K3S_AGENTS --zone "$ZONE" --project "$PROJECT" --quiet >/dev/null
+  ok "stopped $K3S_AGENTS (start them again with make k3s-up)"
+fi
+
+if [[ "${UNINSTALL:-0}" == 1 ]]; then
+  confirm "uninstall k3s from $(hostname) (its data dir and volumes are removed)?" || die "not uninstalled"
+  sudo /usr/local/bin/k3s-uninstall.sh >/dev/null
+  kubectl config delete-context "$CTX" >/dev/null 2>&1 || true
+  kubectl config delete-cluster "$CTX" >/dev/null 2>&1 || true
+  kubectl config delete-user "$CTX" >/dev/null 2>&1 || true
+  ok "k3s uninstalled, context $CTX removed"
+elif [[ "${STOP_SERVER:-0}" == 1 ]]; then
+  sudo systemctl stop k3s
+  sudo /usr/local/bin/k3s-killall.sh >/dev/null 2>&1 || true
+  ok "k3s server stopped (sudo systemctl start k3s to resume)"
+fi

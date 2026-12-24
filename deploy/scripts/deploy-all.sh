@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Deploy everything onto the cluster created by cluster-up.sh, in dependency order, waiting at each step.
 # Owner: A (Platform). Idempotent; never deletes data (only the finished hdfs-init-lake Job, to rerun it).
-# Usage: PROFILE=local|lite|cloud WITH_JOBS=0|1 SECURE=0|1 deploy/scripts/deploy-all.sh
+# Usage: PROFILE=local|local-ha|lite|cloud|k3s WITH_JOBS=0|1 SECURE=0|1 deploy/scripts/deploy-all.sh
 #   WITH_JOBS=1 also applies C's deploy/spark/stream-*.yaml and speed/stream-*.yaml (with their metrics Service), and
 #   the batch-*.yaml schedules. WITH_SERVING=1 / WITH_LOGGING=1 (read by deploy/monitoring/install.sh) add E's
 #   Streamlit app and Loki + Alloy. WITH_SCALING=1 (T1, deploy/scaling) adds metrics-server, the Streamlit HPA and
@@ -14,6 +14,8 @@ set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 
 require_tools kubectl helm
+# T7: the K3s profile has no -secure overlays yet (Kafka TLS/SCRAM on k3s is untested); SECURE=1 stays kind/cloud only.
+if k3s_profile && [[ "${SECURE:-}" == 1 ]]; then die "SECURE=1 is not supported with PROFILE=k3s (T7)"; fi
 WITH_JOBS="${WITH_JOBS:-0}"
 PY="$(python_bin)"
 start_all=$(date +%s)
@@ -30,7 +32,7 @@ log "Kafka (overlay $KAFKA_OVERLAY)"
 k apply -k "$DEPLOY_DIR/kafka/overlays/$KAFKA_OVERLAY" >/dev/null
 "$PY" "$DEPLOY_DIR/kafka/gen_topics.py" --check >/dev/null \
   || die "deploy/kafka/topics.generated.yaml is out of date: run python deploy/kafka/gen_topics.py"
-if [[ "$PROFILE" == cloud || "$PROFILE" == local-ha ]]; then
+if [[ "$PROFILE" == cloud || "$PROFILE" == local-ha || "$PROFILE" == k3s ]]; then
   "$PY" "$DEPLOY_DIR/kafka/gen_topics.py" --profile "$PROFILE" -o - | k apply -f - >/dev/null
 else
   k apply -f "$DEPLOY_DIR/kafka/topics.generated.yaml" >/dev/null
