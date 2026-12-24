@@ -24,7 +24,7 @@ SCRATCH_LABEL="${SCRATCH_LABEL:-scratch}"            # the T6 scratch disk (cryp
 SCRATCH_MNT="${SCRATCH_MNT:-/mnt/scratch}"
 DATA_DIR="${DATA_DIR:-$SCRATCH_MNT/k3s}"
 CTX="${KUBE_CONTEXT:-$KCTX}"
-SERVER_NAME="$(hostname)"
+SERVER_NAME="$(hostname -s)"   # node name crypto-vm (hostname is the GCE FQDN)
 SERVER_IP="${K3S_SERVER_IP:-$(hostname -I | awk '{print $1}')}"
 [[ -n "$PROJECT" ]] || die "no gcloud project: set PROJECT=<id> or gcloud config set project <id>"
 
