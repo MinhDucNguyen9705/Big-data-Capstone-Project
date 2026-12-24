@@ -11,6 +11,7 @@
 # The agents take the free part of the trial quota (CPUs all regions 12 = 8 for crypto-vm + 2 x 2).
 # The firewall rule default-allow-internal (10.128.0.0/9) already lets the nodes talk; nothing is opened publicly.
 set -euo pipefail
+export PROFILE=k3s   # these scripts only ever manage the K3s cluster (context k3s-crypto), whatever the shell has
 . "$(dirname "$0")/../scripts/lib.sh"
 
 require_tools kubectl gcloud curl

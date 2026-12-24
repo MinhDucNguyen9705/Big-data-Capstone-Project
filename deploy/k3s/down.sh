@@ -7,6 +7,7 @@
 # Never touches the kind cluster. Bring it back afterwards with
 #   docker start crypto-control-plane crypto-worker crypto-worker2 && make vm-start
 set -euo pipefail
+export PROFILE=k3s   # these scripts only ever manage the K3s cluster (context k3s-crypto), whatever the shell has
 . "$(dirname "$0")/../scripts/lib.sh"
 
 require_tools gcloud
