@@ -8,6 +8,7 @@ The handoff Parquet is internal state under checkpoint_root; retain it together 
 from __future__ import annotations
 
 import argparse
+from contextlib import contextmanager
 from functools import partial
 
 from pyspark.sql import SparkSession
@@ -36,8 +37,10 @@ from cryptopipe.transforms.ohlcv import ohlcv_1m
 from cryptopipe.transforms.quality import validate_trades
 
 
-def run(spark: SparkSession, settings: Settings, args: argparse.Namespace) -> None:
-    raw = read_source(spark, settings, contracts.TOPIC_RAW_TRADES.name, args)
+@contextmanager
+def running_queries(spark: SparkSession, settings: Settings, args: argparse.Namespace, *, topic: str):
+    """Keep the production pipeline and isolated load run on the same query graph."""
+    raw = read_source(spark, settings, topic, args)
     good, bad = validate_trades(
         parse_trades(raw), symbols=load_symbols(settings.symbols_file).canonicals, observe_rejects=True
     )
@@ -104,9 +107,14 @@ def run(spark: SparkSession, settings: Settings, args: argparse.Namespace) -> No
                 args,
             )
         )
-        wait_queries(queries[2:] if args.once else queries)
+        yield queries[2:] if args.once else queries
     finally:
         stop_queries(queries)
+
+
+def run(spark: SparkSession, settings: Settings, args: argparse.Namespace) -> None:
+    with running_queries(spark, settings, args, topic=contracts.TOPIC_RAW_TRADES.name) as queries:
+        wait_queries(queries)
 
 
 def main(argv: list[str] | None = None) -> int:

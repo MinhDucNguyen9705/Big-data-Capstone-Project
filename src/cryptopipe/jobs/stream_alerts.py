@@ -1,9 +1,11 @@
 # Owner: C | C2
 """Consume stream_ohlcv's deduped Parquet handoff. Kafka consumers deduplicate retries by alert_id."""
 
+import time
 from argparse import ArgumentParser, Namespace
 from functools import partial
 
+from pyspark import StorageLevel
 from pyspark.sql import DataFrame, SparkSession
 from pyspark.sql import functions as F
 
@@ -31,28 +33,65 @@ def kafka_rows(alerts: DataFrame) -> DataFrame:
     return alerts.select(F.col("symbol").alias("key"), F.to_json(F.struct(*fields)).alias("value"))
 
 
-def publish(alerts: DataFrame, batch_id: int, *, settings: Settings) -> None:
-    """Consume the stateful batch once. A retry upserts Cassandra and can redeliver Kafka."""
-    alerts.persist()
+def write_cassandra(alerts: DataFrame, settings: Settings) -> None:
+    cassandra_rows(alerts).write.format("org.apache.spark.sql.cassandra").mode("append").options(
+        table=contracts.CASSANDRA_ALERTS, keyspace=settings.cassandra_keyspace, **settings.spark_cassandra_conf()
+    ).save()
+
+
+def write_kafka(alerts: DataFrame, settings: Settings) -> None:
+    kafka_rows(alerts).write.format("kafka").options(
+        topic=contracts.TOPIC_ALERTS.name, **settings.spark_kafka_options(source=False)
+    ).save()
+
+
+def write_both(alerts: DataFrame, settings: Settings, level: StorageLevel | None) -> dict[str, float]:
+    """The first action includes cache materialization. Only finite benchmarks may pass None."""
+    start = time.monotonic()
+    if level is not None:
+        alerts.persist(level)
     try:
-        cassandra_rows(alerts).write.format("org.apache.spark.sql.cassandra").mode("append").options(
-            table=contracts.CASSANDRA_ALERTS, keyspace=settings.cassandra_keyspace, **settings.spark_cassandra_conf()
-        ).save()
-        kafka_rows(alerts).write.format("kafka").options(
-            topic=contracts.TOPIC_ALERTS.name, **settings.spark_kafka_options(source=False)
-        ).save()
+        write_cassandra(alerts, settings)
+        middle = time.monotonic()
+        write_kafka(alerts, settings)
+        end = time.monotonic()
+        return {"cassandra_s": middle - start, "kafka_s": end - middle, "total_s": end - start}
     finally:
-        alerts.unpersist()
+        if level is not None:
+            alerts.unpersist()
 
 
-def run(spark: SparkSession, settings: Settings, args: Namespace) -> None:
+def publish(
+    alerts: DataFrame,
+    batch_id: int,
+    *,
+    settings: Settings,
+    level: StorageLevel = StorageLevel.MEMORY_AND_DISK_DESER,
+    timings: list | None = None,
+) -> None:
+    """Consume the stateful batch once. A retry upserts Cassandra and can redeliver Kafka."""
+    if level is None:
+        raise ValueError("Stateful alert delivery requires persistence")
+    result = write_both(alerts, settings, level)
+    if timings is not None:
+        timings.append({"batch": batch_id, **result})
+
+
+def run(
+    spark: SparkSession,
+    settings: Settings,
+    args: Namespace,
+    *,
+    level: StorageLevel = StorageLevel.MEMORY_AND_DISK_DESER,
+    timings: list | None = None,
+) -> None:
     source = checkpoint(settings, "stream_ohlcv", "trades")
     trades = add_time_columns(spark.readStream.schema(TRADE_SCHEMA).parquet(source))
     alerts = detect_alerts(trades, args.watermark, Rules(args.whale_usd, args.volume_ratio, args.move_pct))
     if args.sink == "parquet":
         writer = parquet_writer(alerts, settings.lake_path("_preview", contracts.CASSANDRA_ALERTS))
     else:
-        writer = alerts.writeStream.foreachBatch(partial(publish, settings=settings))
+        writer = alerts.writeStream.foreachBatch(partial(publish, settings=settings, level=level, timings=timings))
     query = start_query(writer, settings, "stream_alerts", args.sink, args)
     try:
         wait_queries([query])

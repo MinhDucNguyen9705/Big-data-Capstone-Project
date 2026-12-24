@@ -5,7 +5,7 @@ import json
 import logging
 from contextlib import contextmanager
 
-from prometheus_client import CollectorRegistry, Counter, Gauge, start_http_server
+from prometheus_client import CollectorRegistry, Counter, Gauge, Histogram, start_http_server
 
 from cryptopipe.config import Settings
 from cryptopipe.serving import telemetry
@@ -31,6 +31,12 @@ def _offsets(raw) -> dict[tuple[str, str], int]:
     }
 
 
+def end_offsets(progress: dict) -> dict[tuple[str, str], int]:
+    return {
+        key: value for source in progress.get("sources", []) for key, value in _offsets(source.get("endOffset")).items()
+    }
+
+
 def offset_lag(progress: dict) -> dict[tuple[str, str], int]:
     """Both offsets are exclusive. Missing observations must not look like zero lag."""
     result = {}
@@ -46,6 +52,13 @@ def offset_lag(progress: dict) -> dict[tuple[str, str], int]:
 class StreamMetrics:
     def __init__(self, registry: CollectorRegistry | None = None):
         self.registry = registry if registry is not None else CollectorRegistry()
+        self.visibility = Histogram(
+            "crypto_stream_candle_visibility_seconds",
+            "Last replay send to first observed complete sampled candle",
+            buckets=(0.25, 0.5, 1, 2, 5, 10, 20, 30, 60, 120, 300),
+            registry=self.registry,
+        )
+        self.timeouts = Counter("crypto_stream_candle_timeouts", "Unmatched samples at timeout", registry=self.registry)
         self.lag = Gauge(
             "crypto_stream_partition_offset_lag",
             "Latest minus processed Kafka offset",

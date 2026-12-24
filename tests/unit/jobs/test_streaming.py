@@ -201,3 +201,38 @@ def test_data_loss_is_only_allowed_on_request():
 
     assert parser("stream_bronze", "1 minute").parse_args([]).allow_data_loss is False
     assert parser("stream_bronze", "1 minute").parse_args(["--allow-data-loss"]).allow_data_loss is True
+
+
+@pytest.mark.parametrize("flag", ["--max-offsets-per-trigger", "--max-files-per-trigger"])
+def test_positive_source_limits(flag):
+    from cryptopipe.jobs.streaming import parser
+
+    cli = parser("stream_ohlcv", "10 seconds")
+    for n in ["0", "-1"]:
+        with pytest.raises(SystemExit):
+            cli.parse_args([flag, n])
+    assert cli.parse_args(["--max-offsets-per-trigger", "10", "--trigger", "5 seconds"]).trigger == "5 seconds"
+
+
+def test_spread_tracks_late_and_missing_venues_across_batches(monkeypatch):
+    from cryptopipe.jobs import streaming
+
+    log = Mock()
+    monkeypatch.setattr(streaming, "LOG", log)
+    monkeypatch.setattr(streaming.telemetry, "publish_progress", Mock())
+    monkeypatch.setattr(streaming.metrics, "record", Mock())
+    query = Mock(isActive=False)
+    query.name = "stream_spread_join"
+    query.exception.return_value = None
+    query.recentProgress = [
+        {"batchId": i, "numInputRows": 1, "observedMetrics": {venue: {"last_minute_ms": minute}}}
+        for i, (venue, minute) in enumerate(
+            [("binance", 120000), ("coinbase", 60000), ("binance", 0), ("coinbase", 120000)]
+        )
+    ]
+    wait_queries([query])
+    updates = [call.kwargs["extra"] for call in log.info.call_args_list]
+    assert updates[0]["unseen_venues"] == ["coinbase"]
+    assert updates[1]["venue_minutes"] == {"binance": 120000, "coinbase": 60000}
+    assert updates[2]["lagging_venues"] == ["coinbase"]
+    assert updates[3]["lagging_venues"] == updates[3]["unseen_venues"] == []

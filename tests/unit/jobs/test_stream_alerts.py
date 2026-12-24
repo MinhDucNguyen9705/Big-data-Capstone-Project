@@ -78,3 +78,32 @@ def test_alert_job_outputs_follow_contract_and_recover(spark, tmp_path):
     assert "schema_version" not in rows.columns
     record = rows.withColumn("ms", F.unix_millis("event_ts")).first()
     assert str(record.day) == "2025-10-09" and record.ms == T and record.alert_id == parsed.alert_id
+
+
+def test_cache_cleanup_and_retry_on_kafka_failure(spark, monkeypatch):
+    import pytest
+    from pyspark import StorageLevel
+
+    from cryptopipe.config import Settings
+    from cryptopipe.jobs import stream_alerts
+
+    empty = spark.range(0)
+    calls = []
+
+    def first(df, settings):
+        assert df.storageLevel == StorageLevel.DISK_ONLY
+        calls.append("upsert")
+
+    def second(df, settings):
+        calls.append("send")
+        if len(calls) == 2:
+            raise RuntimeError("broker unavailable")
+
+    monkeypatch.setattr(stream_alerts, "write_cassandra", first)
+    monkeypatch.setattr(stream_alerts, "write_kafka", second)
+    with pytest.raises(RuntimeError, match="broker unavailable"):
+        stream_alerts.publish(empty, 0, settings=Settings(), level=StorageLevel.DISK_ONLY)
+    assert not empty.is_cached
+    stream_alerts.publish(empty, 0, settings=Settings(), level=StorageLevel.DISK_ONLY)
+    assert not empty.is_cached
+    assert calls == ["upsert", "send"] * 2

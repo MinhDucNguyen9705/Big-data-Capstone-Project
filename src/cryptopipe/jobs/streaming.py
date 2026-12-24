@@ -21,6 +21,13 @@ from cryptopipe.serving import telemetry
 LOG = get_logger(__name__)
 
 
+def positive_int(value: str) -> int:
+    number = int(value)
+    if number <= 0:
+        raise argparse.ArgumentTypeError("Expected a positive integer")
+    return number
+
+
 def parser(job: str, trigger: str) -> argparse.ArgumentParser:
     out = argparse.ArgumentParser(prog=job, description=__doc__)
     out.add_argument("--local", action="store_true", help="Use local Spark (does not change the sink)")
@@ -28,8 +35,8 @@ def parser(job: str, trigger: str) -> argparse.ArgumentParser:
     out.add_argument("--once", action="store_true", help="Drain available input with AvailableNow, then exit")
     out.add_argument("--trigger", default=trigger, help="Processing-time interval, e.g. '10 seconds'")
     out.add_argument("--starting-offsets", default="earliest", help="Kafka initial offsets; ignored on recovery")
-    out.add_argument("--max-offsets-per-trigger", type=int, default=100000)
-    out.add_argument("--max-files-per-trigger", type=int, default=1)
+    out.add_argument("--max-offsets-per-trigger", type=positive_int, default=100000)
+    out.add_argument("--max-files-per-trigger", type=positive_int, default=1)
     out.add_argument(
         "--allow-data-loss",
         action="store_true",
@@ -124,6 +131,7 @@ def start_query(
 def wait_queries(queries: list[StreamingQuery]) -> None:
     """Surface a failure in any owned query and stop its siblings in the caller's finally block."""
     logged: dict[str, int] = {}
+    latest: dict[str, dict[str, int]] = {}
 
     def progress(query: StreamingQuery) -> None:
         for batch in query.recentProgress:
@@ -147,6 +155,20 @@ def wait_queries(queries: list[StreamingQuery]) -> None:
             except Exception:
                 LOG.warning("stream_metrics_failed", exc_info=True)
             state = batch.get("stateOperators", [])
+            venue_status = {}
+            if query.name == "stream_spread_join":
+                # Retain progress across batches even when only one side sends new candles.
+                minutes = latest.setdefault(key, {})
+                for venue in ("binance", "coinbase"):
+                    minute = batch.get("observedMetrics", {}).get(venue, {}).get("last_minute_ms")
+                    if minute is not None:
+                        minutes[venue] = max(minutes.get(venue, minute), minute)
+                newest = max(minutes.values(), default=None)
+                venue_status = {
+                    "venue_minutes": minutes.copy(),
+                    "lagging_venues": [v for v, t in minutes.items() if t < newest],
+                    "unseen_venues": sorted({"binance", "coinbase"} - minutes.keys()),
+                }
             LOG.info(
                 "streaming_batch",
                 extra={
@@ -157,6 +179,8 @@ def wait_queries(queries: list[StreamingQuery]) -> None:
                     "watermark": batch.get("eventTime", {}).get("watermark"),
                     "rows_dropped_by_watermark": sum(op.get("numRowsDroppedByWatermark", 0) for op in state),
                     "state_bytes": sum(op.get("memoryUsedBytes", 0) for op in state),
+                    "state_removed": sum(op.get("numRowsRemoved", 0) for op in state),
+                    **venue_status,
                     "state_rows": sum(op.get("numRowsTotal", 0) for op in state),
                     "duration_ms": batch.get("durationMs", {}),
                 },
