@@ -1,0 +1,8 @@
+bash deploy/scripts/port-forward.sh
+ok  HDFS NameNode UI: http://localhost:9870  (port-forward storage/svc/hdfs-namenode)
+ok  Spark History Server: http://localhost:18080  (port-forward spark/svc/spark-history-server)
+ok  Grafana: http://localhost:3000  (port-forward monitoring/service/crypto-monitoring-grafana)
+ok  Spark UI (stream-alerts-driver): http://localhost:4040  (port-forward spark/pod/stream-alerts-driver)
+warn Kafka NodePort 127.0.0.1:9092 not answering. A port-forward cannot replace it (the broker advertises
+warn 127.0.0.1:9093); check 'docker port crypto-control-plane' and deploy/README.md Troubleshooting.
+==> forwarding; press Ctrl-C to stop

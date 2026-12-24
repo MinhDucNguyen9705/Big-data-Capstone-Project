@@ -1,0 +1,5 @@
+batch-silver-0aa60aa2a928fb3c-exec-1   Pending   <none>
+batch-silver-0aa60aa2a928fb3c-exec-2   Pending   <none>
+batch-silver-0aa60aa2a928fb3c-exec-3   Pending   <none>
+batch-silver-0aa60aa2a928fb3c-exec-4   Pending   <none>
+k3s-1d-4x-large-streams-driver         Running   crypto-vm

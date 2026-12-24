@@ -1,0 +1,2 @@
+k3s-1d-4x-large-streams state=UNSCHEDULABLE wall_s=600 job_time_s=n/a executors=4 place=large running_exec=0 (Insufficient cpu on crypto-vm with the 4 streams up; stopped after 10 min)
+k3s-1d-4x-any-streams state=COMPLETED wall_s=647 job_time_s=619.4 executors=4 place=any max_running_exec=0 exec_samples_by_host=[]

@@ -1,0 +1,347 @@
+17:45:48
+crypto-stream-alerts-89594da2a926245a-exec-1   243m   1199Mi   
+crypto-stream-bronze-3b9daba2a925f0e2-exec-1   3m     659Mi    
+crypto-stream-market-fe8863a2a9265652-exec-1   4m     1037Mi   
+crypto-stream-ohlcv-b5ae29a2a925ff13-exec-1    636m   1667Mi   
+crypto-k3s-2   271m    13%   1545Mi    19%   
+crypto-k3s-3   213m    10%   1630Mi    20%   
+crypto-vm      3805m   47%   14427Mi   44%   
+17:46:03
+k3s-1d-4x-large-streams-driver   Running   crypto-vm
+crypto-stream-alerts-89594da2a926245a-exec-1   267m   1264Mi   
+crypto-stream-bronze-3b9daba2a925f0e2-exec-1   3m     659Mi    
+crypto-stream-market-fe8863a2a9265652-exec-1   3m     1037Mi   
+crypto-stream-ohlcv-b5ae29a2a925ff13-exec-1    474m   1669Mi   
+crypto-k3s-2   213m    10%   1546Mi    19%   
+crypto-k3s-3   204m    10%   1632Mi    20%   
+crypto-vm      3046m   38%   14518Mi   45%   
+17:46:19
+k3s-1d-4x-large-streams-driver   Running   crypto-vm
+crypto-stream-alerts-89594da2a926245a-exec-1   291m   1332Mi   
+crypto-stream-bronze-3b9daba2a925f0e2-exec-1   3m     659Mi    
+crypto-stream-market-fe8863a2a9265652-exec-1   10m    1038Mi   
+crypto-stream-ohlcv-b5ae29a2a925ff13-exec-1    463m   1671Mi   
+k3s-1d-4x-large-streams-driver                 975m   222Mi    
+crypto-k3s-2   232m    11%   1546Mi    19%   
+crypto-k3s-3   205m    10%   1630Mi    20%   
+crypto-vm      5007m   62%   14757Mi   45%   
+17:46:34
+k3s-1d-4x-large-streams-driver   Running   crypto-vm
+crypto-stream-alerts-89594da2a926245a-exec-1   262m   1342Mi   
+crypto-stream-bronze-3b9daba2a925f0e2-exec-1   154m   665Mi    
+crypto-stream-market-fe8863a2a9265652-exec-1   250m   1123Mi   
+crypto-stream-ohlcv-b5ae29a2a925ff13-exec-1    555m   1673Mi   
+k3s-1d-4x-large-streams-driver                 409m   276Mi    
+crypto-k3s-2   213m    10%   1543Mi    19%   
+crypto-k3s-3   253m    12%   1632Mi    20%   
+crypto-vm      5275m   65%   14931Mi   46%   
+17:46:50
+k3s-1d-4x-large-streams-driver   Running   crypto-vm
+crypto-stream-alerts-89594da2a926245a-exec-1   249m   1345Mi   
+crypto-stream-bronze-3b9daba2a925f0e2-exec-1   2m     665Mi    
+crypto-stream-market-fe8863a2a9265652-exec-1   3m     1123Mi   
+crypto-stream-ohlcv-b5ae29a2a925ff13-exec-1    460m   1678Mi   
+k3s-1d-4x-large-streams-driver                 18m    278Mi    
+crypto-k3s-2   184m    9%    1542Mi    19%   
+crypto-k3s-3   185m    9%    1629Mi    20%   
+crypto-vm      3218m   40%   14950Mi   46%   
+17:47:05
+k3s-1d-4x-large-streams-driver   Running   crypto-vm
+crypto-stream-alerts-89594da2a926245a-exec-1   366m   1348Mi   
+crypto-stream-bronze-3b9daba2a925f0e2-exec-1   2m     665Mi    
+crypto-stream-market-fe8863a2a9265652-exec-1   36m    1125Mi   
+crypto-stream-ohlcv-b5ae29a2a925ff13-exec-1    406m   1681Mi   
+k3s-1d-4x-large-streams-driver                 406m   341Mi    
+crypto-k3s-2   193m    9%    1542Mi    19%   
+crypto-k3s-3   183m    9%    1630Mi    20%   
+crypto-vm      3625m   45%   15040Mi   46%   
+17:47:21
+k3s-1d-4x-large-streams-driver   Running   crypto-vm
+crypto-stream-alerts-89594da2a926245a-exec-1   223m   1368Mi   
+crypto-stream-bronze-3b9daba2a925f0e2-exec-1   3m     665Mi    
+crypto-stream-market-fe8863a2a9265652-exec-1   3m     1125Mi   
+crypto-stream-ohlcv-b5ae29a2a925ff13-exec-1    274m   1685Mi   
+k3s-1d-4x-large-streams-driver                 8m     341Mi    
+crypto-k3s-2   197m    9%    1542Mi    19%   
+crypto-k3s-3   201m    10%   1629Mi    20%   
+crypto-vm      3509m   43%   15145Mi   47%   
+17:47:36
+k3s-1d-4x-large-streams-driver   Running   crypto-vm
+crypto-stream-alerts-89594da2a926245a-exec-1   280m   1409Mi   
+crypto-stream-bronze-3b9daba2a925f0e2-exec-1   137m   655Mi    
+crypto-stream-market-fe8863a2a9265652-exec-1   303m   1143Mi   
+crypto-stream-ohlcv-b5ae29a2a925ff13-exec-1    544m   1691Mi   
+k3s-1d-4x-large-streams-driver                 8m     341Mi    
+crypto-k3s-2   204m    10%   1540Mi    19%   
+crypto-k3s-3   243m    12%   1630Mi    20%   
+crypto-vm      3606m   45%   15167Mi   47%   
+17:47:51
+k3s-1d-4x-large-streams-driver   Running   crypto-vm
+crypto-stream-alerts-89594da2a926245a-exec-1   261m   1571Mi   
+crypto-stream-bronze-3b9daba2a925f0e2-exec-1   4m     655Mi    
+crypto-stream-market-fe8863a2a9265652-exec-1   7m     1144Mi   
+crypto-stream-ohlcv-b5ae29a2a925ff13-exec-1    421m   1701Mi   
+k3s-1d-4x-large-streams-driver                 12m    342Mi    
+crypto-k3s-2   192m    9%    1542Mi    19%   
+crypto-k3s-3   150m    7%    1629Mi    20%   
+crypto-vm      2825m   35%   15348Mi   47%   
+17:48:07
+k3s-1d-4x-large-streams-driver   Running   crypto-vm
+crypto-stream-alerts-89594da2a926245a-exec-1   179m   1624Mi   
+crypto-stream-bronze-3b9daba2a925f0e2-exec-1   3m     655Mi    
+crypto-stream-market-fe8863a2a9265652-exec-1   3m     1144Mi   
+crypto-stream-ohlcv-b5ae29a2a925ff13-exec-1    348m   1703Mi   
+k3s-1d-4x-large-streams-driver                 7m     341Mi    
+crypto-k3s-2   190m    9%    1541Mi    19%   
+crypto-k3s-3   209m    10%   1628Mi    20%   
+crypto-vm      3712m   46%   15497Mi   48%   
+17:48:22
+k3s-1d-4x-large-streams-driver   Running   crypto-vm
+crypto-stream-alerts-89594da2a926245a-exec-1   281m   1685Mi   
+crypto-stream-bronze-3b9daba2a925f0e2-exec-1   80m    658Mi    
+crypto-stream-market-fe8863a2a9265652-exec-1   242m   1177Mi   
+crypto-stream-ohlcv-b5ae29a2a925ff13-exec-1    411m   1705Mi   
+k3s-1d-4x-large-streams-driver                 17m    341Mi    
+crypto-k3s-2   321m    16%   1558Mi    19%   
+crypto-k3s-3   237m    11%   1628Mi    20%   
+crypto-vm      3330m   41%   15508Mi   48%   
+17:48:38
+k3s-1d-4x-large-streams-driver   Running   crypto-vm
+crypto-stream-alerts-89594da2a926245a-exec-1   182m   1685Mi   
+crypto-stream-bronze-3b9daba2a925f0e2-exec-1   3m     657Mi    
+crypto-stream-market-fe8863a2a9265652-exec-1   3m     1177Mi   
+crypto-stream-ohlcv-b5ae29a2a925ff13-exec-1    411m   1705Mi   
+k3s-1d-4x-large-streams-driver                 7m     341Mi    
+crypto-k3s-2   218m    10%   1546Mi    19%   
+crypto-k3s-3   172m    8%    1627Mi    20%   
+crypto-vm      2724m   34%   15472Mi   48%   
+17:48:53
+k3s-1d-4x-large-streams-driver   Running   crypto-vm
+crypto-stream-alerts-89594da2a926245a-exec-1   225m   1686Mi   
+crypto-stream-bronze-3b9daba2a925f0e2-exec-1   4m     658Mi    
+crypto-stream-market-fe8863a2a9265652-exec-1   3m     1177Mi   
+crypto-stream-ohlcv-b5ae29a2a925ff13-exec-1    361m   1710Mi   
+k3s-1d-4x-large-streams-driver                 15m    341Mi    
+crypto-k3s-2   209m    10%   1546Mi    19%   
+crypto-k3s-3   236m    11%   1627Mi    20%   
+crypto-vm      3117m   38%   15492Mi   48%   
+17:49:08
+k3s-1d-4x-large-streams-driver   Running   crypto-vm
+crypto-stream-alerts-89594da2a926245a-exec-1   330m   1689Mi   
+crypto-stream-bronze-3b9daba2a925f0e2-exec-1   48m    661Mi    
+crypto-stream-market-fe8863a2a9265652-exec-1   20m    1177Mi   
+crypto-stream-ohlcv-b5ae29a2a925ff13-exec-1    373m   1712Mi   
+k3s-1d-4x-large-streams-driver                 6m     341Mi    
+crypto-k3s-2   211m    10%   1545Mi    19%   
+crypto-k3s-3   318m    15%   1643Mi    20%   
+crypto-vm      3385m   42%   15497Mi   48%   
+17:49:24
+k3s-1d-4x-large-streams-driver   Running   crypto-vm
+crypto-stream-alerts-89594da2a926245a-exec-1   132m   1689Mi   
+crypto-stream-bronze-3b9daba2a925f0e2-exec-1   52m    661Mi    
+crypto-stream-market-fe8863a2a9265652-exec-1   224m   1183Mi   
+crypto-stream-ohlcv-b5ae29a2a925ff13-exec-1    281m   1714Mi   
+k3s-1d-4x-large-streams-driver                 14m    343Mi    
+crypto-k3s-2   209m    10%   1547Mi    19%   
+crypto-k3s-3   255m    12%   1630Mi    20%   
+crypto-vm      2957m   36%   15499Mi   48%   
+17:49:39
+k3s-1d-4x-large-streams-driver   Running   crypto-vm
+crypto-stream-alerts-89594da2a926245a-exec-1   232m   1693Mi   
+crypto-stream-bronze-3b9daba2a925f0e2-exec-1   2m     661Mi    
+crypto-stream-market-fe8863a2a9265652-exec-1   4m     1185Mi   
+crypto-stream-ohlcv-b5ae29a2a925ff13-exec-1    370m   1718Mi   
+k3s-1d-4x-large-streams-driver                 6m     341Mi    
+crypto-k3s-2   177m    8%    1543Mi    19%   
+crypto-k3s-3   188m    9%    1629Mi    20%   
+crypto-vm      2702m   33%   15505Mi   48%   
+17:49:54
+k3s-1d-4x-large-streams-driver   Running   crypto-vm
+crypto-stream-alerts-89594da2a926245a-exec-1   281m   1699Mi   
+crypto-stream-bronze-3b9daba2a925f0e2-exec-1   2m     661Mi    
+crypto-stream-market-fe8863a2a9265652-exec-1   4m     1185Mi   
+crypto-stream-ohlcv-b5ae29a2a925ff13-exec-1    292m   1718Mi   
+k3s-1d-4x-large-streams-driver                 19m    342Mi    
+crypto-k3s-2   209m    10%   1544Mi    19%   
+crypto-k3s-3   206m    10%   1630Mi    20%   
+crypto-vm      3037m   37%   15533Mi   48%   
+17:50:10
+k3s-1d-4x-large-streams-driver   Running   crypto-vm
+crypto-stream-alerts-89594da2a926245a-exec-1   166m   1715Mi   
+crypto-stream-bronze-3b9daba2a925f0e2-exec-1   4m     661Mi    
+crypto-stream-market-fe8863a2a9265652-exec-1   6m     1186Mi   
+crypto-stream-ohlcv-b5ae29a2a925ff13-exec-1    330m   1719Mi   
+k3s-1d-4x-large-streams-driver                 6m     341Mi    
+crypto-k3s-2   215m    10%   1543Mi    19%   
+crypto-k3s-3   216m    10%   1628Mi    20%   
+crypto-vm      3593m   44%   15578Mi   48%   
+17:50:25
+k3s-1d-4x-large-streams-driver   Running   crypto-vm
+crypto-stream-alerts-89594da2a926245a-exec-1   277m   1730Mi   
+crypto-stream-bronze-3b9daba2a925f0e2-exec-1   45m    661Mi    
+crypto-stream-market-fe8863a2a9265652-exec-1   134m   1215Mi   
+crypto-stream-ohlcv-b5ae29a2a925ff13-exec-1    299m   1723Mi   
+k3s-1d-4x-large-streams-driver                 14m    342Mi    
+crypto-k3s-2   234m    11%   1544Mi    19%   
+crypto-k3s-3   246m    12%   1629Mi    20%   
+crypto-vm      2689m   33%   15607Mi   48%   
+17:50:41
+k3s-1d-4x-large-streams-driver   Running   crypto-vm
+crypto-stream-alerts-89594da2a926245a-exec-1   181m   1752Mi   
+crypto-stream-bronze-3b9daba2a925f0e2-exec-1   2m     661Mi    
+crypto-stream-market-fe8863a2a9265652-exec-1   7m     1217Mi   
+crypto-stream-ohlcv-b5ae29a2a925ff13-exec-1    406m   1725Mi   
+k3s-1d-4x-large-streams-driver                 7m     342Mi    
+crypto-k3s-2   181m    9%    1543Mi    19%   
+crypto-k3s-3   187m    9%    1628Mi    20%   
+crypto-vm      2711m   33%   15617Mi   48%   
+17:50:56
+k3s-1d-4x-large-streams-driver   Running   crypto-vm
+crypto-stream-alerts-89594da2a926245a-exec-1   166m   1774Mi   
+crypto-stream-bronze-3b9daba2a925f0e2-exec-1   2m     661Mi    
+crypto-stream-market-fe8863a2a9265652-exec-1   8m     1215Mi   
+crypto-stream-ohlcv-b5ae29a2a925ff13-exec-1    350m   1728Mi   
+k3s-1d-4x-large-streams-driver                 17m    342Mi    
+crypto-k3s-2   213m    10%   1542Mi    19%   
+crypto-k3s-3   185m    9%    1630Mi    20%   
+crypto-vm      2951m   36%   15662Mi   48%   
+17:51:11
+k3s-1d-4x-large-streams-driver   Running   crypto-vm
+crypto-stream-alerts-89594da2a926245a-exec-1   247m   1774Mi   
+crypto-stream-bronze-3b9daba2a925f0e2-exec-1   54m    662Mi    
+crypto-stream-market-fe8863a2a9265652-exec-1   8m     1215Mi   
+crypto-stream-ohlcv-b5ae29a2a925ff13-exec-1    294m   1728Mi   
+k3s-1d-4x-large-streams-driver                 6m     342Mi    
+crypto-k3s-2   205m    10%   1541Mi    19%   
+crypto-k3s-3   205m    10%   1629Mi    20%   
+crypto-vm      2637m   32%   15671Mi   48%   
+17:51:27
+k3s-1d-4x-large-streams-driver   Running   crypto-vm
+crypto-stream-alerts-89594da2a926245a-exec-1   197m   1776Mi   
+crypto-stream-bronze-3b9daba2a925f0e2-exec-1   26m    662Mi    
+crypto-stream-market-fe8863a2a9265652-exec-1   225m   1374Mi   
+crypto-stream-ohlcv-b5ae29a2a925ff13-exec-1    280m   1730Mi   
+k3s-1d-4x-large-streams-driver                 12m    342Mi    
+crypto-k3s-2   216m    10%   1542Mi    19%   
+crypto-k3s-3   192m    9%    1630Mi    20%   
+crypto-vm      3428m   42%   15867Mi   49%   
+17:51:42
+k3s-1d-4x-large-streams-driver   Running   crypto-vm
+crypto-stream-alerts-89594da2a926245a-exec-1   246m   1776Mi   
+crypto-stream-bronze-3b9daba2a925f0e2-exec-1   2m     662Mi    
+crypto-stream-market-fe8863a2a9265652-exec-1   3m     1374Mi   
+crypto-stream-ohlcv-b5ae29a2a925ff13-exec-1    351m   1737Mi   
+k3s-1d-4x-large-streams-driver                 6m     342Mi    
+crypto-k3s-2   206m    10%   1541Mi    19%   
+crypto-k3s-3   180m    9%    1628Mi    20%   
+crypto-vm      2763m   34%   15869Mi   49%   
+17:51:58
+k3s-1d-4x-large-streams-driver   Running   crypto-vm
+crypto-stream-alerts-89594da2a926245a-exec-1   205m   1775Mi   
+crypto-stream-bronze-3b9daba2a925f0e2-exec-1   4m     662Mi    
+crypto-stream-market-fe8863a2a9265652-exec-1   7m     1373Mi   
+crypto-stream-ohlcv-b5ae29a2a925ff13-exec-1    295m   1737Mi   
+k3s-1d-4x-large-streams-driver                 8m     342Mi    
+crypto-k3s-2   194m    9%    1540Mi    19%   
+crypto-k3s-3   197m    9%    1628Mi    20%   
+crypto-vm      2827m   35%   15898Mi   49%   
+17:52:13
+k3s-1d-4x-large-streams-driver   Running   crypto-vm
+crypto-stream-alerts-89594da2a926245a-exec-1   142m   1771Mi   
+crypto-stream-bronze-3b9daba2a925f0e2-exec-1   4m     662Mi    
+crypto-stream-market-fe8863a2a9265652-exec-1   5m     1375Mi   
+crypto-stream-ohlcv-b5ae29a2a925ff13-exec-1    299m   1738Mi   
+k3s-1d-4x-large-streams-driver                 8m     342Mi    
+crypto-k3s-2   210m    10%   1539Mi    19%   
+crypto-k3s-3   195m    9%    1629Mi    20%   
+crypto-vm      2576m   32%   15895Mi   49%   
+17:52:29
+k3s-1d-4x-large-streams-driver   Running   crypto-vm
+crypto-stream-alerts-89594da2a926245a-exec-1   336m   1774Mi   
+crypto-stream-bronze-3b9daba2a925f0e2-exec-1   80m    676Mi    
+crypto-stream-market-fe8863a2a9265652-exec-1   268m   1439Mi   
+crypto-stream-ohlcv-b5ae29a2a925ff13-exec-1    408m   1739Mi   
+k3s-1d-4x-large-streams-driver                 8m     343Mi    
+crypto-k3s-2   211m    10%   1539Mi    19%   
+crypto-k3s-3   229m    11%   1629Mi    20%   
+crypto-vm      4608m   57%   15987Mi   49%   
+17:52:44
+k3s-1d-4x-large-streams-driver   Running   crypto-vm
+crypto-stream-alerts-89594da2a926245a-exec-1   381m   1778Mi   
+crypto-stream-bronze-3b9daba2a925f0e2-exec-1   23m    676Mi    
+crypto-stream-market-fe8863a2a9265652-exec-1   4m     1439Mi   
+crypto-stream-ohlcv-b5ae29a2a925ff13-exec-1    511m   1740Mi   
+k3s-1d-4x-large-streams-driver                 11m    342Mi    
+crypto-k3s-2   197m    9%    1538Mi    19%   
+crypto-k3s-3   180m    9%    1628Mi    20%   
+crypto-vm      4054m   50%   15998Mi   49%   
+17:53:00
+k3s-1d-4x-large-streams-driver   Running   crypto-vm
+crypto-stream-alerts-89594da2a926245a-exec-1   192m   1781Mi   
+crypto-stream-bronze-3b9daba2a925f0e2-exec-1   3m     677Mi    
+crypto-stream-market-fe8863a2a9265652-exec-1   7m     1439Mi   
+crypto-stream-ohlcv-b5ae29a2a925ff13-exec-1    365m   1741Mi   
+k3s-1d-4x-large-streams-driver                 16m    343Mi    
+crypto-k3s-2   185m    9%    1537Mi    19%   
+crypto-k3s-3   194m    9%    1628Mi    20%   
+crypto-vm      4106m   51%   16006Mi   49%   
+17:53:16
+k3s-1d-4x-large-streams-driver   Running   crypto-vm
+crypto-stream-alerts-89594da2a926245a-exec-1   192m   1781Mi   
+crypto-stream-bronze-3b9daba2a925f0e2-exec-1   3m     676Mi    
+crypto-stream-market-fe8863a2a9265652-exec-1   56m    1441Mi   
+crypto-stream-ohlcv-b5ae29a2a925ff13-exec-1    527m   1741Mi   
+k3s-1d-4x-large-streams-driver                 8m     343Mi    
+crypto-k3s-2   196m    9%    1536Mi    19%   
+crypto-k3s-3   200m    10%   1627Mi    20%   
+crypto-vm      4188m   52%   15999Mi   49%   
+17:53:31
+k3s-1d-4x-large-streams-driver   Running   crypto-vm
+crypto-stream-alerts-89594da2a926245a-exec-1   378m   1783Mi   
+crypto-stream-bronze-3b9daba2a925f0e2-exec-1   99m    674Mi    
+crypto-stream-market-fe8863a2a9265652-exec-1   401m   1441Mi   
+crypto-stream-ohlcv-b5ae29a2a925ff13-exec-1    462m   1749Mi   
+k3s-1d-4x-large-streams-driver                 12m    342Mi    
+crypto-k3s-2   210m    10%   1539Mi    19%   
+crypto-k3s-3   253m    12%   1628Mi    20%   
+crypto-vm      4854m   60%   16081Mi   50%   
+17:53:47
+k3s-1d-4x-large-streams-driver   Running   crypto-vm
+crypto-stream-alerts-89594da2a926245a-exec-1   264m   1789Mi   
+crypto-stream-bronze-3b9daba2a925f0e2-exec-1   2m     674Mi    
+crypto-stream-market-fe8863a2a9265652-exec-1   3m     1440Mi   
+crypto-stream-ohlcv-b5ae29a2a925ff13-exec-1    308m   1754Mi   
+k3s-1d-4x-large-streams-driver                 6m     343Mi    
+crypto-k3s-2   198m    9%    1538Mi    19%   
+crypto-k3s-3   198m    9%    1626Mi    20%   
+crypto-vm      2709m   33%   16065Mi   50%   
+17:54:02
+k3s-1d-4x-large-streams-driver   Running   crypto-vm
+crypto-stream-alerts-89594da2a926245a-exec-1   253m   1792Mi   
+crypto-stream-bronze-3b9daba2a925f0e2-exec-1   2m     674Mi    
+crypto-stream-market-fe8863a2a9265652-exec-1   6m     1441Mi   
+crypto-stream-ohlcv-b5ae29a2a925ff13-exec-1    454m   1756Mi   
+k3s-1d-4x-large-streams-driver                 11m    346Mi    
+crypto-k3s-2   257m    12%   1539Mi    19%   
+crypto-k3s-3   215m    10%   1627Mi    20%   
+crypto-vm      3105m   38%   16108Mi   50%   
+17:54:18
+k3s-1d-4x-large-streams-driver   Running   crypto-vm
+crypto-stream-alerts-89594da2a926245a-exec-1   149m   1791Mi   
+crypto-stream-bronze-3b9daba2a925f0e2-exec-1   2m     674Mi    
+crypto-stream-market-fe8863a2a9265652-exec-1   5m     1442Mi   
+crypto-stream-ohlcv-b5ae29a2a925ff13-exec-1    286m   1756Mi   
+k3s-1d-4x-large-streams-driver                 6m     346Mi    
+crypto-k3s-2   243m    12%   1537Mi    19%   
+crypto-k3s-3   221m    11%   1625Mi    20%   
+crypto-vm      2897m   36%   16090Mi   50%   
+17:54:33
+k3s-1d-4x-large-streams-driver   Running   crypto-vm
+crypto-stream-alerts-89594da2a926245a-exec-1   221m   1794Mi   
+crypto-stream-bronze-3b9daba2a925f0e2-exec-1   95m    677Mi    
+crypto-stream-market-fe8863a2a9265652-exec-1   158m   1453Mi   
+crypto-stream-ohlcv-b5ae29a2a925ff13-exec-1    355m   1758Mi   
+k3s-1d-4x-large-streams-driver                 10m    346Mi    
+crypto-k3s-2   246m    12%   1538Mi    19%   
+crypto-k3s-3   223m    11%   1625Mi    20%   
+crypto-vm      3361m   42%   16115Mi   50%   

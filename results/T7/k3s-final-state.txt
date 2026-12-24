@@ -1,0 +1,93 @@
+Thu Dec 24 18:58:48 UTC 2026
+NAME           STATUS   ROLES           AGE     VERSION        INTERNAL-IP   EXTERNAL-IP   OS-IMAGE             KERNEL-VERSION           CONTAINER-RUNTIME
+crypto-k3s-2   Ready    <none>          3h9m    v1.37.4+k3s1   10.148.0.3    <none>        Ubuntu 24.04.5 LTS   7.0.0-1022-gcp (amd64)   containerd://2.3.8-k3s1
+crypto-k3s-3   Ready    <none>          3h9m    v1.37.4+k3s1   10.148.0.4    <none>        Ubuntu 24.04.5 LTS   7.0.0-1022-gcp (amd64)   containerd://2.3.8-k3s1
+crypto-vm      Ready    control-plane   3h11m   v1.37.4+k3s1   10.148.0.2    <none>        Ubuntu 24.04.5 LTS   7.0.0-1021-gcp (amd64)   containerd://2.3.8-k3s1
+NAME           CPU(cores)   CPU(%)   MEMORY(bytes)   MEMORY(%)   
+crypto-k3s-2   160m         8%       1645Mi          20%         
+crypto-k3s-3   136m         6%       1963Mi          24%         
+crypto-vm      2476m        30%      17487Mi         54%         
+NAMESPACE     NAME                                                    READY   STATUS      RESTARTS       AGE     IP            NODE           NOMINATED NODE   READINESS GATES
+ingest        binance-producer-6dd4bb5f5d-bxqtb                       1/1     Running     0              164m    10.42.0.40    crypto-vm      <none>           <none>
+ingest        coinbase-producer-85cb84578d-pdrcj                      1/1     Running     0              164m    10.42.0.41    crypto-vm      <none>           <none>
+ingest        coingecko-poller-29968970-xpdvt                         0/1     Completed   0              8m48s   10.42.0.126   crypto-vm      <none>           <none>
+ingest        fear-greed-poller-init-20261224161441-4rqh5             0/1     Completed   0              164m    10.42.0.43    crypto-vm      <none>           <none>
+kafka         crypto-brokers-1                                        1/1     Running     0              172m    10.42.1.3     crypto-k3s-2   <none>           <none>
+kafka         crypto-brokers-2                                        1/1     Running     0              37m     10.42.3.10    crypto-k3s-3   <none>           <none>
+kafka         crypto-dual-0                                           1/1     Running     0              172m    10.42.0.19    crypto-vm      <none>           <none>
+kafka         crypto-entity-operator-5b8dc6984-rgwjp                  2/2     Running     0              171m    10.42.0.20    crypto-vm      <none>           <none>
+kafka         crypto-kafka-exporter-5547977bc9-wl7xh                  1/1     Running     0              170m    10.42.0.21    crypto-vm      <none>           <none>
+kafka         strimzi-cluster-operator-dc9d864f4-kvqwh                1/1     Running     0              3h5m    10.42.0.5     crypto-vm      <none>           <none>
+kube-system   coredns-b665f9f77-8phrj                                 1/1     Running     1 (3h5m ago)   3h11m   10.42.0.4     crypto-vm      <none>           <none>
+kube-system   helm-install-gateway-api-crd-j4b7t                      0/1     Completed   0              3h11m   <none>        crypto-vm      <none>           <none>
+kube-system   local-path-provisioner-6bdf7ff66-b2bxv                  1/1     Running     1 (3h5m ago)   3h11m   10.42.0.2     crypto-vm      <none>           <none>
+kube-system   metrics-server-7ff696777f-fj2p4                         1/1     Running     1 (3h5m ago)   3h11m   10.42.0.3     crypto-vm      <none>           <none>
+monitoring    alertmanager-crypto-monitoring-alertmanager-0           2/2     Running     0              3h2m    10.42.0.12    crypto-vm      <none>           <none>
+monitoring    batch-metrics-774fc97fcf-jthjk                          1/1     Running     0              3h1m    10.42.0.17    crypto-vm      <none>           <none>
+monitoring    crypto-monitoring-grafana-6db74b9f68-2xftb              3/3     Running     0              3h2m    10.42.0.14    crypto-vm      <none>           <none>
+monitoring    crypto-monitoring-kube-state-metrics-59986686b5-lxjc2   1/1     Running     0              3h2m    10.42.0.10    crypto-vm      <none>           <none>
+monitoring    crypto-monitoring-operator-688fb9d954-7jnm4             1/1     Running     0              3h2m    10.42.0.9     crypto-vm      <none>           <none>
+monitoring    crypto-monitoring-prometheus-node-exporter-hj62n        1/1     Running     0              3h2m    10.148.0.3    crypto-k3s-2   <none>           <none>
+monitoring    crypto-monitoring-prometheus-node-exporter-hncxk        1/1     Running     1 (37m ago)    3h2m    10.148.0.4    crypto-k3s-3   <none>           <none>
+monitoring    crypto-monitoring-prometheus-node-exporter-pcq28        1/1     Running     0              3h2m    10.148.0.2    crypto-vm      <none>           <none>
+monitoring    cryptopipe-alloy-7867d779d7-twmj8                       1/1     Running     0              165m    10.42.0.37    crypto-vm      <none>           <none>
+monitoring    cryptopipe-loki-0                                       1/1     Running     0              165m    10.42.0.38    crypto-vm      <none>           <none>
+monitoring    prometheus-crypto-monitoring-prometheus-0               2/2     Running     0              3h2m    10.42.0.15    crypto-vm      <none>           <none>
+serving       market-app-7959bd64f7-2fwmq                             1/1     Running     0              164m    10.42.0.39    crypto-vm      <none>           <none>
+spark         archive-download-wn485                                  0/1     Completed   0              143m    10.42.0.62    crypto-vm      <none>           <none>
+spark         batch-load-archive-trades-driver                        0/1     Completed   0              138m    10.42.0.64    crypto-vm      <none>           <none>
+spark         crypto-stream-alerts-89594da2a926245a-exec-1            1/1     Running     0              75m     10.42.0.96    crypto-vm      <none>           <none>
+spark         crypto-stream-bronze-3b9daba2a925f0e2-exec-1            1/1     Running     0              75m     10.42.0.93    crypto-vm      <none>           <none>
+spark         crypto-stream-market-fe8863a2a9265652-exec-1            1/1     Running     0              75m     10.42.0.98    crypto-vm      <none>           <none>
+spark         crypto-stream-ohlcv-b5ae29a2a925ff13-exec-1             1/1     Running     0              75m     10.42.0.95    crypto-vm      <none>           <none>
+spark         spark-history-server-86cc5b5dc-c47th                    1/1     Running     0              167m    10.42.0.30    crypto-vm      <none>           <none>
+spark         spark-operator-controller-6c54b66c8b-wgqgs              1/1     Running     0              3h3m    10.42.0.6     crypto-vm      <none>           <none>
+spark         spark-operator-webhook-5c5c8cb95c-fx9bg                 1/1     Running     0              3h3m    10.42.0.7     crypto-vm      <none>           <none>
+spark         stream-alerts-driver                                    1/1     Running     0              75m     10.42.0.94    crypto-vm      <none>           <none>
+spark         stream-bronze-driver                                    1/1     Running     0              76m     10.42.0.91    crypto-vm      <none>           <none>
+spark         stream-market-driver                                    1/1     Running     0              75m     10.42.0.97    crypto-vm      <none>           <none>
+spark         stream-ohlcv-driver                                     1/1     Running     0              76m     10.42.0.92    crypto-vm      <none>           <none>
+storage       cassandra-0                                             1/1     Running     0              167m    10.42.0.32    crypto-vm      <none>           <none>
+storage       cassandra-schema-wll6w                                  0/1     Completed   0              165m    10.42.0.33    crypto-vm      <none>           <none>
+storage       hdfs-datanode-0                                         1/1     Running     0              170m    10.42.0.25    crypto-vm      <none>           <none>
+storage       hdfs-datanode-1                                         1/1     Running     0              170m    10.42.1.5     crypto-k3s-2   <none>           <none>
+storage       hdfs-datanode-2                                         1/1     Running     0              36m     10.42.3.11    crypto-k3s-3   <none>           <none>
+storage       hdfs-init-lake-slqr9                                    0/1     Completed   0              170m    10.42.0.22    crypto-vm      <none>           <none>
+storage       hdfs-namenode-0                                         1/1     Running     0              170m    10.42.0.26    crypto-vm      <none>           <none>
+storage       hive-metastore-ff78f9c9d-cwngs                          1/1     Running     0              168m    10.42.0.27    crypto-vm      <none>           <none>
+storage       hive-postgres-0                                         1/1     Running     0              168m    10.42.0.29    crypto-vm      <none>           <none>
+NAMESPACE   NAME                        SUSPEND   STATUS      ATTEMPTS   START                  FINISH                 AGE
+spark       batch-load-archive-trades             COMPLETED   1          2026-12-24T16:40:01Z   2026-12-24T17:01:26Z   138m
+spark       stream-alerts                         RUNNING     1          2026-12-24T17:42:43Z   <no value>             76m
+spark       stream-bronze                         RUNNING     1          2026-12-24T17:42:25Z   <no value>             76m
+spark       stream-market                         RUNNING     1          2026-12-24T17:42:50Z   <no value>             76m
+spark       stream-ohlcv                          RUNNING     1          2026-12-24T17:42:37Z   <no value>             76m
+Allocated resources:
+  (Total limits may be over 100 percent, i.e., overcommitted.)
+  Resource           Requests      Limits
+  --------           --------      ------
+  cpu                375m (18%)    200m (10%)
+  memory             1440Mi (18%)  2368Mi (29%)
+  ephemeral-storage  0 (0%)        0 (0%)
+  hugepages-1Gi      0 (0%)        0 (0%)
+  hugepages-2Mi      0 (0%)        0 (0%)
+--
+Allocated resources:
+  (Total limits may be over 100 percent, i.e., overcommitted.)
+  Resource           Requests      Limits
+  --------           --------      ------
+  cpu                375m (18%)    200m (10%)
+  memory             1440Mi (18%)  2368Mi (29%)
+  ephemeral-storage  0 (0%)        0 (0%)
+  hugepages-1Gi      0 (0%)        0 (0%)
+  hugepages-2Mi      0 (0%)        0 (0%)
+--
+Allocated resources:
+  (Total limits may be over 100 percent, i.e., overcommitted.)
+  Resource           Requests       Limits
+  --------           --------       ------
+  cpu                6620m (82%)    8700m (108%)
+  memory             21864Mi (68%)  30270Mi (94%)
+  ephemeral-storage  0 (0%)         0 (0%)
+  hugepages-1Gi      0 (0%)         0 (0%)
+  hugepages-2Mi      0 (0%)         0 (0%)

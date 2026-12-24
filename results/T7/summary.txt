@@ -1,0 +1,80 @@
+T7 – The project on a 3-host K3s cluster (PROFILE=k3s): bring-up, scaling across hosts, host-failure drill
+Date: 2026-12-24, 15:44-18:58 UTC. Branch final/T7-k3s (worktree ~/wt-T7), from main 86abb21.
+Setup:
+  hosts     crypto-vm    e2-standard-8 (8 vCPU, 32 GB)  K3s server + agent, KRaft controller, NameNode, Cassandra,
+                                                         monitoring, drivers; K3s data dir and kubelet on the 250 GB
+                                                         scratch disk (the root disk is 99 % full, see below)
+            crypto-k3s-2 e2-standard-2 (2 vCPU, 8 GB)    K3s agent: Kafka broker 1, HDFS DataNode 1, overflow executors
+            crypto-k3s-3 e2-standard-2 (2 vCPU, 8 GB)    K3s agent: Kafka broker 2, HDFS DataNode 2, overflow executors
+            = 12 vCPU / 48 GB, the whole free-trial quota (CPUs all regions 12). Agents: pd-standard 50 GB, not Spot
+              (preemptible quota 0). Same zone asia-southeast1-b, internal traffic via default-allow-internal.
+  K3s v1.37.4+k3s1 (same minor as kind's 1.37), traefik/servicelb off. Agents carry a PreferNoSchedule taint, so
+  everything prefers crypto-vm except the one-per-host pods (required anti-affinity: 3 brokers RF 3 min ISR 2,
+  3 DataNodes replication 3).
+  Image cryptopipe-spark:t1-947bdce loaded as :dev/:latest (the T1 image: batch_silver --write-partitions; host disk
+  too full to rebuild main; it lacks T3's two batch-gold commits and T5's Avro, neither used here). ingest/hive/
+  serving :latest as on the team cluster. Spark CPU requests 500m (deploy/k3s/spark_requests.py) for the deployed
+  jobs; the measured batch runs request 1 full core per executor so placement follows real cores.
+  kind-crypto: its 3 node containers stopped (docker stop) for the whole run; nothing deleted.
+
+1. Bring-up (logs: k3s-up.log, cluster-up.log, load-images.log, deploy.log, smoke.log)
+   make k3s-up                       85 s (3rd run: server up, 1 agent created, 2 joined; first runs stopped for two
+                                     bugs in my script, fixed: FQDN node name, missing PROFILE=k3s)
+   PROFILE=k3s make cluster-up       ok (namespaces, Strimzi, spark-operator, monitoring)
+   image import into 3 nodes         469 s (docker save | k3s ctr import, over gcloud ssh for the agents, 4 images)
+   PROFILE=k3s make deploy WITH_JOBS=1 WITH_SERVING=1 WITH_LOGGING=1   527 s, exit 0
+   PROFILE=k3s make smoke            19/19 PASS (after make port-forward; 17/19 before: on kind the History Server and
+                                     Grafana are mapped to localhost:18080/3000, on K3s they are NodePorts 31808/30300)
+   placement: 36 pods on crypto-vm, 3 per small host; Kafka dual-0 on crypto-vm, brokers-1/-2 on the agents.
+
+2. Scaling across hosts, 4 streams paused (as T1), batch_silver trades, executors 1 core x 2g+384m, DA off
+   (scaling/results.txt, *.json, *.log, *.top, placement.txt; run-k3s.sh, scaling.sh)
+   run                      hosts  executors (placement)     rows in       job s   rows/s   vs 1 host  T1 kind (1 VM)
+   1 day,  4 on crypto-vm   1      4 (vm 4)                  14,828,314    296.0   50,096   -          309.1
+   1 day,  6 across hosts   3      6 (vm 4, k3s-2 1, k3s-3 1) 14,828,314   283.2   52,360   1.05x
+   7 days, 4 on crypto-vm   1      4 (vm 4)                  73,243,770    876.2   83,592   -          878.0
+   7 days, 6 across hosts   3      6 (vm 4, k3s-2 1, k3s-3 1) 73,243,770   750.9   97,541   1.17x
+   (7 days: --write-partitions 56, shuffle partitions 8, as T1)
+   * 1 host on K3s = T1 on kind within 1-4 %: K3s itself costs nothing; rows in identical to T1.
+   * 1.5x the executor cores gave 1.17x on 7 days, 1.05x on 1 day (fixed costs dominate the small run, as in T1).
+     Average executor CPU in the 7-day 3-host run: crypto-vm 709m, k3s-2 798m, k3s-3 830m (of 1000m): the small hosts
+     worked fully; crypto-vm's executors share it with the driver, NameNode, Cassandra and monitoring, and every
+     block is written to all 3 hosts (replication 3), so part of the work is network and remote disk.
+   * Cost: the 3 hosts are 1.5x the hourly price of crypto-vm alone (12 vs 8 vCPU of the same E2 family; check the
+     price list). 7 days (wall time): 1 VM 899 s = 0.250 h (T1) vs 3 hosts 772 s = 0.214 h x 1.5 = 0.322 crypto-vm-equivalent hours:
+     14 % faster, about 29 % more per run.
+
+3. A batch WHILE the 4 streams run (concurrency/; T1 ds-1d-streams-up on kind: 634 s with overcommitted cores)
+   1 day, 4 executors, only crypto-vm   UNSCHEDULABLE: 0 of 4 executors started in 10 min ("0/3 nodes are available:
+                                        1 Insufficient cpu"); crypto-vm requests 7120m of 8000m with the streams up
+   1 day, 4 executors, 3 hosts          619.4 s, 23,940 rows/s, 2 executors ran (one per small host, 864m avg CPU),
+                                        2 stayed Pending; the streams kept running
+   * The real gain of the extra hosts here: on one host a batch at honest CPU requests cannot run next to the streams
+     (kind hid this by letting every node claim all 8 host CPUs); with 3 hosts it runs on the small hosts.
+
+4. Host-failure drill: crypto-k3s-3 powered off with sysrq (no shutdown), streams + live producers + an acks=all
+   load producer (1000 msg/s, 900,000 records, topic tmp.drill-host RF 3 min ISR 2). drill/host-down.log; host-down.sh
+   T+26.6 s    ISR shrank (Kafka session timeout)            T+58.1 s   node NotReady
+   T+640.0 s   NameNode declares the DataNode dead            10,869 under-replicated blocks (2 copies each, 0 missing)
+   T+742 s     VM started again                              T+791.0 s  node Ready
+   T+835.3 s   broker 2 Ready                                T+841.5 s  raw.trades ISR full again
+   T+844.4 s   3 DataNodes live; blocks back to 3 copies except 12 (see below)
+   records acknowledged / in topic   900,000 / 900,000: 0 lost, 0 producer errors (avg latency 158 ms, max 30.1 s
+                                     around the leader moves)
+   live Binance/Coinbase producers   0 delivery errors during the drill
+   streams                           all 4 RUNNING, attempts=1 (no restart); bronze kept committing (batch 71 -> 82)
+   bronze raw.trades today           0 duplicates, 0 offset gaps (exactly-once across a host crash)
+   HDFS after recovery               HEALTHY, 0 missing; 12 of 13,372 blocks (0.09 %) stay at 2 live replicas: files
+                                     of the stream_ohlcv checkpoint created at 18:08, the second of the crash. The
+                                     returned DataNode keeps a stale replica of each, so the NameNode neither counts it
+                                     nor places a third copy (a forced block report did not change it). The script's
+                                     "0 under-replicated blocks after 2645 s" line is a TIMEOUT, not a result.
+
+Findings for the team
+ * The kind cluster fills the root disk: /var/lib/docker/volumes is 161 GB and grew ~20 GB in the last day (HDFS
+   + Kafka with replication 3 on one disk). Root disk 99 % (3.8 GB free) on 2026-12-24 15:50. Restarting kind as it
+   is will fill it within hours; free space or move data before restarting it.
+ * On real nodes the Spark CPU requests matter: 4 streams x (driver + executor) at 1 CPU = 8 CPUs reserved for ~5.6
+   cores of use. PROFILE=k3s lowers them to 500m at apply time; the manifests stay unchanged.
+ * Not covered: SECURE=1 on K3s (refused by deploy-all.sh), WITH_SCALING/WITH_AVRO on K3s, crypto-vm failure (it is
+   the K3s server, NameNode and Cassandra host: still a single point of failure).

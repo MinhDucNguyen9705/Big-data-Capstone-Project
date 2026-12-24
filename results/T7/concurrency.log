@@ -1,0 +1,5 @@
+17:45:48 submitted k3s-1d-4x-large-streams (4 x 1c x 2g+384m, large) args: --kind trades --dates 2025-09-01 --no-bucketed --write-partitions 8
+Terminated
+17:55:05 submitted k3s-1d-4x-any-streams (4 x 1c x 2g+384m, any) args: --kind trades --dates 2025-09-01 --no-bucketed --write-partitions 8
+k3s-1d-4x-any-streams state=COMPLETED wall_s=647 job_time_s=619.4 executors=4 place=any max_running_exec=0 exec_samples_by_host=[]
+CONC_DONE

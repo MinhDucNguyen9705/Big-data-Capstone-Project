@@ -1,0 +1,43 @@
+bash deploy/scripts/smoke-test.sh
+PASS  nodes Ready: 3/3
+PASS  pods kafka: 6 Ready
+PASS  pods storage: 7 Ready
+PASS  pods spark: 11 Ready
+PASS  pods ingest: 2 Ready
+PASS  pods serving: 1 Ready
+PASS  pods monitoring: 11 Ready
+PASS  kafka messages raw.trades: 251891
+PASS  kafka messages raw.klines: 190
+PASS  kafka messages ref.asset_meta: 30
+PASS  kafka messages ref.fear_greed: 3245
+PASS  kafka messages alerts: 15
+PASS  kafka messages dlq.ingest: 0
+PASS  kafka topics vs contracts: 6 topics, partitions match
+PASS  hdfs live DataNodes: 3/3
+PASS  hdfs /lake usage: 45.5M total (by folder: _checkpoints=41.1M _dev=0 _platform_check=15.0K _preview=115.6K _profile=0 bronze=3.3M gold=383.2K models=0 quarantine=208 raw=0 silver=632.5K warehouse=0)
+PASS  spark sample job: COMPLETED in 77s, listed by History Server
+PASS  cassandra ohlcv_1m rows: 418
+PASS  grafana reachable: http://localhost:3000
+
+RESULT CHECK                            DETAIL
+PASS  nodes Ready                      3/3
+PASS  pods kafka                       6 Ready
+PASS  pods storage                     7 Ready
+PASS  pods spark                       11 Ready
+PASS  pods ingest                      2 Ready
+PASS  pods serving                     1 Ready
+PASS  pods monitoring                  11 Ready
+PASS  kafka messages raw.trades        251891
+PASS  kafka messages raw.klines        190
+PASS  kafka messages ref.asset_meta    30
+PASS  kafka messages ref.fear_greed    3245
+PASS  kafka messages alerts            15
+PASS  kafka messages dlq.ingest        0
+PASS  kafka topics vs contracts        6 topics, partitions match
+PASS  hdfs live DataNodes              3/3
+PASS  hdfs /lake usage                 45.5M total (by folder: _checkpoints=41.1M _dev=0 _platform_check=15.0K _preview=115.6K _profile=0 bronze=3.3M gold=383.2K models=0 quarantine=208 raw=0 silver=632.5K warehouse=0)
+PASS  spark sample job                 COMPLETED in 77s, listed by History Server
+PASS  cassandra ohlcv_1m rows          418
+PASS  grafana reachable                http://localhost:3000
+
+smoke test passed

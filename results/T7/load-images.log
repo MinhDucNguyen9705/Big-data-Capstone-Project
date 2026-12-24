@@ -1,0 +1,6 @@
+ok  loaded into crypto-vm.asia-southeast1-b.c.big-crypto-data-516314.internal (k3s server): cryptopipe-spark:t1-947bdce cryptopipe-ingest:latest cryptopipe-hive:latest cryptopipe-serving:latest
+Using private SSH key [/home/minhducnguyen9705_gmail_com/.ssh/google_compute_engine] to log in.
+ok  loaded into crypto-k3s-2: cryptopipe-spark:t1-947bdce cryptopipe-ingest:latest cryptopipe-hive:latest cryptopipe-serving:latest
+Using private SSH key [/home/minhducnguyen9705_gmail_com/.ssh/google_compute_engine] to log in.
+ok  loaded into crypto-k3s-3: cryptopipe-spark:t1-947bdce cryptopipe-ingest:latest cryptopipe-hive:latest cryptopipe-serving:latest
+load+tag 469 s
