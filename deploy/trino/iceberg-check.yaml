@@ -1,0 +1,48 @@
+# Submitted by deploy/trino/check.sh.
+apiVersion: sparkoperator.k8s.io/v1beta2
+kind: SparkApplication
+metadata:
+  name: platform-iceberg-check
+  namespace: spark
+  labels:
+    app.kubernetes.io/part-of: crypto-pipeline
+    app.kubernetes.io/component: platform-check
+spec:
+  type: Python
+  pythonVersion: "3"
+  mode: cluster
+  sparkVersion: 3.5.9
+  image: cryptopipe-spark:latest
+  imagePullPolicy: IfNotPresent
+  mainApplicationFile: local:///opt/platform-check/iceberg-check.py
+  hadoopConfigMap: hadoop-conf
+  sparkConf:
+    spark.kubernetes.driver.service.deleteOnTermination: "true"
+  restartPolicy:
+    type: Never
+  timeToLiveSeconds: 3600
+  volumes:
+    - name: platform-check
+      configMap: { name: platform-iceberg-check }
+  driver:
+    cores: 1
+    coreLimit: "1"
+    memory: 1g
+    memoryOverhead: 384m
+    serviceAccount: spark
+    envFrom:
+      - configMapRef: { name: cryptopipe-env }
+    volumeMounts:
+      - { name: platform-check, mountPath: /opt/platform-check }
+    labels:
+      app.kubernetes.io/part-of: crypto-pipeline
+  executor:
+    instances: 1
+    cores: 1
+    coreLimit: "1"
+    memory: 1g
+    memoryOverhead: 384m
+    envFrom:
+      - configMapRef: { name: cryptopipe-env }
+    labels:
+      app.kubernetes.io/part-of: crypto-pipeline

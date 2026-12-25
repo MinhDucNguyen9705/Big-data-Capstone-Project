@@ -73,8 +73,12 @@ run_if_exists deploy/hive/install.sh
 
 # 4. Spark: HDFS client config for jobs, History Server (operator + ServiceAccount come from cluster-up)
 sync_hadoop_conf
+sync_spark_defaults
 k apply -f "$DEPLOY_DIR/spark/history-server.yaml" >/dev/null
 wait_for_rollout spark deployment/spark-history-server 600s
+
+# 4b. Trino: SQL over the Iceberg tables (needs HDFS + the metastore, about 4 GiB). WITH_TRINO=0 leaves it out.
+if [[ "${WITH_TRINO:-1}" == 1 ]]; then run_if_exists deploy/trino/install.sh; fi
 
 # 5. Other members' components, only if present
 run_if_exists deploy/cassandra/install.sh

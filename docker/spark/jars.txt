@@ -17,3 +17,6 @@ io.graphframes:graphframes-spark3_2.12:0.12.3
 io.graphframes:graphframes-graphx-spark3_2.12:0.12.3
 org.apache.datasketches:datasketches-java:6.2.0
 org.apache.datasketches:datasketches-memory:3.0.2
+
+# Iceberg (contract v3): catalog `lake` in conf/spark-defaults.conf. Shaded, no transitive dependencies; Java 11+.
+org.apache.iceberg:iceberg-spark-runtime-3.5_2.12:1.10.2

@@ -103,18 +103,38 @@ kind_load() {
 native_path() { if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else echo "$1"; fi; }
 
 # sync_hadoop_conf: copy core-site.xml/hdfs-site.xml from ConfigMap hdfs-config (storage) to ConfigMap
-# hadoop-conf (spark), so Spark pods get the HDFS client config from the single source in deploy/hdfs.
+# hadoop-conf in namespace $1 (default spark), so Spark and Trino pods get the HDFS client config from the single
+# source in deploy/hdfs.
 sync_hadoop_conf() {
-  local tmp f
+  local tmp f ns="${1:-spark}"
   tmp="$(native_path "$(mktemp -d)")"
   for f in core-site.xml hdfs-site.xml; do
     k -n storage get configmap hdfs-config -o go-template="{{index .data \"$f\"}}" >"$tmp/$f"
   done
-  k -n spark create configmap hadoop-conf --from-file="$tmp/core-site.xml" --from-file="$tmp/hdfs-site.xml" \
-    --dry-run=client -o yaml | k -n spark label --local -f - app.kubernetes.io/part-of=crypto-pipeline -o yaml \
+  k -n "$ns" create configmap hadoop-conf --from-file="$tmp/core-site.xml" --from-file="$tmp/hdfs-site.xml" \
+    --dry-run=client -o yaml | k -n "$ns" label --local -f - app.kubernetes.io/part-of=crypto-pipeline -o yaml \
     | k apply -f - >/dev/null
   rm -rf "$tmp"
-  ok "ConfigMap hadoop-conf (spark) synced from hdfs-config (storage)"
+  ok "ConfigMap hadoop-conf ($ns) synced from hdfs-config (storage)"
+}
+
+# sync_spark_defaults: conf/spark-defaults.conf -> ConfigMap spark-defaults, mounted into the spark-operator controller
+# (operator-values.yaml): the defaults of every submitted job. The controller reads the folder on each submission, but
+# the kubelet refreshes a mounted ConfigMap only about once a minute: wait until the controller sees the new file.
+sync_spark_defaults() {
+  local file="$REPO_ROOT/conf/spark-defaults.conf" want seen _
+  k -n spark create configmap spark-defaults --from-file=spark-defaults.conf="$(native_path "$file")" \
+    --dry-run=client -o yaml | k apply -f - >/dev/null
+  if k -n spark get deployment spark-operator-controller >/dev/null 2>&1; then
+    want="$(sha256sum <"$file" | cut -d' ' -f1)"
+    for _ in $(seq 1 40); do
+      seen="$(k -n spark exec deploy/spark-operator-controller -- sha256sum /etc/cryptopipe/spark-conf/spark-defaults.conf 2>/dev/null | cut -d' ' -f1 || true)"
+      [[ "$seen" == "$want" ]] && break
+      sleep 5
+    done
+    [[ "$seen" == "$want" ]] || warn "the spark-operator controller does not see the new spark-defaults.conf yet"
+  fi
+  ok "ConfigMap spark-defaults (spark) from conf/spark-defaults.conf"
 }
 
 # confirm "<question>": true when --yes was passed (ASSUME_YES=1) or the user types y.
