@@ -5,8 +5,45 @@ commonLabels:
   cryptopipe.io/monitoring: "true"
 alertmanager:
   enabled: true
+# Only the chart's recording rules (no default alerts: ours are in alerts.yaml). The built-in "Kubernetes / Compute
+# Resources" and "Node Exporter" dashboards are written against these series and show "No data" without them.
 defaultRules:
-  create: false
+  create: true
+  rules:
+    alertmanager: false
+    etcd: false
+    configReloaders: false
+    general: false
+    k8sContainerCpuUsageSecondsTotal: true
+    k8sContainerMemoryCache: true
+    k8sContainerMemoryRss: true
+    k8sContainerMemorySwap: true
+    k8sContainerResource: true
+    k8sContainerMemoryWorkingSetBytes: true
+    k8sPodOwner: true
+    kubeApiserverAvailability: false
+    kubeApiserverBurnrate: false
+    kubeApiserverHistogram: false
+    kubeApiserverSlos: false
+    kubeControllerManager: false
+    kubelet: true
+    kubeProxy: false
+    kubePrometheusGeneral: false
+    kubePrometheusNodeRecording: true
+    kubernetesApps: false
+    kubernetesResources: false
+    kubernetesStorage: false
+    kubernetesSystem: false
+    kubeSchedulerAlerting: false
+    kubeSchedulerRecording: false
+    kubeStateMetrics: false
+    network: false
+    node: true
+    nodeExporterAlerting: false
+    nodeExporterRecording: true
+    prometheus: false
+    prometheusOperator: false
+    windows: false
 kubeEtcd:
   enabled: false
 kubeControllerManager:
@@ -194,6 +231,12 @@ prometheusOperator:
       cpu: 500m
       memory: 256Mi
 kube-state-metrics:
+  # commonLabels do not reach sub-charts: without this label Prometheus' serviceMonitorSelector skips the
+  # ServiceMonitor and host/pod-state metrics are never scraped.
+  prometheus:
+    monitor:
+      additionalLabels:
+        cryptopipe.io/monitoring: "true"
   resources:
     requests:
       cpu: 50m
@@ -202,6 +245,12 @@ kube-state-metrics:
       cpu: 300m
       memory: 192Mi
 prometheus-node-exporter:
+  # commonLabels do not reach sub-charts: without this label Prometheus' serviceMonitorSelector skips the
+  # ServiceMonitor and host/pod-state metrics are never scraped.
+  prometheus:
+    monitor:
+      additionalLabels:
+        cryptopipe.io/monitoring: "true"
   resources:
     requests:
       cpu: 25m

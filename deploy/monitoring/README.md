@@ -65,6 +65,13 @@ Re-run the installer to apply them. UI edits are disabled so a dashboard is repr
 Prometheus has 2-day / 1500 MB retention with a 2 Gi PVC; Grafana has a 1 Gi PVC. Cassandra hot candles retain
 the existing 30-day TTL; these are separate retention policies.
 
+Compute resources per host and per pod use the chart's built-in dashboards ("Node Exporter / Nodes",
+"Node Exporter / USE Method / Node", "Kubernetes / Compute Resources / Cluster | Node (Pods) | Pod"). They need
+node-exporter and kube-state-metrics to be scraped (their ServiceMonitors carry `cryptopipe.io/monitoring: "true"`
+through `prometheus.monitor.additionalLabels`, because `commonLabels` does not reach sub-charts) and the chart's
+recording rules (`defaultRules`: recording groups only, no default alerts). Measured on the 3-host K3s cluster
+(2026-12-25): 3 node-exporter targets and kube-state-metrics up, per-node CPU and memory in both dashboard families.
+
 ### Query correctness
 
 The market dashboard supports **at most 24 hours**, reading the UTC days containing range start/end. This
@@ -143,6 +150,7 @@ schemas from the pinned chart, and uses promtool 3.2.1 to parse all dashboard ex
 | Plugin download fails | Grafana pod logs and outbound access to grafana.com; rerun deployment after network recovery |
 | Market empty | Live vs synthetic dataset, configured symbol/exchange, time range and UTC day; inspect `latest_price` |
 | Pipeline empty | Prometheus Targets, producer annotations, Spark 4040/servlet, Strimzi exporter and selectors |
+| Node / Compute Resources dashboards show "No data" | Prometheus Targets must list `node-exporter` (one per node) and `kube-state-metrics`; their ServiceMonitors need the `cryptopipe.io/monitoring` label and `defaultRules` its recording groups (values.yaml) |
 | Grafana dashboards missing | `cryptopipe-dashboards` ConfigMap label, sidecar logs, `generate.py --check` |
 | UI not reachable | Run `port-forward.sh`; NodePort 30300 maps to laptop 3000 in the team's kind config |
 | Grafana login fails after an upgrade | Existing Secret is reused; changing a Secret alone does not rotate an existing Grafana DB password |

@@ -1,0 +1,14 @@
+T8 node/pod resource metrics in Grafana (branch final/T8-node-metrics), 2026-12-25
+Setup: PROFILE=k3s cluster (crypto-vm e2-standard-8 + crypto-k3s-2/-3 e2-standard-2), kube-prometheus-stack 69.8.2.
+Before: Prometheus targets had no node-exporter and no kube-state-metrics job (their ServiceMonitors lacked
+  cryptopipe.io/monitoring=true; commonLabels do not reach sub-charts) and defaultRules.create=false, so
+  count(node_cpu_seconds_total) = count(kube_pod_info) = recording rules = no data; "Node Exporter / *" and
+  "Kubernetes / Compute Resources / *" dashboards were empty. Only raw cAdvisor series (128) existed.
+Command: helm --kube-context k3s-crypto upgrade crypto-monitoring kube-prometheus-stack --version 69.8.2
+  -n monitoring --values deploy/monitoring/values.yaml --wait (= what deploy/monitoring/install.sh runs)
+  (helm template: 9 ServiceMonitors, 11 PrometheusRules, 42 recording rules, 0 alerts, all labelled)
+After: targets node-exporter 3/3 up, kube-state-metrics 1/1 up; kube_pod_info 57 series;
+  instance:node_cpu_utilisation:rate5m  crypto-vm 0.56, crypto-k3s-2 0.29, crypto-k3s-3 0.27
+  sum by (node) (node_namespace_pod_container:container_cpu_usage_seconds_total:sum_irate)
+    crypto-vm 2.03 cores, crypto-k3s-2 0.07, crypto-k3s-3 0.09 (4 streams + producers running, batch suspended)
+Checks: make lint test -> 390 passed, 2 skipped; new test test_subchart_monitors_match_selector_and_default_rules_are_recording_only.
