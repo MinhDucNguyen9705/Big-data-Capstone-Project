@@ -357,7 +357,8 @@ make build-images
 ```
 
 Builds `cryptopipe-spark` (Spark 3.5.9 + Python 3.11 + Kafka/Cassandra connector jars + the package),
-`cryptopipe-ingest` (producers), `cryptopipe-hive` (Hive Metastore) and `cryptopipe-serving` (Streamlit), tags each
+`cryptopipe-ingest` (producers), `cryptopipe-hive` (Hive Metastore), `cryptopipe-serving` (Streamlit),
+`cryptopipe-airflow`, `cryptopipe-api` and `cryptopipe-web`, tags each
 `:<git-sha>` and `:latest` (the Spark image also `:dev`, which the streaming manifests use), and copies them into
 every kind node. First build: 15–20 minutes. Do not run it while `make deploy` is pulling images; both hammer the
 disk and the control plane can stall (see Troubleshooting).
@@ -372,9 +373,9 @@ make deploy WITH_JOBS=1 WITH_SERVING=1 WITH_LOGGING=1
 ```
 
 In order, waiting for each: Kafka and its topics, HDFS and the lake folders (`hdfs-init-lake` Job), the Hive
-Metastore, the Spark History Server, Cassandra and its schema (from `cql/schema.cql`), monitoring (with the
+Metastore, the Spark History Server, Trino (`WITH_TRINO=0` skips it), Cassandra and its schema (from `cql/schema.cql`), monitoring (with the
 Streamlit app and Loki from the two flags), the producers and pollers in namespace `ingest`, then the Spark jobs
-(`WITH_JOBS=1`, step B5). First run 20+ minutes (the Hadoop image is ~1 GB per node); later runs a few minutes.
+(`WITH_JOBS=1`, step B5) and Airflow, which schedules the batch ones (`WITH_AIRFLOW=0` skips it). The web API and web app come last (`WITH_WEB=0` skips them). First run 20+ minutes (the Hadoop image is ~1 GB per node); later runs a few minutes.
 
 Optional flags, combinable (details in [deploy/README.md](../deploy/README.md)):
 
@@ -411,7 +412,7 @@ driver's log:
 kubectl -n spark logs -f stream-ohlcv-driver
 ```
 
-* `stream_bronze`: Kafka `raw.trades` / `raw.klines` → HDFS bronze Parquet (every raw record, for the batch layer).
+* `stream_bronze`: Kafka `raw.trades` / `raw.klines` → the Iceberg bronze tables on HDFS (every raw record, for the batch layer).
 * `stream_ohlcv`: Kafka `raw.trades` → validate → dedupe → live 1-minute candles and latest prices in Cassandra,
   finalized candles in HDFS gold.
 * `stream_market`: finalized candles → top movers (Cassandra) and 5-minute volatility.
@@ -491,6 +492,8 @@ make port-forward
 | HDFS NameNode | http://localhost:9870 |
 | Spark History Server | http://localhost:18080 |
 | Spark driver UI (running job) | http://localhost:4040 |
+| Web app | http://localhost:8088 |
+| Airflow (user `admin`, password: [deploy/airflow](../deploy/airflow/README.md)) | http://localhost:8081 |
 | Streamlit app (`WITH_SERVING=1`) | `kubectl -n serving port-forward svc/market-app 8501:8501`, then http://localhost:8501 |
 | Prometheus | `bash deploy/monitoring/port-forward.sh`, then http://127.0.0.1:9090 |
 

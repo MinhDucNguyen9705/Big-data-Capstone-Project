@@ -5,7 +5,8 @@ from Binance and Coinbase in real time, plus asset metadata (CoinGecko) and the 
 **Kafka**. **Spark Structured Streaming** turns trades into live 1-minute OHLCV candles in **Cassandra** (speed
 layer). Every raw record also lands in an **HDFS** Parquet lake, which **Spark batch** jobs, together with years
 of Binance archive history, turn into clean silver and gold tables: indicators, statistics, MLlib predictions and
-GraphFrames analytics (batch layer). **Grafana** and a **Streamlit** app serve the results. Everything runs on
+GraphFrames analytics (batch layer). **Airflow** runs the batch jobs, the lake
+is **Iceberg** queried by **Trino**, and a **Next.js** web app, **Grafana** and a **Streamlit** app serve the results. Everything runs on
 **Kubernetes** (kind, locally or on the team's GCP VM), with Prometheus, Loki, opt-in autoscaling, Avro and security.
 
 ```mermaid
@@ -39,6 +40,7 @@ flowchart LR
     CA[(Cassandra)]
     GR[Grafana]
     ST[Streamlit]
+    API[Trino + web API + Redis] --> WEB[Web app]
   end
   BWS & CWS --> T1
   BWS --> T2
@@ -53,6 +55,7 @@ flowchart LR
   BG & BX -. batch views .-> CA
   CA --> GR & ST
   GO --> ST
+  CA & GO --> API
 ```
 
 More detail: [docs/architecture.md](docs/architecture.md).
@@ -73,6 +76,7 @@ More detail: [docs/architecture.md](docs/architecture.md).
 | `tests/` | unit tests (local Spark), integration tests (need the cluster), fixtures |
 | `conf/` | tracked symbols, `spark-defaults.conf` |
 | `cql/` | Cassandra schema |
+| `web/` | Next.js web app ([web/README.md](web/README.md)) |
 | `docker/` | `cryptopipe-spark`, `cryptopipe-ingest` and `cryptopipe-hive` images (`cryptopipe-serving`: `deploy/serving/Dockerfile`) |
 | `deploy/` | kind cluster, Kafka (Strimzi), HDFS, Hive, Spark jobs, Cassandra, ingest, serving, monitoring, scaling, Schema Registry, security, drills, VM, scripts |
 | `docs/` | architecture, deployment, data, getting-started guide |
@@ -206,13 +210,14 @@ virtual environment activated (`source .venv/Scripts/activate` in Git Bash, `sou
 
 ```bash
 make cluster-up                 # kind cluster, namespaces, Strimzi, spark-operator, Prometheus/Grafana (PROFILE=local-ha on the VM, lite for small laptops)
-make build-images               # cryptopipe-spark (+ :dev), -ingest, -hive, -serving, loaded into kind
+make build-images               # cryptopipe-spark (+ :dev), -ingest, -hive, -serving, -airflow, -api, -web, loaded into kind
 make deploy WITH_JOBS=1 WITH_SERVING=1 WITH_LOGGING=1
                                 # Kafka + topics, HDFS, Hive Metastore, History Server, Cassandra, monitoring + Loki,
                                 # Streamlit, producers and pollers in the cluster, the 4 streams and 5 batch schedules
                                 # optional: WITH_SCALING=1 (HPA, dynamic allocation), SECURE=1 or WITH_AVRO=1
 make smoke                      # PASS/FAIL per component
 make port-forward               # Grafana http://localhost:3000, NameNode :9870, History Server :18080
+                                # Web app http://localhost:8088, Airflow http://localhost:8081
 kubectl -n serving port-forward svc/market-app 8501:8501   # Streamlit http://localhost:8501
 make batch-run JOB=batch-gold WAIT=1                       # a nightly job now instead of at 00:30 UTC
 make cluster-down               # delete the cluster and its data

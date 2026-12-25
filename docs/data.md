@@ -62,8 +62,11 @@ Without `--input` / `--raw`, `batch_load_archive` and `profile` use the lake lan
 
 **On the cluster** (runbook: [deploy/spark/backfill/README.md](../deploy/spark/backfill/README.md)):
 `archive-download-job.yaml` (download + `hdfs dfs -put` into `/lake/raw/archive`) → `load-archive.yaml` →
-`silver-rebuild.yaml` → `profile.yaml`, all on demand. `deploy/spark/batch-silver.yaml` is the hourly
-`ScheduledSparkApplication` (`--recent-days 2`) applied by `make deploy WITH_JOBS=1`.
+`silver-rebuild.yaml` → `profile.yaml`, all on demand; the Airflow DAG `backfill` runs the same steps in chunks
+([deploy/airflow/README.md](../deploy/airflow/README.md)). On the cluster the tables are Iceberg (`lake.bronze.*`,
+`lake.silver.*`, `lake.gold.*`). `deploy/spark/batch-silver.yaml` is the hourly
+`ScheduledSparkApplication` (`--recent-days 2`) applied by `make deploy WITH_JOBS=1`; with Airflow installed it is
+suspended and the DAG `silver_hourly` runs it.
 
 Rules the batch jobs follow:
 
