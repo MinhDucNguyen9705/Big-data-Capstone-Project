@@ -15,6 +15,7 @@ ZONE="${ZONE:-asia-southeast1-b}"
 PROJECT="${PROJECT:-$(gcloud config get-value project 2>/dev/null)}"
 K3S_AGENTS="${K3S_AGENTS:-crypto-k3s-2 crypto-k3s-3}"
 CTX="${KUBE_CONTEXT:-$KCTX}"
+DATA_DIR="${DATA_DIR:-${SCRATCH_MNT:-/mnt/scratch}/k3s}"   # must match up.sh: k3s-killall.sh only finds shims under it
 [[ "${YES:-0}" == 1 ]] && ASSUME_YES=1
 
 # shellcheck disable=SC2086
@@ -29,13 +30,17 @@ fi
 
 if [[ "${UNINSTALL:-0}" == 1 ]]; then
   confirm "uninstall k3s from $(hostname) (its data dir and volumes are removed)?" || die "not uninstalled"
-  sudo /usr/local/bin/k3s-uninstall.sh >/dev/null
+  sudo K3S_DATA_DIR="$DATA_DIR" /usr/local/bin/k3s-uninstall.sh >/dev/null
   kubectl config delete-context "$CTX" >/dev/null 2>&1 || true
   kubectl config delete-cluster "$CTX" >/dev/null 2>&1 || true
   kubectl config delete-user "$CTX" >/dev/null 2>&1 || true
   ok "k3s uninstalled, context $CTX removed"
 elif [[ "${STOP_SERVER:-0}" == 1 ]]; then
   sudo systemctl stop k3s
-  sudo /usr/local/bin/k3s-killall.sh >/dev/null 2>&1 || true
+  # The installed killall/uninstall scripts default to /var/lib/rancher/k3s; without K3S_DATA_DIR they leave every pod
+  # of a --data-dir install running (seen on 2026-12-25: 35 shims, ~12 GB, still up after "stopped").
+  sudo K3S_DATA_DIR="$DATA_DIR" /usr/local/bin/k3s-killall.sh >/dev/null 2>&1 || true
+  left="$(pgrep -fc "$DATA_DIR/data/.*/containerd-shim" || true)"
+  [[ "${left:-0}" == 0 ]] || die "k3s stopped but $left containerd-shim processes are still running under $DATA_DIR"
   ok "k3s server stopped (sudo systemctl start k3s to resume)"
 fi
