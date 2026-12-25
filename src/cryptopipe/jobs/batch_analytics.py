@@ -15,8 +15,9 @@ from pyspark.sql.functions import pandas_udf
 from pyspark.sql.types import DoubleType
 
 from cryptopipe import contracts
+from cryptopipe.common.lake import date_in, describe, overwrite_dates, read_table
 from cryptopipe.jobs import _perf as perf
-from cryptopipe.jobs._batch import base_parser, lake_path, lake_root, read_parquet_if_exists, session
+from cryptopipe.jobs._batch import base_parser, lake_path, lake_root, session
 from cryptopipe.transforms.normalize import parse_trades
 from cryptopipe.transforms.quality import validate_trades
 
@@ -89,12 +90,12 @@ def _pandas_indicators(bars: DataFrame) -> DataFrame:
     return result.drop("ema_seed_12", "ema_seed_26", "bb_std_20")
 
 
-def _write_gold(df: DataFrame, path: str, dates: list[str]) -> int:
+def _write_gold(df: DataFrame, root: str, rel: str, dates: list[str]) -> int:
     if dates:
         df = df.filter(F.col("date").isin(*dates))
     rows = df.count()
     if rows:
-        df.write.mode("overwrite").partitionBy("date").parquet(path)
+        overwrite_dates(df, root, rel)
     return rows
 
 
@@ -127,8 +128,8 @@ def _write_close_matrix(indicators: DataFrame, root: str, dates: list[str]) -> i
         expected = indicators.filter(F.col("close").isNotNull()).select("symbol", "ts").distinct().count()
         if cells != expected:
             raise ValueError(f"close matrix round trip lost data: {cells} cells vs {expected} closes")
-        path = lake_path(root, contracts.LAKE_GOLD_CLOSE_MATRIX_1H)
-        count = _write_gold(wide, path, dates)
+        path = describe(root, contracts.LAKE_GOLD_CLOSE_MATRIX_1H)
+        count = _write_gold(wide, root, contracts.LAKE_GOLD_CLOSE_MATRIX_1H, dates)
         print(f"close_matrix_1h: {count:,} hours x {len(wide.columns) - 2} symbols -> {path} (round trip {cells:,})")
         return count
     finally:
@@ -146,7 +147,7 @@ def _realized_volatility(returns: pd.Series) -> float:
 
 def build_indicators(spark: SparkSession, root: str, dates: list[str], write_cassandra: bool = False) -> dict[str, int]:
     """Build 1m and 1h indicators from silver klines, retaining history needed by rolling windows."""
-    source = read_parquet_if_exists(spark, lake_path(root, contracts.LAKE_SILVER_KLINES))
+    source = read_table(spark, root, contracts.LAKE_SILVER_KLINES)
     if source is None:
         print("batch_analytics indicators: no silver/klines; nothing to do")
         return {}
@@ -194,9 +195,9 @@ def build_indicators(spark: SparkSession, root: str, dates: list[str], write_cas
             results["close_matrix_1h"] = _write_close_matrix(indicators, root, dates)
         # Align exact contract field names and order; output schema is frozen in contracts v2.
         indicators = indicators.select(*contracts.INDICATORS_SCHEMA.fieldNames())
-        count = _write_gold(indicators, lake_path(root, contracts.GOLD_TABLES[name].path), dates)
+        count = _write_gold(indicators, root, contracts.GOLD_TABLES[name].path, dates)
         results[name] = count
-        print(f"{name}: {count:,} rows -> {lake_path(root, contracts.GOLD_TABLES[name].path)}")
+        print(f"{name}: {count:,} rows -> {describe(root, contracts.GOLD_TABLES[name].path)}")
         if name == "indicators_1h" and write_cassandra and count:
             from cryptopipe.config import settings
 
@@ -278,13 +279,13 @@ def build_joins(
 ) -> dict[str, int]:
     """Run broadcast, sort-merge, multi-way joins and write the exchange spread contract."""
     reference_meta, reference_fg = reference_tables(spark, metadata_path, fear_greed_path, from_kafka)
-    source = read_parquet_if_exists(spark, lake_path(root, contracts.LAKE_BRONZE_TRADES))
+    source = read_table(spark, root, contracts.LAKE_BRONZE_TRADES)
     if source is None:
         print("batch_analytics joins: no bronze/trades; nothing to do")
         return {}
     raw = source
     if dates:
-        raw = raw.filter(F.col("date").cast("string").isin(*dates))
+        raw = raw.filter(date_in(dates))
     raw = raw.select("value", "topic")
     parsed = parse_trades(raw)
     trades, _bad = validate_trades(parsed)
@@ -359,8 +360,8 @@ def _joins(spark, root, dates, trades, reference_meta, reference_fg) -> dict[str
         print(f"multi-join Binance × Coinbase × Fear & Greed{' × metadata' if meta is not None else ''} plan:")
         enriched.explain("formatted")
         print(f"multi-join rows: {enriched.count():,}")
-    target = lake_path(root, contracts.GOLD_TABLES["spread_1m"].path)
-    return {"spread_1m": _write_gold(spread.select(*contracts.SPREAD_1M_SCHEMA.fieldNames()), target, dates)}
+    target = contracts.GOLD_TABLES["spread_1m"].path
+    return {"spread_1m": _write_gold(spread.select(*contracts.SPREAD_1M_SCHEMA.fieldNames()), root, target, dates)}
 
 
 def run_performance(
@@ -376,14 +377,14 @@ def run_performance(
     Every experiment runs with its own confs inside `perf.conf_override` (restored afterwards) and releases its
     cache, so the order does not matter. Results (CSV) and every plan (JSON lines) go to _profile/performance/.
     """
-    silver = read_parquet_if_exists(spark, lake_path(root, contracts.LAKE_SILVER_TRADES))
+    silver = read_table(spark, root, contracts.LAKE_SILVER_TRADES)
     if silver is None:
         print("batch_analytics perf: no silver/trades; run batch_silver first")
         return []
     if not dates:
         rows = silver.select("date").distinct().orderBy(F.col("date").desc()).limit(2).collect()
         dates = sorted(str(r.date) for r in rows)
-    base = silver.filter(F.col("date").cast("string").isin(*dates))
+    base = silver.filter(date_in(dates))
     if sample_rows:
         base = base.orderBy("symbol", "event_ts", "trade_id").limit(sample_rows)
     results: list[perf.Result] = []

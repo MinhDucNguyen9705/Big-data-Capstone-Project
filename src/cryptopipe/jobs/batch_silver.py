@@ -31,14 +31,13 @@ from pyspark.sql import functions as F
 from pyspark.sql.types import MapType, StringType
 
 from cryptopipe import contracts
+from cryptopipe.common.lake import date_in, describe, is_iceberg, overwrite_dates, read_table
 from cryptopipe.common.spark import to_spark_path
 from cryptopipe.jobs._batch import (
     base_parser,
-    date_filter,
     lake_path,
     lake_root,
     path_exists,
-    read_parquet_if_exists,
     session,
     split_csv_arg,
 )
@@ -86,21 +85,22 @@ def read_bronze(spark: SparkSession, root: str, rel_paths: list[str], dates: lis
     """
     frames = []
     for rel in rel_paths:
-        df = read_parquet_if_exists(spark, lake_path(root, rel))
+        df = read_table(spark, root, rel)
         if df is None:
             continue
         if dates:
-            df = df.filter(date_filter(bronze_dates(dates)))
+            df = df.filter(date_in(bronze_dates(dates)))
         frames.append(df.select("value", "topic"))
     return reduce(DataFrame.unionByName, frames) if frames else None
 
 
-def write_partitioned(df: DataFrame, path: str) -> None:
+def write_partitioned(df: DataFrame, root: str, rel: str) -> None:
     """Dynamic overwrite of the date partitions in `df`. Refuses a streaming sink directory (`_spark_metadata`):
     its readers only see files in the sink's log, and an overwrite would delete files the log points to."""
-    if path_exists(df.sparkSession, f"{path}/_spark_metadata"):
+    path = lake_path(root, rel)
+    if not is_iceberg(root, rel) and path_exists(df.sparkSession, f"{path}/_spark_metadata"):
         raise RuntimeError(f"{path} is a streaming file sink; batch jobs must not write into it")
-    df.write.mode("overwrite").partitionBy(contracts.PARTITION_DATE).parquet(path)
+    overwrite_dates(df, root, rel)
 
 
 def write_bucketed(spark: SparkSession, df: DataFrame, table: str = BUCKETED_TABLE, buckets: int = BUCKETS) -> None:
@@ -219,16 +219,22 @@ def run_kind(
         ordered = silver.repartition(contracts.PARTITION_DATE).sortWithinPartitions(
             contracts.PARTITION_DATE, *sort_cols
         )
-    silver_path = lake_path(root, silver_rel)
-    write_partitioned(ordered, silver_path)
+    write_partitioned(ordered, root, silver_rel)
     if invalid > invalid_stream:
-        write_partitioned(to_quarantine, lake_path(root, quarantine_rel))
+        write_partitioned(to_quarantine, root, quarantine_rel)
     if kind == "trades" and bucketed:
         write_bucketed(spark, silver)
 
     silver.unpersist()
     return SilverResult(
-        kind, rows_in, invalid, rows_in - invalid - rows_out, rows_out, out_dates, silver_path, invalid_stream
+        kind,
+        rows_in,
+        invalid,
+        rows_in - invalid - rows_out,
+        rows_out,
+        out_dates,
+        describe(root, silver_rel),
+        invalid_stream,
     )
 
 

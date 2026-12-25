@@ -149,6 +149,11 @@ def scan_metrics(df: DataFrame) -> dict[str, int]:
             for key in ("numFiles", "numPartitions", "filesSize"):
                 if metrics.contains(key):
                     totals[key] = totals.get(key, 0) + int(metrics.apply(key).value())
+        elif node.nodeName().startswith("BatchScan"):  # Iceberg: data files left after partition/statistics pruning
+            metrics = node.metrics()
+            for key, metric in (("numFiles", "resultDataFiles"), ("filesSize", "totalDataFileSize")):
+                if metrics.contains(metric):
+                    totals[key] = totals.get(key, 0) + int(metrics.apply(metric).value())
         stack.extend(_children(node))
     return totals
 

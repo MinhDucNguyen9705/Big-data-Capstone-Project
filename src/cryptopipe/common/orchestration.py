@@ -4,16 +4,16 @@ ScheduledSparkApplication schedules (deploy/spark/examples/batch-template.yaml) 
 that its upstream output exists before it starts, and *skips* (exit 0, one `batch_skip` log line) when it does
 not. A missing upstream is then a logged skip that the next run picks up, not a failed application.
 
-    from cryptopipe.common.orchestration import check_inputs, partition_path
+    from cryptopipe.common.orchestration import check_tables
 
     def main(argv=None) -> int:
         ...
-        gold_in = partition_path(lake_path(root, contracts.LAKE_SILVER_KLINES), date=target_date)
-        if not check_inputs(spark, "batch_gold", {"silver_klines": gold_in}):
+        if not check_tables(spark, "batch_gold", root, {"silver_klines": contracts.LAKE_SILVER_KLINES}, target_date):
             return 0                      # logged as batch_skip; the next scheduled run tries again
         ...
 
-Works the same on `hdfs://` and `file://` paths (Hadoop FileSystem through the SparkSession's JVM).
+`check_tables` works on both storage formats (common/lake.py); `check_inputs` is its path-based half, the same on
+`hdfs://` and `file://` paths (Hadoop FileSystem through the SparkSession's JVM).
 """
 
 from __future__ import annotations
@@ -22,6 +22,7 @@ from dataclasses import dataclass
 
 from pyspark.sql import SparkSession
 
+from cryptopipe.common.lake import date_in, describe, is_iceberg, lake_path, read_table
 from cryptopipe.common.logging import get_logger
 
 LOG = get_logger(__name__)
@@ -88,4 +89,26 @@ def check_inputs(spark: SparkSession, job: str, inputs: dict[str, str], *, requi
             ready = False
             LOG.warning("batch_skip", extra={"job": job, "input": name, "path": path, "reason": check.reason})
             print(f"{job}: input {name} not ready ({check.reason}): {path} -> skipping this run")
+    return ready
+
+
+def check_tables(spark: SparkSession, job: str, root: str, tables: dict[str, str], day: str | None = None) -> bool:
+    """`check_inputs` for lake tables named by contract path: ready when the table (or its `day`) holds rows."""
+    ready = True
+    for name, rel in tables.items():
+        if not is_iceberg(root, rel):
+            path = lake_path(root, rel)
+            ready &= check_inputs(spark, job, {name: partition_path(path, date=day) if day else path})
+            continue
+        # Only whole snapshots are visible, so there is no half-written state to detect.
+        df = read_table(spark, root, rel)
+        rows = None if df is None else (df.filter(date_in([day])) if day else df).limit(1).count()
+        where = describe(root, rel) + (f" date={day}" if day else "")
+        if rows:
+            LOG.info("batch_input_ready", extra={"job": job, "input": name, "path": where})
+            continue
+        ready = False
+        reason = "missing" if df is None else "no rows"
+        LOG.warning("batch_skip", extra={"job": job, "input": name, "path": where, "reason": reason})
+        print(f"{job}: input {name} not ready ({reason}): {where} -> skipping this run")
     return ready

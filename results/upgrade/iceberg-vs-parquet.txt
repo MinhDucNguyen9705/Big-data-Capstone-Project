@@ -1,0 +1,5 @@
+CMP bronze/archive_trades SAME iceberg=39,064,241 parquet=39,064,241 groups=3 compared=8 skipped=['kafka_ts'] only_one_side=set() types={}
+CMP bronze/archive_klines SAME iceberg=432,000 parquet=432,000 groups=30 compared=8 skipped=['kafka_ts'] only_one_side=set() types={}
+CMP silver/trades SAME iceberg=39,064,241 parquet=39,064,241 groups=30 compared=10 skipped=['ingest_ts'] only_one_side=set() types={}
+CMP silver/klines SAME iceberg=43,200 parquet=43,200 groups=30 compared=16 skipped=[] only_one_side=set() types={}
+CMP RESULT PASS

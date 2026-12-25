@@ -10,7 +10,7 @@ from uuid import uuid4
 from pyspark.sql import functions as F
 
 from cryptopipe import contracts
-from cryptopipe.jobs._batch import lake_path, read_parquet_if_exists
+from cryptopipe.common.lake import lake_path, read_table
 from cryptopipe.ml.io import write_json
 
 
@@ -47,7 +47,7 @@ def export_snapshots(spark, root: str, limit: int = 10000) -> dict:
         }
     )
     for name, path in paths.items():
-        frame = read_parquet_if_exists(spark, lake_path(root, path))
+        frame = read_table(spark, root, path)
         if frame is None:
             manifest["tables"][name] = {"available": False}
             continue

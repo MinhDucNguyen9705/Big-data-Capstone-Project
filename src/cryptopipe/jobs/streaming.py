@@ -111,14 +111,18 @@ def start_query(
     name: str,
     args: argparse.Namespace,
     mode: str = "append",
+    table: str | None = None,
 ) -> StreamingQuery:
+    """Start one query. `table`: append to this catalog table (Iceberg) instead of the writer's own path. Its
+    checkpoint is separate from the file sink's: offsets in there were committed to the Parquet folder, and resuming
+    from them would leave those records out of the table."""
     writer = (
         writer.outputMode(mode)
         .queryName(f"{job}_{name.replace('.', '_')}")
-        .option("checkpointLocation", checkpoint(settings, job, name))
+        .option("checkpointLocation", checkpoint(settings, f"{job}_iceberg" if table else job, name))
     )
     writer = writer.trigger(availableNow=True) if args.once else writer.trigger(processingTime=args.trigger)
-    return writer.start()
+    return writer.toTable(table) if table else writer.start()
 
 
 def wait_queries(queries: list[StreamingQuery]) -> None:

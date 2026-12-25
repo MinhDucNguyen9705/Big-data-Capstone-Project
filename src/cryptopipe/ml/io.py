@@ -15,6 +15,7 @@ from pyspark.sql import DataFrame, SparkSession
 from pyspark.sql import functions as F
 from pyspark.sql.types import StringType, StructField, StructType
 
+from cryptopipe.common.lake import date_in, overwrite_dates, read_table
 from cryptopipe.contracts import TOPIC_FEAR_GREED
 from cryptopipe.ingest.fear_greed import parse_response
 from cryptopipe.schemas import FearGreed
@@ -146,7 +147,7 @@ def latest_version(spark: SparkSession, model_dir: str, prefix: str) -> str | No
 # Gold writes
 
 
-def write_gold_partitions(df: DataFrame, path: str, schema: StructType, keep_other: str | None = None) -> int:
+def write_gold_partitions(df: DataFrame, root: str, rel: str, schema: StructType, keep_other: str | None = None) -> int:
     """Write `df` (projected to the contract `schema`) with dynamic partition overwrite on `date`.
 
     `keep_other`: a column (e.g. model_version) whose *other* values already stored in the rewritten date
@@ -157,15 +158,13 @@ def write_gold_partitions(df: DataFrame, path: str, schema: StructType, keep_oth
     if keep_other:
         dates = [r.date for r in out.select("date").distinct().collect()]
         values = [r[0] for r in out.select(keep_other).distinct().collect()]
-        try:
-            existing = spark.read.schema(schema).parquet(path)
-        except Exception:  # noqa: BLE001  (no table yet)
-            existing = None
+        existing = read_table(spark, root, rel)
         if existing is not None and dates:
-            others = existing.filter(F.col("date").isin(*dates) & ~F.col(keep_other).isin(*values))
+            others = existing.filter(date_in(dates) & ~F.col(keep_other).isin(*values))
+            others = others.select(*[F.col(f.name).cast(f.dataType) for f in schema.fields])
             # Cut the lineage: Spark refuses to overwrite a path that the same query reads.
             out = out.unionByName(others).localCheckpoint(eager=True)
     rows = out.count()
     if rows:
-        out.write.mode("overwrite").partitionBy("date").parquet(path)
+        overwrite_dates(out, root, rel)
     return rows

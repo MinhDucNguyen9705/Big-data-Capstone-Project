@@ -12,7 +12,8 @@ from pyspark import StorageLevel
 from pyspark.sql import functions as F
 
 from cryptopipe import contracts
-from cryptopipe.jobs._batch import base_parser, lake_path, lake_root, read_parquet_if_exists, session, split_csv_arg
+from cryptopipe.common.lake import date_between, overwrite_dates, read_table
+from cryptopipe.jobs._batch import base_parser, lake_root, session, split_csv_arg
 from cryptopipe.serving import statistics as stats
 
 
@@ -29,7 +30,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def run(spark, root: str, args: argparse.Namespace) -> dict:
-    silver = read_parquet_if_exists(spark, lake_path(root, contracts.LAKE_SILVER_KLINES))
+    silver = read_table(spark, root, contracts.LAKE_SILVER_KLINES)
     if silver is None:
         return {"skipped": "silver/klines unavailable"}
     dates = split_csv_arg(args.dates)
@@ -44,7 +45,7 @@ def run(spark, root: str, args: argparse.Namespace) -> dict:
         return {"skipped": "no input days"}
     first = (date.fromisoformat(min(dates)) - timedelta(days=contracts.CORRELATION_WINDOW_DAYS + 1)).isoformat()
     # Filter partition columns before reading data; retain enough pre-history for returns and lag 24.
-    silver = silver.filter(F.col("date").cast("string").between(first, max(dates)))
+    silver = silver.filter(date_between(first, max(dates)))
     bars = stats.minute_bars(silver).persist(StorageLevel.DISK_ONLY)
     hourly = None
     pairs = None
@@ -54,13 +55,13 @@ def run(spark, root: str, args: argparse.Namespace) -> dict:
         missing = set(dates) - available
         if missing:
             raise ValueError(f"silver Binance 1m data missing for requested dates: {sorted(missing)}")
-        hourly = read_parquet_if_exists(spark, lake_path(root, contracts.LAKE_GOLD_INDICATORS_1H))
+        hourly = read_table(spark, root, contracts.LAKE_GOLD_INDICATORS_1H)
         if hourly is None:
             hourly = stats.hourly_returns(bars)
             hourly_source = "silver/klines (hourly fallback)"
         else:
             hourly_source = contracts.LAKE_GOLD_INDICATORS_1H
-            hourly = hourly.filter(F.col("date").cast("string").between(first, max(dates)))
+            hourly = hourly.filter(date_between(first, max(dates)))
             actual = {r[0] for r in hourly.select(F.date_format("ts", "yyyy-MM-dd")).distinct().collect()}
             if set(dates) - actual:
                 raise ValueError("gold/indicators_1h is stale or lacks requested days; run D's indicators job")
@@ -90,21 +91,14 @@ def run(spark, root: str, args: argparse.Namespace) -> dict:
             outputs[name] = out
         counts = {}
         for name, frame in outputs.items():
-            path = (
-                contracts.LAKE_GOLD_CORRELATIONS
-                if name == "correlations"
-                else f"{contracts.LAKE_PROFILE}/statistics/{name}"
-            )
+            path = contracts.LAKE_GOLD_CORRELATIONS if name == "correlations" else f"{contracts.LAKE_STATISTICS}/{name}"
             # Persist across count and write; dynamic overwrite preserves unrelated dates.
             frame = frame.persist(StorageLevel.DISK_ONLY)
             try:
                 counts[name] = frame.count()
                 # Replace each requested day even when the new result is empty (e.g. constant returns).
                 # Dynamic overwrite alone would leave stale correlation rows in an empty output day.
-                for day in sorted(dates):
-                    frame.filter(F.col("date") == day).drop("date").write.mode("overwrite").parquet(
-                        lake_path(root, path, f"date={day}")
-                    )
+                overwrite_dates(frame, root, path, dates)
                 if name == "daily_stats" and args.write_cassandra:
                     from cryptopipe.config import Settings
                     from cryptopipe.serving.cassandra_io import _write

@@ -26,8 +26,9 @@ from pyspark.sql import DataFrame, SparkSession
 from pyspark.sql import functions as F
 
 from cryptopipe import contracts
+from cryptopipe.common.lake import require_table
 from cryptopipe.common.logging import get_logger
-from cryptopipe.common.orchestration import check_inputs, partition_path
+from cryptopipe.common.orchestration import check_tables
 from cryptopipe.jobs._batch import base_parser, lake_path, lake_root, session
 from cryptopipe.ml import clusters as km
 from cryptopipe.ml import direction as gbt
@@ -62,7 +63,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def load_indicators(spark: SparkSession, root: str, run_date: str | None) -> DataFrame:
     schema = contracts.INDICATORS_SCHEMA
-    raw = spark.read.parquet(lake_path(root, contracts.GOLD_TABLES["indicators_1h"].path))
+    raw = require_table(spark, root, contracts.GOLD_TABLES["indicators_1h"].path)
     df = raw.select(*[F.col(f.name).cast(f.dataType) for f in schema.fields])
     return df.filter(F.col("date") <= run_date) if run_date else df
 
@@ -90,10 +91,6 @@ def load_fear_greed(spark: SparkSession, args: argparse.Namespace) -> tuple[Data
 # Outputs
 
 
-def _gold(root: str, name: str) -> str:
-    return lake_path(root, contracts.GOLD_TABLES[name].path)
-
-
 def _model_dir(root: str, name: str) -> str:
     return lake_path(root, contracts.LAKE_MODELS, name)
 
@@ -102,7 +99,7 @@ def write_predictions(spark: SparkSession, root: str, preds: DataFrame, args: ar
     preds = preds.cache()
     out = {
         "gold_rows": mlio.write_gold_partitions(
-            preds, _gold(root, "ml_predictions"), contracts.ML_PREDICTIONS_SCHEMA, keep_other="model_version"
+            preds, root, contracts.LAKE_GOLD_ML_PREDICTIONS, contracts.ML_PREDICTIONS_SCHEMA, keep_other="model_version"
         )
     }
     if args.write_cassandra:
@@ -211,7 +208,7 @@ def stage_clusters(spark: SparkSession, root: str, indicators: DataFrame, run_da
                **result.metrics}  # fmt: skip
     mlio.write_json(spark, lake_path(model_dir, version, "metrics.json"), metrics)
     rows = mlio.write_gold_partitions(
-        km.cluster_rows(result.assigned, run_date, version), _gold(root, "coin_clusters"),
+        km.cluster_rows(result.assigned, run_date, version), root, contracts.LAKE_GOLD_COIN_CLUSTERS,
         contracts.COIN_CLUSTERS_SCHEMA,
     )  # fmt: skip
     return {"model_version": version, "k": result.metrics["k"], "silhouette": result.metrics["silhouette"],
@@ -220,9 +217,7 @@ def stage_clusters(spark: SparkSession, root: str, indicators: DataFrame, run_da
 
 def run(spark: SparkSession, root: str, args: argparse.Namespace) -> dict[str, Any]:
     """Run the requested stages; returns a summary (also printed as one JSON line by main)."""
-    table = _gold(root, "indicators_1h")
-    ready_path = partition_path(table, date=args.run_date) if args.run_date else table
-    if not check_inputs(spark, JOB, {"indicators_1h": ready_path}):
+    if not check_tables(spark, JOB, root, {"indicators_1h": contracts.LAKE_GOLD_INDICATORS_1H}, args.run_date):
         return {"skipped": "input not ready"}
     indicators = load_indicators(spark, root, args.run_date).persist()
     run_date = args.run_date or indicators.agg(F.max("date")).first()[0]

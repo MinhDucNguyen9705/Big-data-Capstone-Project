@@ -8,6 +8,8 @@ Version 2 (final milestone): gold tables with their Spark schemas (`GOLD_TABLES`
 `top_movers` and `predictions`, the alert types (`ALERT_TYPES`), the Avro / Schema Registry settings, and the
 `_dev`, `models` and `warehouse` lake folders. Until a producer's real output exists, consumers build against the
 fixture files in `tests/fixtures/gold/` (`GoldTable.fixture`), which match these schemas.
+
+Version 3: `ICEBERG_TABLES`, the tables stored in Iceberg on the cluster. Paths, columns and keys are unchanged.
 """
 
 from __future__ import annotations
@@ -27,7 +29,7 @@ from pyspark.sql.types import (
 from cryptopipe.schemas import Alert, AssetMeta, DlqRecord, FearGreed, Kline, Trade
 from cryptopipe.schemas.alert import ALERT_TYPES  # noqa: F401  (re-exported: the alert type values, C -> E)
 
-CONTRACT_VERSION = 2
+CONTRACT_VERSION = 3
 
 # ---------------------------------------------------------------------------------------------------------
 # Kafka topics
@@ -365,6 +367,33 @@ GOLD_TABLES: dict[str, GoldTable] = {
                   "B (B3)", "E (Streamlit)", "pair rates per exchange and minute"),
     ]
 }  # fmt: skip
+
+# ---------------------------------------------------------------------------------------------------------
+# Iceberg tables (contract v3, CRYPTO_LAKE_FORMAT=iceberg): lake path -> <namespace>.<table> in the `lake` catalog.
+# All are partitioned by `date` (DATE). Not here, still plain files: raw/archive (CSV), quarantine/*, checkpoints,
+# models, and gold/ohlcv_1m + the stream_ohlcv handoff, which other streaming queries read as a file source.
+
+
+@dataclass(frozen=True)
+class IcebergTable:
+    name: str
+    sort_by: tuple[str, ...] = ()  # order inside a file: min/max statistics then skip row groups and files
+    job_distributes: bool = False  # the job partitions and sorts its rows itself (batch_silver)
+
+
+LAKE_STATISTICS = f"{LAKE_PROFILE}/statistics"  # batch_stats (E)
+STATISTICS_TABLES = ("daily_stats", "return_distribution", "autocorrelation", "rolling_beta")
+
+ICEBERG_TABLES: dict[str, IcebergTable] = {
+    LAKE_BRONZE_TRADES: IcebergTable("bronze.trades"),
+    LAKE_BRONZE_KLINES: IcebergTable("bronze.klines"),
+    LAKE_BRONZE_ARCHIVE_TRADES: IcebergTable("bronze.archive_trades"),
+    LAKE_BRONZE_ARCHIVE_KLINES: IcebergTable("bronze.archive_klines"),
+    LAKE_SILVER_TRADES: IcebergTable("silver.trades", ("symbol", "event_ts", "trade_id"), job_distributes=True),
+    LAKE_SILVER_KLINES: IcebergTable("silver.klines", ("symbol", "open_ts"), job_distributes=True),
+    **{t.path: IcebergTable(f"gold.{t.name}", tuple(c for c in t.key if c != "date")) for t in GOLD_TABLES.values()},
+    **{f"{LAKE_STATISTICS}/{name}": IcebergTable(f"gold.{name}", ("symbol",)) for name in STATISTICS_TABLES},
+}
 
 # ---------------------------------------------------------------------------------------------------------
 # Cassandra (keyspace = settings.cassandra_keyspace, schema in cql/schema.cql)

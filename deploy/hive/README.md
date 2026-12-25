@@ -20,7 +20,9 @@ RESTART=1 bash deploy/hive/check.sh  # same, deleting the metastore and Postgres
 ## Using it from a Spark job (opt in)
 
 Add these lines to the job's `sparkConf` (as in [spark/examples/hive-check.yaml](../spark/examples/hive-check.yaml)).
-Jobs without them keep Spark's in-memory catalog, so the streams never depend on the metastore.
+Jobs without them keep Spark's in-memory catalog, and never touch the metastore. Iceberg is
+the exception: every job that uses the catalog `lake` needs it (all batch jobs and `stream_bronze`; the other three
+streams do not). While it is down `stream_bronze` stops writing and catches up from Kafka afterwards.
 
 ```yaml
 spark.sql.catalogImplementation: hive

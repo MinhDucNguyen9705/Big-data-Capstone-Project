@@ -31,8 +31,9 @@ from pyspark.sql import DataFrame, SparkSession
 from pyspark.sql import functions as F
 
 from cryptopipe import contracts
+from cryptopipe.common.lake import require_table
 from cryptopipe.common.logging import get_logger
-from cryptopipe.common.orchestration import check_inputs
+from cryptopipe.common.orchestration import check_tables
 from cryptopipe.jobs._batch import base_parser, lake_path, lake_root, markdown_table, session, split_csv_arg
 from cryptopipe.ml.io import write_json
 from cryptopipe.symbols import load_symbols
@@ -95,7 +96,7 @@ def synthetic_trades(spark: SparkSession, rows: int, seed: int = 7) -> DataFrame
 
 
 def silver_trades(spark: SparkSession, root: str, args: argparse.Namespace) -> tuple[DataFrame, list[str]]:
-    df = spark.read.parquet(lake_path(root, contracts.LAKE_SILVER_TRADES))
+    df = require_table(spark, root, contracts.LAKE_SILVER_TRADES)
     df = df.withColumn("date", F.col("date").cast("string"))
     dates = split_csv_arg(args.dates)
     if not dates:
@@ -190,7 +191,7 @@ def run(spark: SparkSession, root: str, args: argparse.Namespace) -> dict[str, A
     if unknown:
         raise ValueError(f"unknown rules/implementations: {unknown}")
     if args.source == "silver":
-        if not check_inputs(spark, JOB, {"silver_trades": lake_path(root, contracts.LAKE_SILVER_TRADES)}):
+        if not check_tables(spark, JOB, root, {"silver_trades": contracts.LAKE_SILVER_TRADES}):
             return {"skipped": "silver/trades not ready"}
         data, dates = silver_trades(spark, root, args)
     else:

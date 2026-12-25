@@ -24,12 +24,13 @@ from pyspark.sql import DataFrame, SparkSession
 from pyspark.sql import functions as F
 
 from cryptopipe import contracts
+from cryptopipe.common.lake import require_table
 from cryptopipe.common.logging import get_logger
-from cryptopipe.common.orchestration import check_inputs
+from cryptopipe.common.orchestration import check_tables
 from cryptopipe.graph import GRAPHFRAMES_PACKAGE, graphframes_on_classpath
 from cryptopipe.graph import market as mk
 from cryptopipe.graph.correlation import correlation_components
-from cryptopipe.jobs._batch import base_parser, lake_path, lake_root, split_csv_arg
+from cryptopipe.jobs._batch import base_parser, lake_root, split_csv_arg
 from cryptopipe.ml.io import write_gold_partitions
 
 LOG = get_logger(__name__)
@@ -59,14 +60,10 @@ def graph_session(local: bool) -> SparkSession:
     return spark
 
 
-def _table(root: str, name: str) -> str:
-    return lake_path(root, contracts.GOLD_TABLES[name].path)
-
-
 def _read(spark: SparkSession, root: str, name: str, args: argparse.Namespace) -> tuple[DataFrame, list[str]]:
     """Gold table `name` cast to its contract schema and limited to the requested dates."""
     schema = contracts.GOLD_TABLES[name].schema
-    raw = spark.read.parquet(_table(root, name))
+    raw = require_table(spark, root, contracts.GOLD_TABLES[name].path)
     df = raw.select(*[F.col(f.name).cast(f.dataType) for f in schema.fields])
     dates = split_csv_arg(args.dates)
     if not dates:
@@ -76,7 +73,7 @@ def _read(spark: SparkSession, root: str, name: str, args: argparse.Namespace) -
 
 
 def _write(df: DataFrame, root: str, name: str) -> int:
-    return write_gold_partitions(df, _table(root, name), contracts.GOLD_TABLES[name].schema)
+    return write_gold_partitions(df, root, contracts.GOLD_TABLES[name].path, contracts.GOLD_TABLES[name].schema)
 
 
 def run(spark: SparkSession, root: str, args: argparse.Namespace) -> dict[str, Any]:
@@ -88,7 +85,7 @@ def run(spark: SparkSession, root: str, args: argparse.Namespace) -> dict[str, A
     summary: dict[str, Any] = {}
     needs_spread = [s for s in stages if s in ("pagerank", "arbitrage")]
     if needs_spread:
-        if check_inputs(spark, JOB, {"spread_1m": _table(root, "spread_1m")}):
+        if check_tables(spark, JOB, root, {"spread_1m": contracts.LAKE_GOLD_SPREAD_1M}):
             spread, dates = _read(spark, root, "spread_1m", args)
             spread = spread.cache()
             if "pagerank" in stages:
@@ -110,7 +107,7 @@ def run(spark: SparkSession, root: str, args: argparse.Namespace) -> dict[str, A
         else:
             summary.update({s: {"skipped": "gold/spread_1m not ready"} for s in needs_spread})
     if "components" in stages:
-        if check_inputs(spark, JOB, {"correlations": _table(root, "correlations")}):
+        if check_tables(spark, JOB, root, {"correlations": contracts.LAKE_GOLD_CORRELATIONS}):
             corr, dates = _read(spark, root, "correlations", args)
             comps = correlation_components(corr)
             summary["components"] = {"dates": dates, "rows": _write(comps, root, "graph_components")}
