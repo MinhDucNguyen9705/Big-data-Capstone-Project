@@ -1,5 +1,5 @@
 # Owner: C (Speed layer) | Task: A6
-"""Kafka raw.trades/raw.klines -> immutable bronze Parquet with independent checkpoints."""
+"""Kafka raw.trades/raw.klines -> immutable bronze tables (Parquet or Iceberg) with independent checkpoints."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ import argparse
 from pyspark.sql import SparkSession
 
 from cryptopipe import contracts
+from cryptopipe.common.lake import iceberg_stream_writer, table_id
 from cryptopipe.common.logging import setup_logging
 from cryptopipe.common.spark import get_spark
 from cryptopipe.config import Settings
@@ -33,12 +34,13 @@ def run(spark: SparkSession, settings: Settings, args: argparse.Namespace) -> No
     try:
         for topic in selected:
             raw = read_source(spark, settings, topic, args)
-            writer = parquet_writer(
-                bronze_records(raw),
-                settings.lake_path(topics[topic]),
-                (contracts.PARTITION_DATE, contracts.PARTITION_HOUR),
-            )
-            queries.append(start_query(writer, settings, "stream_bronze", topic, args))
+            rel = topics[topic]
+            if settings.lake_format == "iceberg":
+                writer, table = iceberg_stream_writer(bronze_records(raw), rel), table_id(rel)
+            else:
+                partitions = (contracts.PARTITION_DATE, contracts.PARTITION_HOUR)
+                writer, table = parquet_writer(bronze_records(raw), settings.lake_path(rel), partitions), None
+            queries.append(start_query(writer, settings, "stream_bronze", topic, args, table=table))
         wait_queries(queries)
     finally:
         stop_queries(queries)

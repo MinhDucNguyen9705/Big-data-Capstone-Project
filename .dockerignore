@@ -16,3 +16,11 @@ deploy
 # E3: the serving image (deploy/serving/Dockerfile) needs its requirements and the gold fixtures for fixture mode
 !deploy/serving/requirements.txt
 !tests/fixtures/gold
+# Airflow (docker/airflow/Dockerfile): the DAGs and the archive download pod they run
+!deploy/airflow/dags
+!deploy/spark/backfill/archive-download-job.yaml
+**/__pycache__
+# Web app (docker/web/Dockerfile): installed and built inside the image
+web/node_modules
+web/.next
+web/out

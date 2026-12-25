@@ -32,6 +32,7 @@ make smoke
 | Flag | Adds |
 |---|---|
 | `WITH_JOBS=1` | the four streams (`spark/stream-*.yaml`, `spark/speed/stream-*.yaml`) and the batch schedules (`spark/batch-*.yaml`) |
+| `WITH_AIRFLOW=0`, `WITH_WEB=0` | leave out Airflow (the operator then runs the batch schedules), or the web API and web app |
 | `WITH_SERVING=1` | the Streamlit `market-app` in namespace `serving` (read by `monitoring/install.sh`) |
 | `WITH_LOGGING=1` | Loki + Alloy, queried from Grafana |
 | `WITH_SCALING=1` | metrics-server, the Streamlit HPA, Spark dynamic allocation for batch-silver/gold (below) |
@@ -70,9 +71,12 @@ Windows: `winget install Kubernetes.kind Helm.Helm ezwinports.make`. Run `make` 
 | Kafka bootstrap | `crypto-kafka-bootstrap.kafka:9092` | `127.0.0.1:9092` (NodePort 30092; broker 0 is advertised as `127.0.0.1:9093`) |
 | HDFS | `hdfs://hdfs-namenode.storage:8020` | NameNode UI `http://localhost:9870` (NodePort 30870) |
 | Lake root | `hdfs://hdfs-namenode.storage:8020/lake` | n/a |
+| Trino (read only, no login) | `trino.query:8080` | `kubectl -n query port-forward svc/trino 8080` |
+| Airflow (user `admin`, password in Secret `airflow-secrets`) | `airflow-api-server.airflow:8080` | `kubectl -n airflow port-forward svc/airflow-api-server 8081:8080` ([airflow/README.md](airflow/README.md)) |
 | Hive Metastore (A3) | `thrift://hive-metastore.storage:9083`, warehouse `hdfs:///lake/warehouse` | n/a ([hive/README.md](hive/README.md)) |
 | Spark event logs | `hdfs://hdfs-namenode.storage:8020/spark-events` | History Server `http://localhost:18080` (NodePort 31808) |
 | Grafana (E) | | `http://localhost:3000` (NodePort 30300) |
+| Web app | `crypto-web.serving:8080` | `make port-forward`, then `http://localhost:8088` |
 | Streamlit app (E, `WITH_SERVING=1`) | `market-app.serving:8501` | `kubectl -n serving port-forward svc/market-app 8501:8501`, then `http://localhost:8501` |
 | Schema Registry (`WITH_AVRO=1`) | `http://schema-registry.kafka:8080/apis/ccompat/v7` | n/a |
 | Spark images | `cryptopipe-spark:<git-sha>`, `:latest`; the streams run `:dev` (also tagged by `build-images`) | |

@@ -50,7 +50,7 @@ flowchart LR
     SA[stream_alerts<br/>stateful whale / spike / pump]
   end
 
-  subgraph Batch["Batch layer"]
+  subgraph Batch["Batch layer (Iceberg tables on HDFS, scheduled by Airflow)"]
     SB[stream_bronze]
     BR[(HDFS bronze)]
     BLA[batch_load_archive]
@@ -66,6 +66,11 @@ flowchart LR
 
   subgraph Serving
     CA[(Cassandra<br/>ohlcv_1m, latest_price, alerts,<br/>top_movers, indicators_1h,<br/>daily_stats, predictions)]
+    TQ[Trino]
+    PP[price-publisher]
+    RD[(Redis<br/>cache, live prices)]
+    API[Web API<br/>FastAPI, WebSocket]
+    WEB[Web app<br/>Next.js]
     ST[Streamlit market-app<br/>HPA 1-4 replicas]
     GR[Grafana]
   end
@@ -96,6 +101,9 @@ flowchart LR
   BML & BGR --> GO
   CA --> ST & GR
   GO --> ST
+  GO --> TQ --> API
+  CA --> API
+  T1 --> PP --> RD <--> API --> WEB
   PR -. scrape .-> Ingest & Speed & Batch
   MS -. CPU .-> ST
 ```
@@ -110,6 +118,12 @@ flowchart LR
   `batch_silver` rebuilds cleaned, deduplicated, typed tables hourly; the nightly jobs (batch_gold, batch_stats,
   batch_ml, batch_graph) build the gold tables and the Cassandra batch views from silver (schedules in
   [deploy/spark/README.md](../deploy/spark/README.md)).
+  Airflow runs the schedules, stops gold when a quality check on silver fails, and does backfills
+  ([deploy/airflow/README.md](../deploy/airflow/README.md)). Bronze, silver and gold are Iceberg tables, so a rebuilt
+  day replaces the old one in one commit and readers never see half of it.
+* **Web app**: the API joins today's candles from Cassandra with history from gold through Trino, and pushes live
+  prices over a WebSocket. Redis only makes it faster: without it, every page still works
+  ([deploy/api/README.md](../deploy/api/README.md), [web/README.md](../web/README.md)).
 * **Serving layer**: Cassandra (query-first tables, partition = symbol x day) behind Grafana. The signed
   Cassandra datasource reads bounded date partitions; market ranges are limited to 24 hours. The current
   candle is provisional. Latest price displays its event timestamp independently of the time picker.
@@ -195,10 +209,17 @@ flowchart TB
     subgraph ns_spark["ns spark"]
       OP[spark-operator + webhook]
       A1[SparkApplications stream-bronze,<br/>stream-ohlcv, stream-market, stream-alerts]
-      A3[ScheduledSparkApplications batch-silver hourly,<br/>batch-gold, batch-stats, batch-ml, batch-graph nightly<br/>dynamic allocation on silver/gold with WITH_SCALING=1]
+      A3[Batch SparkApplications started by Airflow: batch-silver hourly,<br/>batch-gold, batch-stats, batch-ml, batch-graph nightly<br/>dynamic allocation on silver/gold with WITH_SCALING=1]
       HS[Spark History Server]
     end
+    subgraph ns_airflow["ns airflow"]
+      AF[Airflow scheduler, API server,<br/>DAG processor, Postgres]
+    end
+    subgraph ns_query["ns query"]
+      TR[Deployment trino x1]
+    end
     subgraph ns_serving["ns serving"]
+      WA[Deployments crypto-web, crypto-api,<br/>price-publisher, redis]
       APP[Deployment market-app Streamlit]
       HPA[HPA market-app<br/>CPU 60 %, 1-4 replicas]
     end
@@ -217,6 +238,10 @@ flowchart TB
   A1 & A3 --> CS
   A3 --> HS
   APP --> CS
+  AF -. starts .-> A3
+  AF -. checks .-> TR
+  TR --> NN & HMS
+  WA --> CS & TR & KB
   GF --> CS
   HPA --> APP
   MS -. resource metrics .-> HPA
@@ -238,6 +263,10 @@ froze the VM, T1). The original laptop `local` profile (one broker, two DataNode
 | Message queue | Kafka (KRaft) via Strimzi | durable, replayable buffer between ingest and processing; decouples layers | replay for reprocessing, partitioning by symbol, operator-managed on K8s | Pulsar (smaller ecosystem in course), RabbitMQ (no log replay) |
 | Stream processing | Spark Structured Streaming 3.5 | speed layer: OHLCV, dedupe, watermarking | one engine and one codebase for batch and stream; course requirement | Flink (better latency, second engine to learn) |
 | Batch processing | Spark SQL / DataFrames | bronze -> silver -> gold, analytics, ML | same transforms as streaming, unit tested with local Spark | Hive on Tez, Trino (query only) |
+| Table format | Iceberg 1.10 (Hive catalog) | bronze, silver and gold tables on HDFS | atomic overwrites, partition pruning, one table for Spark and Trino | Delta, Hudi, plain Parquet |
+| Batch orchestration | Airflow 3.2 | backfills and every batch job; streams stay with the spark-operator | dependencies, reruns, quality gates | ScheduledSparkApplications (still the job templates) |
+| Web app | FastAPI, Redis 7.4, Next.js 16 static export, TradingView Lightweight Charts | live candles, analytics and signals in the browser | static pages need no Node server; Redis is a cache only | extending Streamlit (one session per user on the server) |
+| Interactive SQL | Trino 484 | quality checks and the serving API over the lake | no Spark session per query | Spark SQL, Hive |
 | Distributed storage | HDFS 3.3 | master dataset, Parquet lake | course focus on distributed FS; data locality; block replication visible | MinIO/S3 |
 | Serving DB | Cassandra 5.0.6 | low-latency reads of candles and latest prices | write-heavy time series, query-first modelling | MongoDB, Elasticsearch |
 | Orchestration | Kubernetes (kind -> managed), spark-operator | run everything declaratively, restart on failure | same manifests locally and on cloud | Docker Compose |

@@ -30,7 +30,7 @@ def _cql_columns(cql: str, table: str) -> list[str]:
 
 
 def test_gold_tables_are_in_the_lake_layout():
-    assert contracts.CONTRACT_VERSION == 2
+    assert contracts.CONTRACT_VERSION == 3
     lake = set(contracts.LAKE_PATHS.values())
     for name, table in contracts.GOLD_TABLES.items():
         assert table.path == f"{contracts.LAKE_GOLD}/{name}" and table.path in lake

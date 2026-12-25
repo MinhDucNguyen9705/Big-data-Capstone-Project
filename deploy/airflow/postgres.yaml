@@ -1,0 +1,65 @@
+# Airflow's own metadata database. Separate from the Hive Metastore's: an Airflow upgrade must not touch the catalog.
+apiVersion: v1
+kind: Service
+metadata:
+  name: airflow-postgres
+  namespace: airflow
+  labels: { app.kubernetes.io/part-of: crypto-pipeline }
+spec:
+  clusterIP: None
+  selector: { app.kubernetes.io/name: airflow-postgres }
+  ports:
+    - { name: postgres, port: 5432, targetPort: 5432 }
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: airflow-postgres
+  namespace: airflow
+  labels: { app.kubernetes.io/part-of: crypto-pipeline }
+spec:
+  serviceName: airflow-postgres
+  replicas: 1
+  selector:
+    matchLabels: { app.kubernetes.io/name: airflow-postgres }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: airflow-postgres, app.kubernetes.io/part-of: crypto-pipeline }
+    spec:
+      securityContext:
+        runAsUser: 70                  # `postgres` in postgres:16-alpine
+        runAsGroup: 70
+        fsGroup: 70
+        runAsNonRoot: true
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          imagePullPolicy: IfNotPresent
+          env:
+            - { name: POSTGRES_USER, value: airflow }
+            - { name: POSTGRES_DB, value: airflow }
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: airflow-secrets, key: db-password } }
+            - { name: PGDATA, value: /var/lib/postgresql/data/pgdata }
+          ports:
+            - { name: postgres, containerPort: 5432 }
+          readinessProbe:
+            exec: { command: [pg_isready, -U, airflow, -d, airflow] }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            exec: { command: [pg_isready, -U, airflow, -d, airflow] }
+            initialDelaySeconds: 30
+            periodSeconds: 30
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { memory: 512Mi }
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/postgresql/data }
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests: { storage: 5Gi }

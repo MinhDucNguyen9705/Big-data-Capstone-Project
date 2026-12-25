@@ -8,8 +8,8 @@ import argparse
 from dataclasses import dataclass
 
 from pyspark.sql import DataFrame, SparkSession
-from pyspark.sql import functions as F
 
+from cryptopipe.common.lake import lake_path  # noqa: F401  (re-exported for the jobs)
 from cryptopipe.common.spark import to_spark_path
 
 
@@ -24,10 +24,6 @@ def lake_root(args: argparse.Namespace) -> str:
     from cryptopipe.config import settings
 
     return to_spark_path(args.lake_root).rstrip("/") if args.lake_root else settings.lake_root
-
-
-def lake_path(root: str, *parts: str) -> str:
-    return "/".join([root, *(p.strip("/") for p in parts)])
 
 
 def session(app_name: str, local: bool) -> SparkSession:
@@ -80,11 +76,6 @@ def read_parquet_if_exists(spark: SparkSession, path: str) -> DataFrame | None:
         if "UNABLE_TO_INFER_SCHEMA" in str(exc) or "Unable to infer schema" in str(exc):
             return None
         raise
-
-
-def date_filter(dates: list[str]):
-    """Filter on a partition-discovered `date` column (DateType) or a string one."""
-    return F.col("date").cast("string").isin(*dates)
 
 
 def human_bytes(n: int | None) -> str:

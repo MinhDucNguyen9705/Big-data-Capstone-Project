@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build cryptopipe-spark, -ingest, -hive (A3) and -serving (E3), tag them <git short sha> and latest, load them into kind.
+# Build cryptopipe-spark, -ingest, -hive (A3), -serving (E3), -airflow, -api and -web, tag them <git short sha> and latest, load them into kind.
 # Owner: A (Platform). Usage: deploy/scripts/build-images.sh [--no-load]
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"
@@ -12,10 +12,10 @@ cd "$REPO_ROOT"
 TAG="$(git rev-parse --short HEAD)"
 # Uncommitted or untracked changes in what goes into the images -> "<sha>-dirty", so two different builds never
 # share a tag (`git diff` alone ignores new, untracked files).
-[[ -z "$(git status --porcelain -- src docker conf pyproject.toml deploy/serving tests/fixtures/gold)" ]] || TAG="${TAG}-dirty"
+[[ -z "$(git status --porcelain -- src docker conf pyproject.toml web deploy/serving deploy/airflow/dags deploy/spark/backfill tests/fixtures/gold)" ]] || TAG="${TAG}-dirty"
 
 images=()
-for name in spark ingest hive serving; do
+for name in spark ingest hive serving airflow api web; do
   log "building cryptopipe-$name:$TAG"
   start=$(date +%s)
   dockerfile="docker/$name/Dockerfile"

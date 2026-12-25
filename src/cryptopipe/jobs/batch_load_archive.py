@@ -17,13 +17,15 @@ landing zone `LAKE_RAW_ARCHIVE/<kind>` (where the cluster download Job puts the 
 from __future__ import annotations
 
 import argparse
+import re
 import time
 
 from pyspark.sql import functions as F
 
 from cryptopipe import contracts
+from cryptopipe.common.lake import date_in, describe, overwrite_dates, read_table
 from cryptopipe.common.spark import to_spark_path
-from cryptopipe.jobs._batch import base_parser, date_filter, lake_path, lake_root, read_parquet_if_exists, session
+from cryptopipe.jobs._batch import base_parser, lake_path, lake_root, session, split_csv_arg
 from cryptopipe.symbols import load_symbols
 from cryptopipe.transforms.archive import (
     ARCHIVE_KLINES_SCHEMA,
@@ -74,6 +76,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser = base_parser("batch_load_archive", "Binance archive CSVs -> bronze/archive_* Parquet")
     parser.add_argument("--input", help="CSV file or directory (recursive); default: lake raw/archive/<kind>")
     parser.add_argument("--kind", choices=sorted(KINDS), default="trades")
+    parser.add_argument(
+        "--periods",
+        help="Only the files of these periods, comma separated: days (trades: 2025-09-01) or months (klines: 2025-09)",
+    )
     parser.add_argument("--symbol", help="Canonical (BTC-USDT) or Binance (BTCUSDT) symbol of every input file")
     parser.add_argument(
         "--replace-dates", action="store_true",
@@ -84,17 +90,22 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     """Entry point. `argv` are the job arguments (without the job name); returns a process exit code."""
-    args = build_parser().parse_args(argv)
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    periods = split_csv_arg(args.periods)
+    if bad := [p for p in periods if not re.fullmatch(r"\d{4}-\d{2}(-\d{2})?", p)]:
+        parser.error(f"--periods: not yyyy-MM-dd or yyyy-MM: {', '.join(bad)}")
 
     schema, order_col, to_contract, value_cols, ts_col, rel_path = KINDS[args.kind]
     root = lake_root(args)
     input_path = to_spark_path(args.input) if args.input else lake_path(root, contracts.LAKE_RAW_ARCHIVE, args.kind)
-    target = lake_path(root, rel_path)
+    target = describe(root, rel_path)
     start = time.perf_counter()
 
     spark = session(f"batch_load_archive_{args.kind}", args.local)
     try:
-        csv = spark.read.csv(input_path, schema=schema, recursiveFileLookup=True, pathGlobFilter="*.csv")
+        files = f"*-{{{','.join(periods)}}}.csv" if periods else "*.csv"
+        csv = spark.read.csv(input_path, schema=schema, recursiveFileLookup=True, pathGlobFilter=files)
     except Exception as exc:  # AnalysisException: path does not exist
         print(f"batch_load_archive: cannot read {input_path}: {exc}")
         return 1
@@ -116,10 +127,10 @@ def main(argv: list[str] | None = None) -> int:
     dates = sorted({r[contracts.PARTITION_DATE] for r in stats})
     loaded = sorted({r.key for r in stats})
 
-    existing = read_parquet_if_exists(spark, target)
+    existing = read_table(spark, root, rel_path)
     if existing is not None and not args.replace_dates:
         others = sorted(
-            r.key for r in existing.filter(date_filter(dates)).select("key").distinct().collect() if r.key not in loaded
+            r.key for r in existing.filter(date_in(dates)).select("key").distinct().collect() if r.key not in loaded
         )
         if others:
             print(
@@ -129,7 +140,7 @@ def main(argv: list[str] | None = None) -> int:
             bronze.unpersist()
             return 1
 
-    bronze.write.mode("overwrite").partitionBy(contracts.PARTITION_DATE).parquet(target)
+    overwrite_dates(bronze, root, rel_path)
     bronze.unpersist()
 
     total = sum(r["count"] for r in stats)

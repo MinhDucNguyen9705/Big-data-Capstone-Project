@@ -14,5 +14,6 @@ JOBS: dict[str, tuple[str, str, str]] = {
     "batch_ml": ("cryptopipe.jobs.batch_ml", "B", "B2"),
     "batch_graph": ("cryptopipe.jobs.batch_graph", "B", "B3"),
     "batch_stats": ("cryptopipe.jobs.batch_stats", "E", "E1"),
+    "iceberg_maintenance": ("cryptopipe.jobs.iceberg_maintenance", "D", "A6"),
     "udf_benchmark": ("cryptopipe.jobs.udf_benchmark", "B", "B1"),
 }

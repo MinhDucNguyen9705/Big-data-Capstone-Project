@@ -16,6 +16,7 @@ from pyspark.sql import DataFrame, SparkSession
 from pyspark.sql import functions as F
 
 from cryptopipe import contracts
+from cryptopipe.common.lake import read_table, table_size
 from cryptopipe.common.spark import to_spark_path
 from cryptopipe.jobs._batch import (
     base_parser,
@@ -24,7 +25,6 @@ from cryptopipe.jobs._batch import (
     lake_root,
     markdown_table,
     path_size,
-    read_parquet_if_exists,
     session,
 )
 
@@ -72,7 +72,7 @@ def by_symbol_day(silver: DataFrame, ts_col: str) -> DataFrame:
 def count_rows(spark: SparkSession, root: str, rel_paths: list[str]) -> int:
     total = 0
     for rel in rel_paths:
-        df = read_parquet_if_exists(spark, lake_path(root, rel))
+        df = read_table(spark, root, rel)
         total += df.count() if df is not None else 0
     return total
 
@@ -99,9 +99,9 @@ def main(argv: list[str] | None = None) -> int:
     # Storage: Parquet size per table, raw CSV size, ratio
     storage = []
     for name, rel in STORAGE_TABLES:
-        size = path_size(spark, lake_path(root, rel))
+        size = table_size(spark, root, rel)
         if size is not None:
-            storage.append((name, rel, size.bytes, size.files))
+            storage.append((name, rel, *size))
     raw_path = to_spark_path(args.raw) if args.raw else lake_path(root, contracts.LAKE_RAW_ARCHIVE)
     raw = path_size(spark, raw_path)
     if raw is not None:
@@ -123,7 +123,7 @@ def main(argv: list[str] | None = None) -> int:
     # Silver tables: rows in/out, duplicates removed, per symbol and per symbol/day
     summary = []
     for kind, (bronze_rels, quarantine_rels, silver_rel, ts_col) in SILVER.items():
-        silver = read_parquet_if_exists(spark, lake_path(root, silver_rel))
+        silver = read_table(spark, root, silver_rel)
         if silver is None:
             continue
         bronze_rows = count_rows(spark, root, bronze_rels)

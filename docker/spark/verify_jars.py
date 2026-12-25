@@ -20,6 +20,7 @@ CLASSES = {
     "Cassandra connector": "com.datastax.spark.connector.cql.CassandraConnector",
     "Cassandra catalog": "com.datastax.spark.connector.datasource.CassandraCatalog",
     "GraphFrames": "org.graphframes.GraphFrame",
+    "Iceberg catalog": "org.apache.iceberg.spark.SparkCatalog",
     "HDFS client": "org.apache.hadoop.hdfs.DistributedFileSystem",
 }
 

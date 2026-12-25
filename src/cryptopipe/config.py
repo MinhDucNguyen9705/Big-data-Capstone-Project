@@ -36,6 +36,10 @@ class Settings(BaseSettings):
     lake_root: str = "file:///tmp/crypto-lake"
     # Structured Streaming checkpoints (C). Defaults to `${lake_root}/_checkpoints`.
     checkpoint_root: str = ""
+    # Storage of the tables in contracts.ICEBERG_TABLES (common/lake.py). The catalog itself is Spark configuration
+    # (conf/spark-defaults.conf: spark.sql.catalog.<name>.*).
+    lake_format: Literal["parquet", "iceberg"] = "parquet"
+    iceberg_catalog: str = "lake"
 
     # Cassandra serving layer (C, D, E)
     cassandra_hosts: str = "localhost"
