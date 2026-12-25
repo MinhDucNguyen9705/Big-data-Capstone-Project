@@ -112,9 +112,10 @@ fi
 # 5a. Airflow takes over the batch schedules just applied (about 3 GiB). WITH_AIRFLOW=0 leaves them to the operator.
 if [[ "$WITH_JOBS" == 1 && "${WITH_AIRFLOW:-1}" == 1 && "${WITH_TRINO:-1}" == 1 ]]; then run_if_exists deploy/airflow/install.sh; fi
 
-# 5a2. Web API with its Redis cache (about 0.5 GiB). WITH_WEB=0 leaves it out.
+# 5a2. Web API with its Redis cache, and the web app (about 0.5 GiB). WITH_WEB=0 leaves Streamlit as the only UI.
 if [[ "${WITH_WEB:-1}" == 1 ]]; then
   run_if_exists deploy/api/install.sh
+  run_if_exists deploy/web/install.sh
 fi
 
 # 5b. Autoscaling (T1, opt-in): metrics-server + Streamlit HPA; batch dynamic allocation was added at apply time

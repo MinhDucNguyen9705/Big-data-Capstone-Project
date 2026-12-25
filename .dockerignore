@@ -20,3 +20,7 @@ deploy
 !deploy/airflow/dags
 !deploy/spark/backfill/archive-download-job.yaml
 **/__pycache__
+# Web app (docker/web/Dockerfile): installed and built inside the image
+web/node_modules
+web/.next
+web/out

@@ -25,6 +25,7 @@ expose() {
 expose http://127.0.0.1:9870 storage svc/hdfs-namenode 9870:9870 "HDFS NameNode UI"
 expose http://127.0.0.1:18080 spark svc/spark-history-server 18080:18080 "Spark History Server"
 
+expose http://127.0.0.1:8088/healthz serving svc/crypto-web 8088:8080 "Web app"
 expose http://127.0.0.1:8081/api/v2/version airflow svc/airflow-api-server 8081:8080 "Airflow"
 
 grafana="$(k -n monitoring get svc -o name 2>/dev/null | grep -m1 grafana || true)"

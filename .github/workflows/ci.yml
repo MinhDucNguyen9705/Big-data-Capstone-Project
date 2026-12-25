@@ -46,6 +46,8 @@ jobs:
         run: docker build -f docker/ingest/Dockerfile -t cryptopipe-ingest:ci .
       - name: Ingest image runs the CLI
         run: docker run --rm cryptopipe-ingest:ci contracts show
+      - name: Build web image (runs its unit tests)
+        run: docker build -f docker/web/Dockerfile -t cryptopipe-web:ci .
       - name: Build Spark image (main only, downloads connector jars)
         if: github.ref == 'refs/heads/main'
         run: docker build -f docker/spark/Dockerfile -t cryptopipe-spark:ci .
