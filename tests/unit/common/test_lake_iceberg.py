@@ -18,7 +18,7 @@ from cryptopipe.common.orchestration import check_tables
 from cryptopipe.common.spark import to_spark_path
 from cryptopipe.config import Settings
 from cryptopipe.demo.local import as_bronze
-from cryptopipe.jobs import batch_load_archive, batch_silver, profile, stream_bronze
+from cryptopipe.jobs import batch_load_archive, batch_silver, iceberg_maintenance, profile, stream_bronze
 from cryptopipe.jobs._perf import conf_override, scan_metrics
 from cryptopipe.ml.io import write_gold_partitions
 from tests.unit.jobs.test_streaming import args as stream_args
@@ -184,6 +184,23 @@ def test_hive_tables_are_pinned_under_the_catalog_warehouse(spark):
         lake._location_clause(spark, "pinned.silver.trades") == " LOCATION 'hdfs://nn/lake/warehouse/silver.db/trades'"
     )
     assert lake._location_clause(spark, "elsewhere.silver.trades") == ""
+
+
+def test_maintenance_merges_small_files_and_expires_snapshots(spark, iceberg, capsys):
+    rel = contracts.LAKE_GOLD_CORRELATIONS
+    name = lake.ensure_table(spark, rel, contracts.CORRELATIONS_SCHEMA)
+    for n in range(8):
+        row = correlations(spark, corr("2025-09-01", value=n / 10))
+        row.withColumn("date", F.to_date("date")).writeTo(name).append()
+    assert lake.table_size(spark, iceberg, rel)[1] == 8
+
+    args = ["--local", "--lake-root", iceberg, "--keep-days", "0", "--orphans", "yes"]
+    assert iceberg_maintenance.main([*args, "--tables", rel]) == 0
+    assert lake.table_size(spark, iceberg, rel)[1] == 1
+    assert sorted(r["corr"] for r in spark.table(name).collect()) == [n / 10 for n in range(8)]
+    assert spark.table(f"{name}.snapshots").count() == iceberg_maintenance.KEEP_SNAPSHOTS[False]
+    assert iceberg_maintenance.main(args) == 0  # tables that do not exist yet are skipped
+    assert "failed: none" in capsys.readouterr().out
 
 
 def test_load_archive_reads_only_the_requested_periods(spark, iceberg, tmp_path, fixtures_dir):
