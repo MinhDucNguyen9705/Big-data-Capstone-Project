@@ -171,6 +171,25 @@ def test_prometheus_discovers_crypto_monitors_without_a_helm_release_label():
     assert "adminPassword" not in values["grafana"]
 
 
+def test_subchart_monitors_match_selector_and_default_rules_are_recording_only():
+    """kube-state-metrics and node-exporter are sub-charts: commonLabels do not reach their ServiceMonitors, so
+    without their own label Prometheus never scrapes host and pod-state metrics (empty node/compute dashboards).
+    Only the chart's recording rule groups are on; our alerts live in alerts.yaml."""
+    values = yaml.safe_load((ROOT / "deploy/monitoring/values.yaml").read_text())
+    selector = values["prometheus"]["prometheusSpec"]["serviceMonitorSelector"]["matchLabels"]
+    for subchart in ("kube-state-metrics", "prometheus-node-exporter"):
+        labels = values[subchart]["prometheus"]["monitor"]["additionalLabels"]
+        assert selector.items() <= labels.items(), subchart
+    rules = values["defaultRules"]
+    assert rules["create"] is True
+    recording = {
+        "k8sContainerCpuUsageSecondsTotal", "k8sContainerMemoryCache", "k8sContainerMemoryRss",
+        "k8sContainerMemorySwap", "k8sContainerResource", "k8sContainerMemoryWorkingSetBytes", "k8sPodOwner",
+        "kubelet", "kubePrometheusNodeRecording", "node", "nodeExporterRecording",
+    }  # fmt: skip
+    assert {name for name, on in rules["rules"].items() if on} == recording
+
+
 def test_promql_parses_and_matches_actual_producer_and_spark_names(tmp_path):
     promtool = shutil.which("promtool")
     if promtool is None:
