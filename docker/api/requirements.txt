@@ -1,0 +1,11 @@
+fastapi>=0.115,<1
+uvicorn[standard]>=0.32,<1
+redis>=5.2,<8
+trino>=0.330,<1
+cassandra-driver>=3.29,<4
+confluent-kafka>=2.5,<3
+fastavro==1.12.1
+httpx>=0.27,<1
+pydantic>=2,<3
+pydantic-settings>=2,<3
+pyyaml>=6,<7

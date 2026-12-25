@@ -1,0 +1,91 @@
+# Web API (src/cryptopipe/api) and the publisher that turns raw.trades into live prices on Redis.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: crypto-api-env
+  namespace: serving
+  labels: { app.kubernetes.io/part-of: crypto-pipeline }
+data:
+  CRYPTO_API_REDIS_URL: "redis://redis.serving:6379/0"
+  CRYPTO_API_TRINO_HOST: "trino.query"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: crypto-api
+  namespace: serving
+  labels: { app.kubernetes.io/name: crypto-api, app.kubernetes.io/part-of: crypto-pipeline }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app.kubernetes.io/name: crypto-api }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: crypto-api, app.kubernetes.io/part-of: crypto-pipeline }
+      annotations: { cryptopipe.io/image: "@IMAGE_ID@" }     # filled by install.sh: a rebuilt image restarts the pods
+    spec:
+      automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true, runAsUser: 10001 }
+      containers:
+        - name: api
+          image: cryptopipe-api:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - { name: http, containerPort: 8000 }
+          envFrom:
+            - configMapRef: { name: cryptopipe-env }
+            - configMapRef: { name: crypto-api-env }
+          readinessProbe:
+            httpGet: { path: /api/health/live, port: http }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /api/health/live, port: http }
+            initialDelaySeconds: 15
+            periodSeconds: 20
+            timeoutSeconds: 5
+          resources:
+            requests: { cpu: 100m, memory: 192Mi }
+            limits: { memory: 512Mi }
+          securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: crypto-api
+  namespace: serving
+  labels: { app.kubernetes.io/name: crypto-api, app.kubernetes.io/part-of: crypto-pipeline }
+spec:
+  selector: { app.kubernetes.io/name: crypto-api }
+  ports:
+    - { name: http, port: 8000, targetPort: http }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: price-publisher
+  namespace: serving
+  labels: { app.kubernetes.io/name: price-publisher, app.kubernetes.io/part-of: crypto-pipeline }
+spec:
+  replicas: 1                            # one reader of raw.trades; browsers fall back to polling while it restarts
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app.kubernetes.io/name: price-publisher }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: price-publisher, app.kubernetes.io/part-of: crypto-pipeline }
+      annotations: { cryptopipe.io/image: "@IMAGE_ID@" }
+    spec:
+      automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true, runAsUser: 10001 }
+      containers:
+        - name: publisher
+          image: cryptopipe-api:latest
+          imagePullPolicy: IfNotPresent
+          command: [python, -m, cryptopipe.api.publisher]
+          envFrom:
+            - configMapRef: { name: cryptopipe-env }
+            - configMapRef: { name: crypto-api-env }
+          resources:
+            requests: { cpu: 50m, memory: 96Mi }
+            limits: { memory: 256Mi }
+          securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }

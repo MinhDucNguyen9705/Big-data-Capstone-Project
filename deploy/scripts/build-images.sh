@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build cryptopipe-spark, -ingest, -hive (A3), -serving (E3) and -airflow, tag them <git short sha> and latest, load them into kind.
+# Build cryptopipe-spark, -ingest, -hive (A3), -serving (E3), -airflow and -api, tag them <git short sha> and latest, load them into kind.
 # Owner: A (Platform). Usage: deploy/scripts/build-images.sh [--no-load]
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"
@@ -15,7 +15,7 @@ TAG="$(git rev-parse --short HEAD)"
 [[ -z "$(git status --porcelain -- src docker conf pyproject.toml deploy/serving deploy/airflow/dags deploy/spark/backfill tests/fixtures/gold)" ]] || TAG="${TAG}-dirty"
 
 images=()
-for name in spark ingest hive serving airflow; do
+for name in spark ingest hive serving airflow api; do
   log "building cryptopipe-$name:$TAG"
   start=$(date +%s)
   dockerfile="docker/$name/Dockerfile"
