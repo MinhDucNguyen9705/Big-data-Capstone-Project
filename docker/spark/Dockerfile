@@ -57,8 +57,12 @@ COPY conf/symbols.yaml /opt/cryptopipe/conf/symbols.yaml
 COPY docker/spark/run_job.py docker/spark/verify_jars.py /opt/cryptopipe/
 COPY docker/spark/gen_entrypoints.py /tmp/gen_entrypoints.py
 # HADOOP_CONF_DIR is filled at runtime from ConfigMap hadoop-conf (spec.hadoopConfigMap in the SparkApplication)
+# chmod: COPY keeps the build host's file mode; on a host with umask 007 (files 660) the copies are root-owned
+# and unreadable for the spark user (uid 185), and the History Server dies on spark-defaults.conf. (Not
+# COPY --chmod=0644: BuildKit gives that mode to the parent dirs it creates too, leaving them untraversable.)
 RUN python /tmp/gen_entrypoints.py /opt/cryptopipe/jobs && rm /tmp/gen_entrypoints.py \
- && mkdir -p /opt/hadoop-conf
+ && mkdir -p /opt/hadoop-conf \
+ && chmod -R a+rX /opt/spark/conf /opt/cryptopipe
 ENV CRYPTO_SYMBOLS_FILE=/opt/cryptopipe/conf/symbols.yaml
 
 WORKDIR /opt/spark/work-dir

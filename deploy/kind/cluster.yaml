@@ -9,23 +9,22 @@ name: crypto
 kubeadmConfigPatches:
   - |
     kind: ClusterConfiguration
+    # extraArgs as a map: kind v0.27 renders kubeadm v1beta3 for node v1.32 (the list form is v1beta4 only).
     controllerManager:
       extraArgs:
-        - name: leader-elect
-          value: "false"
+        leader-elect: "false"
     scheduler:
       extraArgs:
-        - name: leader-elect
-          value: "false"
+        leader-elect: "false"
     # A5: API audit log (policy in deploy/kind/audit-policy.yaml, mounted below). Read it with
     #   docker exec crypto-control-plane tail /var/log/kubernetes/audit.log
     apiServer:
       extraArgs:
-        - { name: audit-policy-file, value: /etc/kubernetes/audit/audit-policy.yaml }
-        - { name: audit-log-path, value: /var/log/kubernetes/audit.log }
-        - { name: audit-log-maxage, value: "7" }
-        - { name: audit-log-maxbackup, value: "3" }
-        - { name: audit-log-maxsize, value: "100" }
+        audit-policy-file: /etc/kubernetes/audit/audit-policy.yaml
+        audit-log-path: /var/log/kubernetes/audit.log
+        audit-log-maxage: "7"
+        audit-log-maxbackup: "3"
+        audit-log-maxsize: "100"
       extraVolumes:
         - { name: audit-policy, hostPath: /etc/kubernetes/audit, mountPath: /etc/kubernetes/audit, readOnly: true, pathType: DirectoryOrCreate }
         - { name: audit-logs, hostPath: /var/log/kubernetes, mountPath: /var/log/kubernetes, readOnly: false, pathType: DirectoryOrCreate }

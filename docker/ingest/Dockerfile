@@ -20,7 +20,9 @@ WORKDIR /app
 COPY --from=wheel /wheels /tmp/wheels
 RUN pip install --no-cache-dir /tmp/wheels/*.whl && rm -rf /tmp/wheels /root/.cache
 
+# COPY keeps the build host's file mode (660 under umask 007): make conf readable for the non-root user.
 COPY conf ./conf
+RUN chmod -R a+rX ./conf
 ENV CRYPTO_SYMBOLS_FILE=/app/conf/symbols.yaml \
     PYTHONUNBUFFERED=1
 USER app
