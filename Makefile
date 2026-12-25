@@ -13,7 +13,7 @@ PY := $(BIN)/python
 
 .DEFAULT_GOAL := help
 .PHONY: help install lint fmt test test-integration demo fixtures fixtures-check \
-        build-images cluster-up cluster-down deploy smoke port-forward batch-run vm-start vm-tunnel data-download clean
+        build-images cluster-up cluster-down deploy smoke port-forward batch-run vm-start vm-tunnel k3s-up k3s-down data-download clean
 
 help:  ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-18s %s\n", $$1, $$2}'
@@ -64,7 +64,7 @@ endif
 build-images:  ## [owner A] Build cryptopipe-spark, -ingest and -hive images, load into kind
 	$(DEPLOY_BASH) deploy/scripts/build-images.sh
 
-cluster-up:  ## [owner A] Create the kind cluster, namespaces, shared ConfigMap, operators (PROFILE=local|lite)
+cluster-up:  ## [owner A] Create the kind cluster, namespaces, shared ConfigMap, operators (PROFILE=local|lite|local-ha|k3s)
 	$(DEPLOY_BASH) deploy/scripts/cluster-up.sh
 
 cluster-down:  ## [owner A] Delete the local kind cluster (asks first; YES=1 to skip)
@@ -87,6 +87,12 @@ vm-start:  ## [owner A] On the VM after a start: wait for the cluster, clean lef
 
 vm-tunnel:  ## [owner A] On the laptop: SSH tunnel to the VM's UIs and Kafka [VM=crypto-vm ZONE=... | VM=user@host]
 	VM="$(VM)" ZONE="$(ZONE)" $(DEPLOY_BASH) deploy/scripts/vm-tunnel.sh
+
+k3s-up:  ## [owner A] On the VM: 3-host K3s cluster (this host + 2 agent VMs) for PROFILE=k3s (deploy/k3s, T7)
+	$(DEPLOY_BASH) deploy/k3s/up.sh
+
+k3s-down:  ## [owner A] On the VM: stop the K3s agent VMs [STOP_SERVER=1 | DELETE_AGENTS=1 | UNINSTALL=1]
+	$(DEPLOY_BASH) deploy/k3s/down.sh
 
 # ---- owner D (Batch and data), task A8 -----------------------------------------------------------------------
 # Checkpoint dataset: 30 days of trades and 2 years of 1m klines for the tracked symbols (override on the command

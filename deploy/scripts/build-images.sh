@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Build cryptopipe-spark, -ingest, -hive (A3), -serving (E3), -airflow, -api and -web, tag them <git short sha> and latest, load them into kind.
+# Build cryptopipe-spark, -ingest, -hive (A3), -serving (E3), -airflow, -api and -web, tag them <git short sha> and latest, load them into kind
+# (PROFILE=k3s: into the K3s server and agents, T7).
 # Owner: A (Platform). Usage: deploy/scripts/build-images.sh [--no-load]
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"
@@ -30,7 +31,9 @@ for name in spark ingest hive serving airflow api web; do
 done
 
 if ((LOAD)); then
-  if [[ "$PROFILE" == cloud ]]; then
+  if k3s_profile; then
+    k3s_load "${images[@]}"
+  elif [[ "$PROFILE" == cloud ]]; then
     warn "PROFILE=cloud: push the images to the registry instead of kind load (Q2)"
   elif cluster_exists; then
     kind_load "${images[@]}"

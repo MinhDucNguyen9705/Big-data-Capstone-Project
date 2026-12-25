@@ -1,0 +1,4 @@
+k3s-1d-4x-large state=COMPLETED wall_s=342 job_time_s=296.0 executors=4 place=large max_running_exec=0 exec_samples_by_host=[]
+k3s-1d-6x-any state=COMPLETED wall_s=310 job_time_s=283.2 executors=6 place=any max_running_exec=0 exec_samples_by_host=[]
+k3s-7d-4x-large state=COMPLETED wall_s=898 job_time_s=876.2 executors=4 place=large max_running_exec=0 exec_samples_by_host=[]
+k3s-7d-6x-any state=COMPLETED wall_s=772 job_time_s=750.9 executors=6 place=any max_running_exec=0 exec_samples_by_host=[]

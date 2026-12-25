@@ -15,6 +15,8 @@ DEPLOY_DIR="$REPO_ROOT/deploy"
 CLUSTER_NAME="${CLUSTER_NAME:-crypto}"
 PROFILE="${PROFILE:-local}"
 KCTX="kind-$CLUSTER_NAME"
+# T7: PROFILE=k3s runs on the 3-host K3s cluster from deploy/k3s/up.sh (context k3s-crypto, next to kind-crypto).
+[[ "$PROFILE" == k3s ]] && KCTX="${K3S_CONTEXT:-k3s-crypto}"
 
 # Pinned versions (one place, so the README and the scripts agree).
 STRIMZI_CHART_VERSION="1.3.0"
@@ -37,10 +39,12 @@ warn() { echo "${_C_YELLOW}warn${_C_RESET} $*" >&2; }
 die()  { echo "${_C_RED}error${_C_RESET} $*" >&2; exit 1; }
 
 # local-ha (A6): the local kind cluster with the cloud overlays' replication (3 brokers RF 3, 3 DataNodes).
+# k3s (T7): the same replication on 3 real hosts (crypto-vm + 2 agent VMs), one broker and one DataNode per host.
 case "$PROFILE" in
-  local|local-ha|lite|cloud) ;;
-  *) die "PROFILE must be local, local-ha, lite or cloud (got '$PROFILE')" ;;
+  local|local-ha|lite|cloud|k3s) ;;
+  *) die "PROFILE must be local, local-ha, lite, cloud or k3s (got '$PROFILE')" ;;
 esac
+k3s_profile() { [[ "$PROFILE" == k3s ]]; }
 
 require_tools() {
   local missing=()
@@ -97,6 +101,24 @@ kind_load() {
       | docker exec -i "$node" ctr --namespace=k8s.io images import --snapshotter=overlayfs - >/dev/null \
       || die "loading $* into $node failed"
     ok "loaded into $node: $*"
+  done
+}
+
+# k3s_load <image...> (T7): the k3s counterpart of kind_load. Streams one `docker save` into the containerd of the
+# server (this host) and of every agent VM (gcloud compute ssh). K3S_AGENTS, ZONE and PROJECT as in deploy/k3s/up.sh.
+k3s_load() {
+  local img agent
+  for img in "$@"; do
+    docker image inspect "$img" >/dev/null 2>&1 || docker pull -q "$img" >/dev/null
+  done
+  docker save --platform linux/amd64 "$@" | sudo k3s ctr images import - >/dev/null || die "loading $* into the k3s server failed"
+  ok "loaded into $(hostname) (k3s server): $*"
+  for agent in ${K3S_AGENTS:-crypto-k3s-2 crypto-k3s-3}; do
+    docker save --platform linux/amd64 "$@" \
+      | gcloud compute ssh "$agent" --zone "${ZONE:-asia-southeast1-b}" ${PROJECT:+--project "$PROJECT"} --quiet \
+          --command 'sudo k3s ctr images import - >/dev/null' \
+      || die "loading $* into $agent failed"
+    ok "loaded into $agent: $*"
   done
 }
 
@@ -172,7 +194,7 @@ k_apply_workloads() {
   local flag=$1 src=$2; shift 2
   local scale=0
   [[ "$flag" == -f ]] && dynamic_allocation_job "$src" && scale=1
-  if secure_mode || ((scale)); then
+  if secure_mode || ((scale)) || k3s_profile; then
     local json
     json="$(k apply --dry-run=client -o json "$flag" "$src")" || return
     if secure_mode; then json="$(python3 "$DEPLOY_DIR/security/secure_workload.py" "$@" <<<"$json")" || return; fi
@@ -180,6 +202,7 @@ k_apply_workloads() {
       json="$(python3 "$DEPLOY_DIR/scaling/dynamic_allocation.py" --min "${DA_MIN_EXECUTORS:-1}" \
         --max "$(dynamic_allocation_max "$src")" <<<"$json")" || return
     fi
+    if k3s_profile; then json="$(python3 "$DEPLOY_DIR/k3s/spark_requests.py" <<<"$json")" || return; fi
     k apply -f - <<<"$json"
   else
     k apply "$flag" "$src"

@@ -93,6 +93,24 @@ HDFS, then the backfill SparkApplications).
 `gcloud compute instances ...` does not work from the VM itself (its service account has no Compute scope).
 Grafana password: `kubectl -n monitoring get secret cryptopipe-grafana-admin -o jsonpath='{.data.admin-password}' | base64 -d`.
 
+## 3b. Switch the VM to the 3-host K3s cluster and back (T7)
+
+The VM normally runs kind. For multi-host runs it can be the server of a K3s cluster with two e2-standard-2 agent VMs
+(`crypto-k3s-2`, `crypto-k3s-3`; together with crypto-vm the 12 vCPUs of the free-trial quota). Only one of the two
+clusters runs at a time (memory). Commands and what the profile changes: [../README.md](../README.md), "Run on K3s".
+
+| Step | Command (on the VM) |
+|---|---|
+| kind off | `docker stop crypto-control-plane crypto-worker crypto-worker2` (nothing deleted) |
+| K3s on | `make k3s-up`, then `PROFILE=k3s make cluster-up build-images deploy WITH_JOBS=1 WITH_SERVING=1 WITH_LOGGING=1` |
+| K3s off | `make k3s-down STOP_SERVER=1` (agents stopped: no CPU cost; their disks still cost a little) |
+| kind on | `docker start crypto-control-plane crypto-worker crypto-worker2 && make vm-start` (check `df -h /` first) |
+
+* K3s keeps its data and the kubelet on the scratch disk `crypto-vm-scratch` (250 GB, mounted at `/mnt/scratch`).
+  `make k3s-up` mounts it; K3s does not start at boot, so it never starts on an empty data dir.
+* The agents need the gcloud account on the VM to be allowed to create instances (`gcloud auth login` with the
+  project owner's account, `gcloud auth revoke` afterwards).
+
 ## 4. Teammates
 
 The project owner grants each teammate's Google account `roles/compute.osAdminLogin`, `roles/compute.viewer` and
@@ -120,6 +138,7 @@ home (`bash deploy/scripts/vm-bootstrap.sh` does the clone and venv). One cluste
 | VM frozen, SSH dead, load in the hundreds | memory thrash (no swap): a heavy batch job next to the streams. Restart the VM; pause the streams for big runs |
 | SSH and DNS fail although the VM runs; `network is unreachable` | systemd-networkd lost its DHCP lease after a thrash; `sudo networkctl reconfigure ens4` (serial console) |
 | disk full, NameNode in safe mode | `/spark-events` event logs of the streams; see [../hdfs/README.md](../hdfs/README.md), "Watch the disk" |
+| root disk 99 % (`df -h /`) although nothing new was written | kind's HDFS/Kafka volumes grow ~20 GB/day (161 GB on 2026-12-24); free space or move the data before restarting kind |
 | nodes `NotReady` 10+ min after a start | `sudo systemctl restart docker`, then `make vm-start`. `make cluster-down` deletes all HDFS and Cassandra data |
 | `make install`: `requires a different Python` | `rm -rf .venv && make install PYTHON=python3.11` |
 

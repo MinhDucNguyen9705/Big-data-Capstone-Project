@@ -1,0 +1,19 @@
+bash deploy/k3s/up.sh
+ok  data dir /mnt/scratch/k3s (245G free)
+ok  k3s server already running (v1.37.4+k3s1)
+ok  kubectl context k3s-crypto
+==> creating crypto-k3s-3 (e2-standard-2, 50 GB pd-standard, asia-southeast1-b)
+WARNING: You have selected a disk size of under [200GB]. This may result in poor I/O performance. For more information, see: https://developers.google.com/compute/docs/disks#performance.
+Created [https://www.googleapis.com/compute/v1/projects/big-crypto-data-516314/zones/asia-southeast1-b/instances/crypto-k3s-3].
+WARNING: Some requests generated warnings:
+ - Disk size: '50 GB' is larger than image size: '10 GB'. You might need to resize the root repartition manually if the operating system does not support automatic resizing. See https://cloud.google.com/compute/docs/disks/add-persistent-disk#resize_pd for details.
+
+==> joining crypto-k3s-2
+Using private SSH key [/home/minhducnguyen9705_gmail_com/.ssh/google_compute_engine] to log in.
+Created symlink /etc/systemd/system/multi-user.target.wants/k3s-agent.service → /etc/systemd/system/k3s-agent.service.
+==> joining crypto-k3s-3
+Using private SSH key [/home/minhducnguyen9705_gmail_com/.ssh/google_compute_engine] to log in.
+Created symlink /etc/systemd/system/multi-user.target.wants/k3s-agent.service → /etc/systemd/system/k3s-agent.service.
+ok  K3s cluster ready: crypto-k3s-2 crypto-k3s-3 crypto-vm 
+next: PROFILE=k3s make cluster-up && PROFILE=k3s make build-images && PROFILE=k3s make deploy WITH_JOBS=1 ...
+EXIT 0 after 85 s

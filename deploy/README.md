@@ -17,7 +17,7 @@ make cluster-down      # delete the local kind cluster (asks first; YES=1 to ski
 The team runs all of this on one cloud VM: create it, bootstrap it, start/stop it and tunnel to it with
 [vm/README.md](vm/README.md) (`deploy/scripts/vm-bootstrap.sh`, `make vm-start`, `make vm-tunnel`).
 
-All targets take `PROFILE=local|local-ha|lite|cloud` (default `local`; the VM runs `local-ha`). The scripts are plain bash in `deploy/scripts/`
+All targets take `PROFILE=local|local-ha|lite|cloud|k3s` (default `local`; the VM runs `local-ha`; `k3s` = 3 real hosts, below). The scripts are plain bash in `deploy/scripts/`
 and run on Linux, macOS, WSL and Git Bash on Windows.
 
 The whole system in one go (what the clean-cluster check in results/T6/summary.txt ran; 174 s for `deploy` once
@@ -58,11 +58,43 @@ Windows: `winget install Kubernetes.kind Helm.Helm ezwinports.make`. Run `make` 
 
 ## Profiles
 
-| | `local` (default) | `local-ha` (the team VM) | `lite` | `cloud` (not run yet) |
-|---|---|---|---|---|
-| kind nodes | 1 control plane + 2 workers | same as local | 1 control plane + 1 worker | managed cluster (`KUBE_CONTEXT=...`) |
-| Kafka | 1 dual-role node, RF 1 | 3 brokers (1 dual-role + 2), RF 3, `min.insync.replicas=2` | same as local | 3 nodes, RF 3, `min.insync.replicas=2` |
-| HDFS | 1 NameNode, 2 DataNodes, `dfs.replication=1` | 1 NameNode, 3 DataNodes, replication 3 | 1 DataNode, replication 1 | 3 DataNodes, replication 3 |
+| | `local` (default) | `local-ha` (the team VM) | `lite` | `cloud` (not run yet) | `k3s` (T7) |
+|---|---|---|---|---|---|
+| kind nodes | 1 control plane + 2 workers | same as local | 1 control plane + 1 worker | managed cluster (`KUBE_CONTEXT=...`) | no kind: K3s on crypto-vm + 2 e2-standard-2 VMs (`make k3s-up`) |
+| Kafka | 1 dual-role node, RF 1 | 3 brokers (1 dual-role + 2), RF 3, `min.insync.replicas=2` | same as local | 3 nodes, RF 3, `min.insync.replicas=2` | as local-ha, one broker per host (required anti-affinity) |
+| HDFS | 1 NameNode, 2 DataNodes, `dfs.replication=1` | 1 NameNode, 3 DataNodes, replication 3 | 1 DataNode, replication 1 | 3 DataNodes, replication 3 | as local-ha, one DataNode per host |
+
+### Run on K3s across 3 hosts (`PROFILE=k3s`, T7)
+
+`kind` puts every node on one machine. `PROFILE=k3s` runs the same stack on a real multi-host cluster: this VM as
+K3s server plus two e2-standard-2 agent VMs (the free-trial quota of 12 vCPUs: 8 + 2 x 2). Run on crypto-vm:
+
+```bash
+docker stop crypto-control-plane crypto-worker crypto-worker2   # free kind's memory; kind and its data are kept
+make k3s-up                    # mounts the scratch disk, installs K3s, creates/starts and joins the agent VMs (deploy/k3s/up.sh)
+export PROFILE=k3s             # every target below now uses context k3s-crypto
+make cluster-up && make build-images && make deploy WITH_JOBS=1 WITH_SERVING=1 WITH_LOGGING=1
+make port-forward &            # History Server and Grafana on localhost (on K3s they are NodePorts 31808 / 30300)
+make smoke
+make k3s-down                  # stop the agent VMs (STOP_SERVER=1 also stops K3s here; UNINSTALL=1 removes it)
+docker start crypto-control-plane crypto-worker crypto-worker2 && make vm-start   # back to kind
+```
+
+What the profile changes, all at deploy time (the manifests stay as they are):
+
+* `build-images` imports the images into each node's containerd (`k3s ctr images import`, over `gcloud compute ssh`
+  for the agents) instead of `kind load`.
+* Kafka and HDFS use `overlays/k3s`: one broker and one DataNode per host (required pod anti-affinity), the KRaft
+  controller (broker 0) preferring crypto-vm, the NodePort listener advertised on crypto-vm's internal IP.
+* Spark jobs get `coreRequest: 500m` for driver and executors (`deploy/k3s/spark_requests.py`): kind lets each node
+  claim all host CPUs, real nodes do not, and the 4 streams alone would reserve 8 CPUs for about 5.6 cores of use.
+* The agents carry a `PreferNoSchedule` taint: pods prefer crypto-vm, the small hosts take the one-per-host pods and
+  overflow executors. `SECURE=1` is refused with this profile (no `-secure` overlay for K3s yet).
+
+Measured on 2026-12-24 (`results/T7/summary.txt`): deploy 527 s, smoke 19/19; 7-day batch_silver 876 s on one host
+vs 751 s with 6 executors across 3 hosts; a batch next to the 4 streams does not schedule on one host and runs in
+619 s on the small hosts; a host powered off under load: 0 of 900,000 acked messages lost, 0 duplicates or gaps in
+bronze, no stream restart.
 
 ## Endpoints
 
@@ -171,6 +203,10 @@ Desktop's IPv6 forwarding to kind hangs (librdkafka reports `Broker transport fa
 | Hadoop client in a pod: `Wrong FS: hdfs://hdfs-namenode.storage.svc:8020/...` | mixed authorities | use exactly `hdfs://hdfs-namenode.storage:8020` |
 | First `make deploy` takes 20+ min | images pulled by every node (`apache/hadoop` ~1 GB) | normal on slow networks; later runs ~6 min |
 | NameNode in safe mode ("Resources are low on NN"), jobs fail to write | disk full: long-running streams' `.inprogress` event logs in `/spark-events` grow without bound | free host disk, `hdfs dfsadmin -safemode leave`; `/spark-events` at replication 1 on the VM; see results/incident-2026-12-23-disk-full.txt |
+| Root disk of the VM near 100 % while the jobs are fine | kind's HDFS and Kafka volumes (`/var/lib/docker/volumes`) grow ~20 GB a day with replication 3 on one disk (161 GB on 2026-12-24) | check `df -h /` before restarting kind; free space or move the data first (results/T7/summary.txt) |
+| `PROFILE=k3s`: crypto-vm has taint `node.kubernetes.io/disk-pressure`, nothing schedules | kubelet data on the nearly full root disk (`nodefs.available` < 10 %) | `deploy/k3s/up.sh` puts the K3s data dir and the kubelet root dir on the scratch disk (`/etc/rancher/k3s/config.yaml`) |
+| `PROFILE=k3s`: smoke FAILs `grafana reachable` and the History Server check | on K3s these UIs are NodePorts (30300, 31808), not mapped to localhost:3000/18080 as on kind | run `make port-forward &` before `make smoke` |
+| `PROFILE=k3s`: Spark executors `Pending`, `Insufficient cpu` | real nodes have only their own cores; the streams reserve most of crypto-vm | the profile requests 500m per pod; for a batch next to the streams the agents take the executors |
 | Multi-day `batch_silver` rebuild: executors OOMKilled (exit 137) | several dates in one write task, or 8 shuffle partitions for tens of millions of rows | `--write-partitions` and `spark.sql.shuffle.partitions` of about 8 x days (Autoscaling bullet above) |
 | `make smoke` fails "pods spark not ready" after the kind nodes were stopped and started | dead executor pods (`Unknown`/`Error`) of the stream attempts before the stop | `make vm-start` removes them (on any cluster), or `kubectl -n spark delete pod <those pods>`; the streams restart by themselves |
 | A schedule fires at once after `make deploy WITH_JOBS=1` or un-suspending it | spark-operator starts a missed run (catch-up) | expected; check free memory before re-applying schedules next to a heavy job |

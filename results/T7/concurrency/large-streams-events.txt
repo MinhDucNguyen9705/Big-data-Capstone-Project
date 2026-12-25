@@ -1,0 +1,1 @@
+17:47 FailedScheduling pod/batch-silver-0aa60aa2a928fb3c-exec-3: 0/3 nodes are available: 1 Insufficient cpu, 2 node(s) didn't match Pod's node affinity/selector. (same for exec-1..4, driver Running on crypto-vm)

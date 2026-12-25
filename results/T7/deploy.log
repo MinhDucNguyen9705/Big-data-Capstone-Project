@@ -1,0 +1,131 @@
+bash deploy/scripts/deploy-all.sh
+ok  namespaces and cryptopipe-env applied
+==> Kafka (overlay k3s)
+ok  Kafka crypto Ready, 6 topics Ready
+==> HDFS (overlay k3s)
+==> waiting for statefulset/hdfs-namenode in storage (timeout 600s)
+Waiting for 1 pods to be ready...
+partitioned roll out complete: 1 new pods have been updated...
+==> waiting for statefulset/hdfs-datanode in storage (timeout 600s)
+Waiting for 3 pods to be ready...
+Waiting for 2 pods to be ready...
+Waiting for 1 pods to be ready...
+partitioned roll out complete: 3 new pods have been updated...
+ok  HDFS ready, lake folders created
+==> running deploy/hive/install.sh
+ok  Secret hive-metastore-db created (storage)
+==> waiting for statefulset/hive-postgres in storage (timeout 300s)
+Waiting for 1 pods to be ready...
+partitioned roll out complete: 1 new pods have been updated...
+==> waiting for deployment/hive-metastore in storage (timeout 600s)
+Waiting for deployment "hive-metastore" rollout to finish: 0 of 1 updated replicas are available...
+deployment "hive-metastore" successfully rolled out
+ok  Hive Metastore ready: thrift://hive-metastore.storage:9083 (warehouse hdfs:///lake/warehouse)
+ok  ConfigMap hadoop-conf (spark) synced from hdfs-config (storage)
+==> waiting for deployment/spark-history-server in spark (timeout 600s)
+Waiting for deployment "spark-history-server" rollout to finish: 0 of 1 updated replicas are available...
+deployment "spark-history-server" successfully rolled out
+==> running deploy/cassandra/install.sh
+service/cassandra created
+service/cassandra-headless created
+statefulset.apps/cassandra created
+==> waiting for statefulset/cassandra in storage (timeout 1000s)
+Waiting for 1 pods to be ready...
+partitioned roll out complete: 1 new pods have been updated...
+configmap/cassandra-schema created
+job.batch/cassandra-schema created
+job.batch/cassandra-schema condition met
+partitioned roll out complete: 1 new pods have been updated...
+ok  Cassandra table crypto.ohlcv_1m is queryable
+ok  Cassandra table crypto.latest_price is queryable
+ok  Cassandra table crypto.alerts is queryable
+ok  Cassandra table crypto.daily_stats is queryable
+==> running deploy/monitoring/install.sh
+Grafana dashboards and ConfigMap match the generator
+configmap/cryptopipe-dashboards unchanged
+Release "crypto-monitoring" has been upgraded. Happy Helming!
+NAME: crypto-monitoring
+LAST DEPLOYED: Thu Dec 24 16:13:05 2026
+NAMESPACE: monitoring
+STATUS: deployed
+REVISION: 2
+DESCRIPTION: Upgrade complete
+NOTES:
+kube-prometheus-stack has been installed. Check its status by running:
+  kubectl --namespace monitoring get pods -l "release=crypto-monitoring"
+
+Get Grafana 'admin' user password by running:
+
+  kubectl --namespace monitoring get secrets crypto-monitoring-grafana -o jsonpath="{.data.admin-password}" | base64 -d ; echo
+
+Access Grafana local instance:
+
+  export POD_NAME=$(kubectl --namespace monitoring get pod -l "app.kubernetes.io/name=grafana,app.kubernetes.io/instance=crypto-monitoring" -oname)
+  kubectl --namespace monitoring port-forward $POD_NAME 3000
+
+Visit https://github.com/prometheus-operator/kube-prometheus for instructions on how to create & configure Alertmanager and Prometheus instances using the Operator.
+podmonitor.monitoring.coreos.com/cryptopipe-kafka-exporter unchanged
+prometheusrule.monitoring.coreos.com/cryptopipe-alerts unchanged
+deployment.apps/batch-metrics unchanged
+service/batch-metrics unchanged
+servicemonitor.monitoring.coreos.com/batch-metrics unchanged
+configmap/cryptopipe-loki created
+statefulset.apps/cryptopipe-loki created
+service/cryptopipe-loki created
+serviceaccount/cryptopipe-alloy created
+role.rbac.authorization.k8s.io/cryptopipe-log-reader created
+rolebinding.rbac.authorization.k8s.io/cryptopipe-log-reader created
+configmap/cryptopipe-alloy created
+deployment.apps/cryptopipe-alloy created
+role.rbac.authorization.k8s.io/cryptopipe-log-reader created
+rolebinding.rbac.authorization.k8s.io/cryptopipe-log-reader created
+role.rbac.authorization.k8s.io/cryptopipe-log-reader created
+rolebinding.rbac.authorization.k8s.io/cryptopipe-log-reader created
+role.rbac.authorization.k8s.io/cryptopipe-log-reader created
+rolebinding.rbac.authorization.k8s.io/cryptopipe-log-reader created
+role.rbac.authorization.k8s.io/cryptopipe-log-reader created
+rolebinding.rbac.authorization.k8s.io/cryptopipe-log-reader created
+==> waiting for statefulset/cryptopipe-loki in monitoring (timeout 300s)
+Waiting for 1 pods to be ready...
+partitioned roll out complete: 1 new pods have been updated...
+==> waiting for deployment/cryptopipe-alloy in monitoring (timeout 300s)
+deployment "cryptopipe-alloy" successfully rolled out
+deployment.apps/market-app created
+service/market-app created
+==> waiting for deployment/market-app in serving (timeout 300s)
+Waiting for deployment "market-app" rollout to finish: 0 of 1 updated replicas are available...
+deployment "market-app" successfully rolled out
+ok  Market app ready: kubectl -n serving port-forward svc/market-app 8501:8501
+ok  Monitoring deployed. Grafana: http://localhost:3000 (or bash deploy/monitoring/port-forward.sh)
+ok  Read the generated admin password with the command in deploy/monitoring/README.md
+==> running deploy/ingest/install.sh
+deployment.apps/binance-producer created
+deployment.apps/coinbase-producer created
+cronjob.batch/coingecko-poller created
+cronjob.batch/fear-greed-poller created
+==> waiting for deployment/binance-producer in ingest (timeout 300s)
+Waiting for deployment "binance-producer" rollout to finish: 0 of 1 updated replicas are available...
+deployment "binance-producer" successfully rolled out
+==> waiting for deployment/coinbase-producer in ingest (timeout 300s)
+deployment "coinbase-producer" successfully rolled out
+ok  coingecko-poller: first poll done
+ok  fear-greed-poller: first poll done
+ok  PASS binance-producer: 4719 messages sent, 0 to DLQ, 0 delivery errors
+ok  PASS coinbase-producer: 1898 messages sent, 0 to DLQ, 0 delivery errors
+ok  cronjob coingecko-poller present (last success: 2026-12-24T16:14:46Z)
+ok  cronjob fear-greed-poller present (last success: 2026-12-24T16:14:51Z)
+sparkapplication.sparkoperator.k8s.io/stream-bronze created
+configmap/crypto-streaming-env created
+sparkapplication.sparkoperator.k8s.io/stream-ohlcv created
+serviceaccount/cryptopipe-streaming created
+role.rbac.authorization.k8s.io/cryptopipe-streaming created
+rolebinding.rbac.authorization.k8s.io/cryptopipe-streaming created
+sparkapplication.sparkoperator.k8s.io/stream-alerts created
+sparkapplication.sparkoperator.k8s.io/stream-market created
+scheduledsparkapplication.sparkoperator.k8s.io/batch-gold created
+scheduledsparkapplication.sparkoperator.k8s.io/batch-graph created
+scheduledsparkapplication.sparkoperator.k8s.io/batch-ml created
+scheduledsparkapplication.sparkoperator.k8s.io/batch-silver created
+scheduledsparkapplication.sparkoperator.k8s.io/batch-stats created
+ok  deploy done in 527 s (PROFILE=k3s). Next: make smoke
+EXIT 0 after 527 s

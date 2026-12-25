@@ -1,0 +1,14 @@
+sparkapplication.sparkoperator.k8s.io "stream-bronze" deleted from spark namespace
+sparkapplication.sparkoperator.k8s.io "stream-ohlcv" deleted from spark namespace
+sparkapplication.sparkoperator.k8s.io "stream-market" deleted from spark namespace
+sparkapplication.sparkoperator.k8s.io "stream-alerts" deleted from spark namespace
+17:02:21 submitted k3s-1d-4x-large (4 x 1c x 2g+384m, large) args: --kind trades --dates 2025-09-01 --no-bucketed --write-partitions 8
+k3s-1d-4x-large state=COMPLETED wall_s=342 job_time_s=296.0 executors=4 place=large max_running_exec=0 exec_samples_by_host=[]
+17:08:23 submitted k3s-1d-6x-any (6 x 1c x 2g+384m, any) args: --kind trades --dates 2025-09-01 --no-bucketed --write-partitions 8
+k3s-1d-6x-any state=COMPLETED wall_s=310 job_time_s=283.2 executors=6 place=any max_running_exec=0 exec_samples_by_host=[]
+17:13:53 submitted k3s-7d-4x-large (4 x 1c x 2g+384m, large) args: --kind trades --dates 2025-09-01,2025-09-02,2025-09-03,2025-09-04,2025-09-05,2025-09-06,2025-09-07 --no-bucketed --write-partitions 56
+k3s-7d-4x-large state=COMPLETED wall_s=898 job_time_s=876.2 executors=4 place=large max_running_exec=0 exec_samples_by_host=[]
+17:29:12 submitted k3s-7d-6x-any (6 x 1c x 2g+384m, any) args: --kind trades --dates 2025-09-01,2025-09-02,2025-09-03,2025-09-04,2025-09-05,2025-09-06,2025-09-07 --no-bucketed --write-partitions 56
+k3s-7d-6x-any state=COMPLETED wall_s=772 job_time_s=750.9 executors=6 place=any max_running_exec=0 exec_samples_by_host=[]
+SCALING_DONE
+17:42:25 restoring streams

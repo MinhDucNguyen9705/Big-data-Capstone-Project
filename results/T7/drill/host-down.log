@@ -1,0 +1,51 @@
+18:06:52 T+-       setup: crypto-k3s-3 runs: kafka/crypto-brokers-2 monitoring/crypto-monitoring-prometheus-node-exporter-hncxk storage/hdfs-datanode-2 
+18:06:52 T+-       setup: topic tmp.drill-host RF 3 min ISR 2; 900000 records at 1000/s, acks=all, idempotent
+18:07:36 T+-       state: node=True urp(tmp)=0 urp(raw.trades)=0 dn_live=3 dn_dead=0 under_blocks=0 bronze_batch=71 ohlcv=RUNNING attempts=1
+18:08:36 T+0.0     FAULT: power off crypto-k3s-3 (sysrq o: no shutdown, like a host crash)
+18:09:02 T+26.6    ISR shrank on tmp.drill-host
+18:09:34 T+58.1    node crypto-k3s-3 NotReady
+18:09:34 T+58.1    RESULT node NotReady after: 58.1 s
+18:10:54 T+138.1   state: node=Unknown urp(tmp)=6 urp(raw.trades)=12 dn_live=3 dn_dead=0 under_blocks=4 bronze_batch=72 ohlcv=RUNNING attempts=1
+18:12:13 T+217.6   state: node=Unknown urp(tmp)=6 urp(raw.trades)=12 dn_live=3 dn_dead=0 under_blocks=0 bronze_batch=73 ohlcv=RUNNING attempts=1
+18:13:32 T+296.9   state: node=Unknown urp(tmp)=6 urp(raw.trades)=12 dn_live=3 dn_dead=0 under_blocks=0 bronze_batch=76 ohlcv=RUNNING attempts=1
+18:19:16 T+640.0   NameNode declares the DataNode dead
+18:19:16 T+640.0   RESULT DataNode declared dead after: 640.0 s
+18:19:35 T+659.2   state: node=Unknown urp(tmp)=6 urp(raw.trades)=12 dn_live=2 dn_dead=1 under_blocks=10867 bronze_batch=81 ohlcv=RUNNING attempts=1
+18:19:37 T+661.3   RESULT under-replicated blocks (host down): 10869
+18:20:57 T+741.6   state: node=Unknown urp(tmp)=6 urp(raw.trades)=12 dn_live=2 dn_dead=1 under_blocks=11078 bronze_batch=82 ohlcv=RUNNING attempts=1
+18:20:57 T+741.6   starting crypto-k3s-3 again
+18:21:47 T+791.0   node crypto-k3s-3 Ready
+18:21:47 T+791.1   RESULT host back: node Ready after: 791.0 s
+18:22:31 T+835.3   broker 2 Ready
+18:22:31 T+835.3   RESULT broker 2 Ready after: 835.3 s
+18:22:37 T+841.5   ISR full on raw.trades
+18:22:37 T+841.5   RESULT raw.trades ISR full after: 841.5 s
+18:22:40 T+844.3   3 live DataNodes
+18:22:40 T+844.4   RESULT 3 DataNodes live after: 844.4 s
+18:52:41 T+2645.2  TIMEOUT after 1800s waiting for: 0 under-replicated blocks
+18:52:41 T+2645.3  RESULT 0 under-replicated blocks after: 2645.2 s
+18:52:41 T+2645.3  producer: 900000 records sent, 999.980000 records/sec (0.19 MB/sec), 157.96 ms avg latency, 30056.00 ms max latency, 6 ms 50th, 10 ms 95th, 3549 ms 99th, 27663 ms 99.9th.
+18:52:46 T+2650.9  RESULT records acknowledged / in topic: 900000 / 900000
+18:52:46 T+2650.9  RESULT messages lost: 0
+18:52:47 T+2650.9  RESULT producer error lines: 0
+18:52:47 T+2650.9  RESULT producer latency: 157.96 ms avg latency, 30056.00 ms max latency
+18:52:47 T+2651.6  RESULT live producers' delivery errors: 0 during the drill
+18:52:48 T+2652.0  RESULT streams after: bronze RUNNING attempts=1, ohlcv RUNNING attempts=1, market RUNNING attempts=1, alerts RUNNING attempts=1
+18:53:27 T+2691.2  RESULT bronze raw.trades today: dups|gaps: 0|0
+
+== RESULT (host down (crypto-k3s-3, K3s 3 hosts), 2026-12-24)
+  node NotReady after                58.1 s
+  DataNode declared dead after       640.0 s
+  under-replicated blocks (host down) 10869
+  host back: node Ready after        791.0 s
+  broker 2 Ready after               835.3 s
+  raw.trades ISR full after          841.5 s
+  3 DataNodes live after             844.4 s
+  0 under-replicated blocks after    2645.2 s
+  records acknowledged / in topic    900000 / 900000
+  messages lost                      0
+  producer error lines               0
+  producer latency                   157.96 ms avg latency, 30056.00 ms max latency
+  live producers' delivery errors    0 during the drill
+  streams after                      bronze RUNNING attempts=1, ohlcv RUNNING attempts=1, market RUNNING attempts=1, alerts RUNNING attempts=1
+  bronze raw.trades today: dups|gaps 0|0

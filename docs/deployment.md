@@ -76,12 +76,12 @@ advertises `127.0.0.1:9093`, and the UIs through NodePorts mapped by kind.
 
 **Profiles.**
 
-| | `local` | `local-ha` (team VM) | `lite` | `cloud` (not run yet) |
-|---|---|---|---|---|
-| Nodes | 1 control plane + 2 workers | same as local | 1 + 1 | managed node pools |
-| Kafka | 1 dual-role node, RF 1 | 3 brokers, RF 3, `min.insync.replicas=2` | 1 node | 3 nodes, RF 3, `min.insync.replicas=2` |
-| HDFS | 1 NameNode, 2 DataNodes, replication 1 | 1 NameNode, 3 DataNodes, replication 3 | 1 DataNode | 3 DataNodes, replication 3 |
-| Images | `kind_load` | `kind_load` | `kind_load` | registry |
+| | `local` | `local-ha` (team VM) | `lite` | `cloud` (not run yet) | `k3s` (T7, 3 hosts) |
+|---|---|---|---|---|---|
+| Nodes | 1 control plane + 2 workers | same as local | 1 + 1 | managed node pools | crypto-vm + 2 e2-standard-2 VMs (`make k3s-up`) |
+| Kafka | 1 dual-role node, RF 1 | 3 brokers, RF 3, `min.insync.replicas=2` | 1 node | 3 nodes, RF 3, `min.insync.replicas=2` | as local-ha, one broker per host |
+| HDFS | 1 NameNode, 2 DataNodes, replication 1 | 1 NameNode, 3 DataNodes, replication 3 | 1 DataNode | 3 DataNodes, replication 3 | as local-ha, one DataNode per host |
+| Images | `kind_load` | `kind_load` | `kind_load` | registry | `k3s_load` (import into each node) |
 
 **Resource requests (local profile, platform only).** Limits in parentheses. The sample SparkApplication adds
 2 cores and 2 × 1.4 GiB (1 GiB heap + 384 MiB overhead) while it runs.
@@ -108,7 +108,7 @@ The follow-up audit uses Python 3.11 / Java 17 / Spark 3.5, actual promtool 3.2.
 kubeconform 0.6.7 (including Spark Operator 2.5.2 schemas). Loki 3.7.0 and Alloy 1.9.2 also pass their native
 configuration validators. Container builds, live Cassandra/HDFS and the full VM rehearsal still require A's
 environment; these offline checks do not certify runtime deployment.
-Latest full suite on main (2026-12-23): 389 passed, 2 skipped. Audit result (2026-12-20): 324 unit tests passed,
+Latest full suite (2026-12-24, branch final/T7-k3s): 400 passed, 2 skipped. Audit result (2026-12-20): 324 unit tests passed,
 9 GraphFrames tests skipped without its JAR, 3 cluster tests deselected; the E suite has 46 passing tests including actual promtool cases. Helm/kubeconform validated 105
 resources with zero invalid/errors/skips. Ruff lint/format and native Loki/Alloy configuration checks passed.
 
