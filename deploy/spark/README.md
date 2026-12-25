@@ -10,6 +10,7 @@ below are for applying one at a time.
 | `stream-ohlcv.yaml` | `stream_ohlcv` | SparkApplication | always on, 10-s trigger | Cassandra `ohlcv_1m`, `latest_price`; gold `ohlcv_1m`; dedupe handoff |
 | `speed/stream-market.yaml` | `stream_market` | SparkApplication | always on | Cassandra `top_movers` (complete mode); 5-min volatility Parquet under `_preview/volatility_5m` |
 | `speed/stream-alerts.yaml` | `stream_alerts` | SparkApplication | always on | Kafka `alerts`, Cassandra `alerts` |
+| `batch-*.yaml` | with Airflow installed these schedules are **suspended** and only serve as job templates ([../airflow](../airflow/README.md)) | | | |
 | `batch-silver.yaml` | `batch_silver --recent-days 2` | ScheduledSparkApplication | hourly at :20 | silver trades/klines, Hive `silver.trades_bucketed` |
 | `batch-gold.yaml` | `batch_analytics --stage all --write-cassandra --reference-from-kafka` | ScheduledSparkApplication | 00:30 | gold indicators, close matrix, spread, joins; Cassandra `indicators_1h` |
 | `batch-stats.yaml` | `batch_stats --yesterday --write-cassandra --export-serving` | ScheduledSparkApplication | 01:10 | gold `correlations`, Cassandra daily views, serving snapshots |

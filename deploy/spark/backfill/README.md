@@ -4,6 +4,9 @@ Owner: **D (Batch and data)**. One-off jobs that load history into the lake. The
 `make deploy WITH_JOBS=1` (that only picks up the streams and `deploy/spark/batch-*.yaml`, the hourly and nightly schedules):
 apply them by hand, in order, when you want to (re)load data.
 
+**The usual way is now the Airflow DAG `backfill`** ([../../airflow/README.md](../../airflow/README.md)), which runs these
+steps in chunks. The manual steps below still work without Airflow.
+
 Prerequisites: `make cluster-up build-images deploy` (A), so namespace `spark`, the operator, ConfigMaps
 `cryptopipe-env` / `hadoop-conf`, images `cryptopipe-spark` / `cryptopipe-ingest`, the Hive Metastore and the lake folders
 (`hdfs-init-lake`, including `/lake/raw/archive`) exist.

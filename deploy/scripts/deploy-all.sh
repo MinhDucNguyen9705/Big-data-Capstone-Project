@@ -109,6 +109,9 @@ else
   log "skipped Spark pipeline jobs (WITH_JOBS=1 to apply deploy/spark/stream-*.yaml and batch-*.yaml)"
 fi
 
+# 5a. Airflow takes over the batch schedules just applied (about 3 GiB). WITH_AIRFLOW=0 leaves them to the operator.
+if [[ "$WITH_JOBS" == 1 && "${WITH_AIRFLOW:-1}" == 1 && "${WITH_TRINO:-1}" == 1 ]]; then run_if_exists deploy/airflow/install.sh; fi
+
 # 5b. Autoscaling (T1, opt-in): metrics-server + Streamlit HPA; batch dynamic allocation was added at apply time
 if scaling_mode; then bash "$DEPLOY_DIR/scaling/install.sh"; fi
 # 5c. Avro (T5, opt-in): Schema Registry, registered subjects, Avro for the producers and the raw.* streams

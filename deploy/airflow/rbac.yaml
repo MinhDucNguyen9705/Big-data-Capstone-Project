@@ -1,0 +1,36 @@
+# What the DAGs may do in namespace spark: run Spark applications and the archive download pod, read their logs.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: airflow-jobs
+  namespace: spark
+  labels: { app.kubernetes.io/part-of: crypto-pipeline }
+rules:
+  - apiGroups: [sparkoperator.k8s.io]
+    resources: [sparkapplications]
+    verbs: [get, list, watch, create, patch, delete]
+  - apiGroups: [sparkoperator.k8s.io]
+    resources: [sparkapplications/status]
+    verbs: [get]
+  - apiGroups: [sparkoperator.k8s.io]
+    resources: [scheduledsparkapplications]      # the job templates, read only
+    verbs: [get]
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [get, list, watch, create, patch, delete]
+  - apiGroups: [""]
+    resources: [pods/log, events]
+    verbs: [get, list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: airflow-jobs
+  namespace: spark
+  labels: { app.kubernetes.io/part-of: crypto-pipeline }
+subjects:
+  - { kind: ServiceAccount, name: airflow-scheduler, namespace: airflow }   # LocalExecutor: tasks run in the scheduler
+roleRef:
+  kind: Role
+  name: airflow-jobs
+  apiGroup: rbac.authorization.k8s.io

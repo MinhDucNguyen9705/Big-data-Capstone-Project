@@ -38,6 +38,16 @@ spec:
           for: 1m
           labels: {severity: warning}
           annotations: {summary: 'Batch failed or skipped without data: {{ $labels.job }}'}
+        - alert: CryptoDagFailed
+          expr: crypto_dag_success == 0
+          for: 1m
+          labels: {severity: warning}
+          annotations: {summary: 'Airflow DAG failed: {{ $labels.dag }}'}
+        - alert: CryptoDagStale
+          expr: time() - crypto_dag_last_success_timestamp_seconds{dag="silver_hourly"} > 10800
+          for: 5m
+          labels: {severity: warning}
+          annotations: {summary: 'silver_hourly has not succeeded for 3 hours'}
         - alert: CryptoBatchMetricsStale
           expr: time() - push_time_seconds{job="batch_stats"} > 93600
           for: 5m

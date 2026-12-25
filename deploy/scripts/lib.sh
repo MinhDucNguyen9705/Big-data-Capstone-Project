@@ -21,6 +21,7 @@ STRIMZI_CHART_VERSION="1.3.0"
 KAFKA_VERSION="4.3.1"
 KAFKA_IMAGE="quay.io/strimzi/kafka:${STRIMZI_CHART_VERSION}-kafka-${KAFKA_VERSION}"
 SPARK_OPERATOR_CHART_VERSION="2.5.2"
+AIRFLOW_CHART_VERSION="1.22.0"         # Airflow 3.2.2 (deploy/airflow, docker/airflow)
 METRICS_SERVER_CHART_VERSION="3.14.0"   # metrics-server 0.9.0 (T1, deploy/scaling)
 HADOOP_IMAGE="apache/hadoop:3.3.6"
 
