@@ -211,6 +211,10 @@ def create_app(
     async def clusters() -> dict[str, Any]:
         return await cached("clusters", 600, "history", batch.clusters)
 
+    @app.get("/api/analytics/network")
+    async def network() -> dict[str, Any]:
+        return await cached("network", 600, "history", batch.network)
+
     @app.get("/api/analytics/spread/{symbol}")
     async def spread(symbol: str, days: Annotated[int, Query(ge=1, le=7)] = 1) -> dict[str, Any]:
         symbol = tracked(symbol)

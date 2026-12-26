@@ -33,6 +33,18 @@ export type Clusters = {
   coins: { symbol: string; cluster_id: number; mean_log_return: number; volatility: number }[];
 };
 export type Spread = { symbol: string; points: { ts: string; spread_bps: number }[] };
+/** GraphFrames results of the nightly batch_graph job: market graph with PageRank, triangles, correlation groups. */
+export type Network = {
+  date: string | null;
+  assets: { asset: string; pagerank: number; in_degree: number; out_degree: number }[];
+  edges: { src: string; dst: string; exchange: "binance" | "coinbase" | "peg" }[];
+  components: { date: string | null; threshold: number; groups: string[][] };
+  cycles: {
+    date: string | null; checked: number;
+    paths: { path: string; exchange: string; n: number; gross_bps: number; net_bps: number; ts: string }[];
+    hours: { t: string; n: number; gross_bps: number; net_bps: number }[];
+  };
+};
 export type Alert = {
   alert_id: string; symbol: string; type: string; severity: string; value: number; threshold: number; ts: string;
 };
