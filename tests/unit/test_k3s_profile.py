@@ -48,6 +48,46 @@ def test_request_can_be_set_and_manifest_values_win():
     assert _transform(app, "--request", "750m")["spec"]["executor"]["coreRequest"] == "750m"
 
 
+PLACED = [("stream-ohlcv.yaml", "crypto-k3s-2"), ("speed/stream-market.yaml", "crypto-k3s-3")]
+
+
+@pytest.mark.parametrize(("path", "node"), PLACED)
+def test_default_executor_placement(path, node):
+    out = _transform(yaml.safe_load((SPARK / path).read_text()))
+    assert out["spec"]["executor"]["nodeSelector"] == {"kubernetes.io/hostname": node}
+    assert "nodeSelector" not in out["spec"].get("driver", {})  # drivers stay where the scheduler puts them
+
+
+@pytest.mark.parametrize("path", ["stream-bronze.yaml", "speed/stream-alerts.yaml", "batch-gold.yaml"])
+def test_other_jobs_are_not_placed(path):
+    out = _transform(yaml.safe_load((SPARK / path).read_text()))
+    spec = out["spec"]["template"] if out["kind"] == "ScheduledSparkApplication" else out["spec"]
+    assert "nodeSelector" not in spec["executor"]
+
+
+def test_executor_hosts_can_be_set_or_turned_off_and_manifest_wins():
+    app = {"kind": "SparkApplication", "metadata": {"name": "a"}, "spec": {"executor": {}}}
+    out = _transform(app, K3S_EXECUTOR_HOSTS="a=n1,b=n2")
+    assert out["spec"]["executor"]["nodeSelector"] == {"kubernetes.io/hostname": "n1"}
+    out = _transform(app, "--executor-hosts", "a=n3")
+    assert out["spec"]["executor"]["nodeSelector"]["kubernetes.io/hostname"] == "n3"
+    ohlcv = yaml.safe_load((SPARK / "stream-ohlcv.yaml").read_text())
+    assert "nodeSelector" not in _transform(ohlcv, K3S_EXECUTOR_HOSTS="")["spec"]["executor"]
+    ohlcv["spec"]["executor"]["nodeSelector"] = {"pool": "x"}
+    assert _transform(ohlcv)["spec"]["executor"]["nodeSelector"] == {"pool": "x"}
+
+
+def test_bad_executor_hosts_fail():
+    out = subprocess.run([sys.executable, str(K3S / "spark_requests.py"), "--executor-hosts", "stream-ohlcv"],
+                         input="{}", capture_output=True, text=True)  # fmt: skip
+    assert out.returncode != 0 and "not <app>=<node>" in out.stderr
+
+
+def test_batch_gold_executor_has_one_task_slot():
+    spec = yaml.safe_load((SPARK / "batch-gold.yaml").read_text())["spec"]["template"]["executor"]
+    assert (spec["cores"], str(spec["coreLimit"]), spec["memoryOverhead"]) == (1, "1", "4g")
+
+
 def test_lists_other_kinds_and_server_fields():
     live = {"kind": "SparkApplication", "metadata": {"name": "x", "resourceVersion": "7", "uid": "u"},
             "spec": {}, "status": {"state": "RUNNING"}}  # fmt: skip

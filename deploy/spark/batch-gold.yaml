@@ -74,8 +74,11 @@ spec:
         operator: Exists
         effect: NoSchedule
       instances: 1
-      cores: 2
-      coreLimit: '2'
+      # One task slot: the pandas indicator step holds one symbol's whole 1m history at a time, and two at once
+      # (cores: 2) were OOMKilled at 3g + 4g once silver/klines reached 2023-10 -> now (~1.66M bars per symbol,
+      # 2026-12-25). One core keeps the peak to one symbol; the other stages take longer.
+      cores: 1
+      coreLimit: '1'
       memory: 3g
       memoryOverhead: 4g  # D2's per-symbol pandas step (EMA/RSI over ~1M 1m bars) OOMKilled with 1g
       envFrom:

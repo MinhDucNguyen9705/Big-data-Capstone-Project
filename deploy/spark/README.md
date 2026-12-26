@@ -22,6 +22,8 @@ below are for applying one at a time.
 Run any schedule once, or with other arguments: `make batch-run JOB=<name> [ARGS="..."] [WAIT=1]` (examples in each
 manifest's header). With `WITH_SCALING=1`, batch-silver (1–4 executors) and batch-gold (1–2) use dynamic allocation.
 Multi-day silver rebuilds need `--write-partitions` and more shuffle partitions ([deploy/README.md](../README.md), Autoscaling).
+The batch-gold executor has one core (3g + 4g): its pandas indicator step holds one symbol's whole 1m history, and two
+symbols at once were OOMKilled once silver/klines covered 2023-10 to now (T9).
 The streams use the image tag `cryptopipe-spark:dev`, the schedules `:latest`; `make build-images` tags both.
 
 ## Speed layer: bronze and OHLCV
