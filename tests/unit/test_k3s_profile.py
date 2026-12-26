@@ -48,7 +48,11 @@ def test_request_can_be_set_and_manifest_values_win():
     assert _transform(app, "--request", "750m")["spec"]["executor"]["coreRequest"] == "750m"
 
 
-PLACED = [("stream-ohlcv.yaml", "crypto-k3s-2"), ("speed/stream-market.yaml", "crypto-k3s-3")]
+PLACED = [
+    ("stream-ohlcv.yaml", "crypto-k3s-2"),
+    ("speed/stream-market.yaml", "crypto-k3s-3"),
+    ("speed/stream-alerts.yaml", "crypto-k3s-3"),
+]
 
 
 @pytest.mark.parametrize(("path", "node"), PLACED)
@@ -58,7 +62,7 @@ def test_default_executor_placement(path, node):
     assert "nodeSelector" not in out["spec"].get("driver", {})  # drivers stay where the scheduler puts them
 
 
-@pytest.mark.parametrize("path", ["stream-bronze.yaml", "speed/stream-alerts.yaml", "batch-gold.yaml"])
+@pytest.mark.parametrize("path", ["stream-bronze.yaml", "batch-gold.yaml"])
 def test_other_jobs_are_not_placed(path):
     out = _transform(yaml.safe_load((SPARK / path).read_text()))
     spec = out["spec"]["template"] if out["kind"] == "ScheduledSparkApplication" else out["spec"]

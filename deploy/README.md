@@ -91,8 +91,8 @@ What the profile changes, all at deploy time (the manifests stay as they are):
   claim all host CPUs, real nodes do not, and the 4 streams alone would reserve 8 CPUs for about 5.6 cores of use.
 * The agents carry a `PreferNoSchedule` taint: pods prefer crypto-vm, the small hosts take the one-per-host pods and
   overflow executors. `SECURE=1` is refused with this profile (no `-secure` overlay for K3s yet).
-* The same filter pins two stream executors to the small hosts (T9): `stream-ohlcv` on crypto-k3s-2 and
-  `stream-market` on crypto-k3s-3 (`K3S_EXECUTOR_HOSTS="<app>=<node> ..."` to change, empty for none). Trino, Airflow,
+* The same filter pins three stream executors to the small hosts (T9, T12): `stream-ohlcv` on crypto-k3s-2,
+  `stream-market` and `stream-alerts` on crypto-k3s-3 (`K3S_EXECUTOR_HOSTS="<app>=<node> ..."` to change, empty for none). Trino, Airflow,
   the API and the web app all land on crypto-vm; with every stream executor there too, the 3g + 4g `batch-gold`
   executor fit no node and stayed Pending, which also held Airflow's one `spark_heavy` slot (2026-12-25). Moving the two
   executors (about 2.2 GiB each) frees room for it. Drivers are not placed.

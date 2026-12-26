@@ -14,13 +14,15 @@ ScheduledSparkApplication (its spec.template) it sets driver.coreRequest and exe
 K3S_CORE_REQUEST or --request to change) unless the manifest sets them. `cores` (task slots per executor) is kept,
 and the CPU limit is not set, so a pod can still use a whole core when the node has it free.
 
-Executor placement (T9): K3S_EXECUTOR_HOSTS (or --executor-hosts) lists `<app>=<node>` pairs, space or comma
+Executor placement (T9, T12): K3S_EXECUTOR_HOSTS (or --executor-hosts) lists `<app>=<node>` pairs, space or comma
 separated; each named SparkApplication gets executor.nodeSelector kubernetes.io/hostname=<node>, unless the manifest
-sets an executor nodeSelector. Default: stream-ohlcv on crypto-k3s-2 and stream-market on crypto-k3s-3 (the
-K3S_AGENTS defaults of up.sh); an empty value places nothing. Why: Trino, Airflow, the API and the web app all land
-on crypto-vm, and with every stream executor there too the 3g + 4g batch-gold executor fit no node and stayed
-Pending (2026-12-25). Moving two stream executors (2.2 GiB each) frees room for it on crypto-vm. The small hosts
-carry the PreferNoSchedule taint, so without a nodeSelector the scheduler keeps putting the executors on crypto-vm.
+sets an executor nodeSelector. Default: stream-ohlcv on crypto-k3s-2, stream-market and stream-alerts on
+crypto-k3s-3 (the K3S_AGENTS defaults of up.sh); an empty value places nothing. Why: Trino, Airflow, the API and the
+web app all land on crypto-vm, and with every stream executor there too the 3g + 4g batch-gold executor fit no node
+and stayed Pending (2026-12-25). Moving two stream executors (2.2 GiB each) freed room for it on crypto-vm; after
+the stream-ohlcv driver got 512m more (T12) it was 300 Mi short again, so stream-alerts' executor (2.5 GiB) moves
+too. The small hosts carry the PreferNoSchedule taint, so without a nodeSelector the scheduler keeps putting the
+executors on crypto-vm.
 Other objects pass through unchanged. Standard library only (runs with the system python3).
 """
 
@@ -34,7 +36,7 @@ import sys
 SPARK_KINDS = ("SparkApplication", "ScheduledSparkApplication")
 # As in deploy/scaling/dynamic_allocation.py: drop what the server owns from a live object.
 SERVER_FIELDS = ("resourceVersion", "uid", "creationTimestamp", "generation", "managedFields", "selfLink")
-DEFAULT_EXECUTOR_HOSTS = "stream-ohlcv=crypto-k3s-2 stream-market=crypto-k3s-3"
+DEFAULT_EXECUTOR_HOSTS = "stream-ohlcv=crypto-k3s-2 stream-market=crypto-k3s-3 stream-alerts=crypto-k3s-3"
 HOSTNAME_LABEL = "kubernetes.io/hostname"
 
 
