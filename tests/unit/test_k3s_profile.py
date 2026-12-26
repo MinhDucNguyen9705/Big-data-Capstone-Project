@@ -88,6 +88,23 @@ def test_batch_gold_executor_has_one_task_slot():
     assert (spec["cores"], str(spec["coreLimit"]), spec["memoryOverhead"]) == (1, "1", "4g")
 
 
+STREAMS = ["stream-ohlcv.yaml", "stream-bronze.yaml", "speed/stream-market.yaml", "speed/stream-alerts.yaml"]
+
+
+@pytest.mark.parametrize("path", STREAMS)
+def test_stream_drivers_cap_the_ui_history(path):
+    # A micro-batch every few seconds grows the driver's UI store; with the defaults (1,000 SQL executions) the
+    # stream-ohlcv driver reached its memory limit every 1-2 h (T12).
+    conf = yaml.safe_load((SPARK / path).read_text())["spec"]["sparkConf"]
+    for key in ("spark.sql.ui.retainedExecutions", "spark.ui.retainedJobs", "spark.ui.retainedStages"):
+        assert int(conf[key]) <= 100
+
+
+def test_stream_ohlcv_driver_has_headroom():
+    driver = yaml.safe_load((SPARK / "stream-ohlcv.yaml").read_text())["spec"]["driver"]
+    assert (driver["memory"], driver["memoryOverhead"]) == ("1g", "1g")
+
+
 def test_lists_other_kinds_and_server_fields():
     live = {"kind": "SparkApplication", "metadata": {"name": "x", "resourceVersion": "7", "uid": "u"},
             "spec": {}, "status": {"state": "RUNNING"}}  # fmt: skip
