@@ -52,7 +52,7 @@ kubectl get sparkapplications -n spark
 kubectl logs -n spark -f stream-ohlcv-driver
 ```
 
-Each application uses 1 driver and 1 executor. The two together need about 5 GiB JVM heap plus overhead;
+Each application uses 1 driver and 1 executor. The stream drivers keep only 100 SQL executions, jobs and stages in their UI store (`spark.sql.ui.retainedExecutions` and friends): with the defaults (1,000) a micro-batch every few seconds slowly filled the stream-ohlcv driver until it was OOMKilled at its limit every 1-2 h (T12). The two together need about 5 GiB JVM heap plus overhead;
 include Kafka/HDFS/Cassandra/monitoring when budgeting kind memory. Resource tuning belongs in these YAMLs.
 Connector jars come from `docker/spark/Dockerfile`, never runtime downloads in job code.
 The JSON batch progress log includes query, batch id, input rows, watermark, rows dropped by watermark,

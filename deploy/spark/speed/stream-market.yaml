@@ -25,6 +25,12 @@ spec:
     spark.eventLog.dir: hdfs://hdfs-namenode.storage:8020/spark-events
     spark.ui.prometheus.enabled: "true"
     spark.sql.streaming.metricsEnabled: "true"
+    # A micro-batch every few seconds adds a SQL execution, jobs and stages to the driver's UI store; the defaults
+    # keep 1,000 executions, which slowly filled the stream-ohlcv driver until it was OOMKilled at its 1.5 GiB limit
+    # every 1-2 h (2026-12-26). 100 keeps the UI useful and the driver flat.
+    spark.sql.ui.retainedExecutions: "100"
+    spark.ui.retainedJobs: "100"
+    spark.ui.retainedStages: "100"
   driver:
     labels: { cryptopipe.io/stream-metrics: "true" }
     cores: 1
