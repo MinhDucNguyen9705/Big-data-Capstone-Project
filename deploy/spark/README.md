@@ -4,23 +4,27 @@ Every pipeline job is a manifest here. `make deploy WITH_JOBS=1` applies all of 
 Kafka/HDFS/Cassandra identity under `SECURE=1` (`apply_pipeline_job` in `scripts/lib.sh`); the manual commands
 below are for applying one at a time.
 
+Tables named `bronze.*`, `silver.*`, `gold.*` are Iceberg tables in the catalog `lake` (`CRYPTO_LAKE_FORMAT=iceberg`,
+[deploy/README.md](../README.md), Lake tables); the times are those of the Airflow DAGs, which run the batch jobs.
+
 | Manifest | Job | Kind | When (UTC) | Writes |
 |---|---|---|---|---|
-| `stream-bronze.yaml` | `stream_bronze` | SparkApplication | always on, 1-min trigger | HDFS `bronze/trades`, `bronze/klines` |
+| `stream-bronze.yaml` | `stream_bronze` | SparkApplication | always on, 1-min trigger | Iceberg `bronze.trades`, `bronze.klines` (checkpoint `_checkpoints/stream_bronze_iceberg`) |
 | `stream-ohlcv.yaml` | `stream_ohlcv` | SparkApplication | always on, 10-s trigger | Cassandra `ohlcv_1m`, `latest_price`; gold `ohlcv_1m`; dedupe handoff |
 | `speed/stream-market.yaml` | `stream_market` | SparkApplication | always on | Cassandra `top_movers` (complete mode); 5-min volatility Parquet under `_preview/volatility_5m` |
 | `speed/stream-alerts.yaml` | `stream_alerts` | SparkApplication | always on | Kafka `alerts`, Cassandra `alerts` |
-| `batch-*.yaml` | with Airflow installed these schedules are **suspended** and only serve as job templates ([../airflow](../airflow/README.md)) | | | |
-| `batch-silver.yaml` | `batch_silver --recent-days 2` | ScheduledSparkApplication | hourly at :20 | silver trades/klines, Hive `silver.trades_bucketed` |
-| `batch-gold.yaml` | `batch_analytics --stage all --write-cassandra --reference-from-kafka` | ScheduledSparkApplication | 00:30 | gold indicators, close matrix, spread, joins; Cassandra `indicators_1h` |
-| `batch-stats.yaml` | `batch_stats --yesterday --write-cassandra --export-serving` | ScheduledSparkApplication | 01:10 | gold `correlations`, Cassandra daily views, serving snapshots |
-| `batch-ml.yaml` | `batch_ml --stage all --write-cassandra` | ScheduledSparkApplication | 01:30 | models, gold `ml_predictions`, `coin_clusters`; Cassandra `predictions` |
-| `batch-graph.yaml` | `batch_graph --stage all --recent-days 2` | ScheduledSparkApplication | 01:50 | gold `graph_pagerank`, `arbitrage_cycles`, `graph_components` |
+| `batch-*.yaml` | with Airflow installed these schedules are **suspended** and only serve as job templates ([../airflow](../airflow/README.md)); with `WITH_AIRFLOW=0` the operator runs them at their own `schedule` (00:30, 01:10, 01:30, 01:50) | | | |
+| `batch-silver.yaml` | `batch_silver --recent-days 2` | ScheduledSparkApplication | `silver_hourly` at :20; first step of `gold_nightly` | Iceberg `silver.trades`, `silver.klines`; Hive `silver.trades_bucketed` |
+| `batch-gold.yaml` | `batch_analytics --stage all --write-cassandra --reference-from-kafka` | ScheduledSparkApplication | `gold_nightly` 00:30, after silver and its checks | Iceberg `gold.indicators_1m/1h`, `close_matrix_1h`, `spread_1m`, joins; Cassandra `indicators_1h` |
+| `batch-stats.yaml` | `batch_stats --yesterday --write-cassandra --export-serving` | ScheduledSparkApplication | `gold_nightly`, after gold | Iceberg `gold.correlations` and the statistics tables, Cassandra daily views, Streamlit snapshots |
+| `batch-ml.yaml` | `batch_ml --stage all --write-cassandra` | ScheduledSparkApplication | `gold_nightly`, after gold | models, Iceberg `gold.ml_predictions`, `coin_clusters`; Cassandra `predictions` |
+| `batch-graph.yaml` | `batch_graph --stage all --recent-days 2` | ScheduledSparkApplication | `gold_nightly`, after gold | Iceberg `gold.graph_pagerank`, `arbitrage_cycles`, `graph_components` |
 | `udf-benchmark.yaml` | `udf_benchmark` | ScheduledSparkApplication, suspended | on demand (`make batch-run JOB=udf-benchmark`) | timings JSON under `_dev/b/udf_benchmark/` |
-| `backfill/*.yaml` | archive download, `batch_load_archive`, silver rebuild, `profile` | Job / SparkApplication | by hand | raw, bronze archive, silver ([backfill/README.md](backfill/README.md)) |
+| `backfill/*.yaml` | archive download, `batch_load_archive`, silver rebuild, `profile` | Job / SparkApplication | by hand, or the `backfill` DAG | raw CSV, Iceberg `bronze.archive_*`, silver ([backfill/README.md](backfill/README.md)) |
 
-Run any schedule once, or with other arguments: `make batch-run JOB=<name> [ARGS="..."] [WAIT=1]` (examples in each
-manifest's header). With `WITH_SCALING=1`, batch-silver (1–4 executors) and batch-gold (1–2) use dynamic allocation.
+In `gold_nightly` stats, ML and graph share Airflow's single `spark_heavy` slot with the hourly silver runs, so they
+start one after another once gold is done, not at fixed times. Run any job once, or with other arguments:
+`make batch-run JOB=<name> [ARGS="..."] [WAIT=1]` (examples in each manifest's header). With `WITH_SCALING=1`, batch-silver (1–4 executors) and batch-gold (1–2) use dynamic allocation.
 Multi-day silver rebuilds need `--write-partitions` and more shuffle partitions ([deploy/README.md](../README.md), Autoscaling).
 The batch-gold executor has one core (3g + 4g): its pandas indicator step holds one symbol's whole 1m history, and two
 symbols at once were OOMKilled once silver/klines covered 2023-10 to now (T9).

@@ -6,9 +6,10 @@ Kubernetes manifests, Helm values and scripts for the whole platform. Owner: **A
 
 ```bash
 make cluster-up        # kind cluster + namespaces + shared ConfigMap + Strimzi and spark-operator
-make build-images      # cryptopipe-spark (+ :dev), -ingest, -hive and -serving images, loaded into kind
+make build-images      # cryptopipe-spark (+ :dev), -ingest, -hive, -serving, -airflow, -api and -web, loaded into kind
 make deploy            # Kafka + topics, HDFS + lake folders, Hive Metastore, History Server, Cassandra, monitoring,
-                       # in-cluster producers; flags below add the Spark jobs, Streamlit, Loki, scaling, Avro, security
+                       # in-cluster producers, Trino, the web API + Redis and the web app; flags below add the Spark
+                       # jobs (and Airflow with them), Streamlit, Loki, scaling, Avro, security
 make smoke             # PASS/FAIL/SKIP table: nodes, pods, topics, HDFS, Spark sample job, Cassandra
 make port-forward      # NameNode UI, History Server, Spark driver UI, Grafana
 make cluster-down      # delete the local kind cluster (asks first; YES=1 to skip)
@@ -31,8 +32,8 @@ make smoke
 
 | Flag | Adds |
 |---|---|
-| `WITH_JOBS=1` | the four streams (`spark/stream-*.yaml`, `spark/speed/stream-*.yaml`) and the batch schedules (`spark/batch-*.yaml`) |
-| `WITH_AIRFLOW=0`, `WITH_WEB=0` | leave out Airflow (the operator then runs the batch schedules), or the web API and web app |
+| `WITH_JOBS=1` | the four streams (`spark/stream-*.yaml`, `spark/speed/stream-*.yaml`), the batch templates (`spark/batch-*.yaml`) and Airflow, which suspends those schedules and runs the batch jobs as DAGs ([airflow/README.md](airflow/README.md)) |
+| `WITH_TRINO=0`, `WITH_AIRFLOW=0`, `WITH_WEB=0` | leave out Trino (Airflow then too: its quality checks are Trino SQL), Airflow (the operator then runs the batch schedules), or the web API and web app |
 | `WITH_SERVING=1` | the Streamlit `market-app` in namespace `serving` (read by `monitoring/install.sh`) |
 | `WITH_LOGGING=1` | Loki + Alloy, queried from Grafana |
 | `WITH_SCALING=1` | metrics-server, the Streamlit HPA, Spark dynamic allocation for batch-silver/gold (below) |
@@ -108,16 +109,18 @@ bronze, no stream restart.
 | Kafka bootstrap | `crypto-kafka-bootstrap.kafka:9092` | `127.0.0.1:9092` (NodePort 30092; broker 0 is advertised as `127.0.0.1:9093`) |
 | HDFS | `hdfs://hdfs-namenode.storage:8020` | NameNode UI `http://localhost:9870` (NodePort 30870) |
 | Lake root | `hdfs://hdfs-namenode.storage:8020/lake` | n/a |
+| Iceberg catalog `lake` (bronze, silver, gold tables) | Spark `lake.<namespace>.<table>`, Trino `lake.<namespace>.<table>`; metadata in the Hive Metastore, files under `/lake/warehouse/<namespace>.db/` | through Trino |
 | Trino (read only, no login) | `trino.query:8080` | `kubectl -n query port-forward svc/trino 8080` |
 | Airflow (user `admin`, password in Secret `airflow-secrets`) | `airflow-api-server.airflow:8080` | `kubectl -n airflow port-forward svc/airflow-api-server 8081:8080` ([airflow/README.md](airflow/README.md)) |
 | Hive Metastore (A3) | `thrift://hive-metastore.storage:9083`, warehouse `hdfs:///lake/warehouse` | n/a ([hive/README.md](hive/README.md)) |
 | Spark event logs | `hdfs://hdfs-namenode.storage:8020/spark-events` | History Server `http://localhost:18080` (NodePort 31808) |
 | Grafana (E) | | `http://localhost:3000` (NodePort 30300) |
-| Web app | `crypto-web.serving:8080` | `make port-forward`, then `http://localhost:8088` |
+| Web app | `crypto-web.serving:8080` (nginx; `/api` is proxied to the web API) | `make port-forward`, then `http://localhost:8088` |
+| Web API (FastAPI, Redis cache `redis.serving:6379`) | `crypto-api.serving:8000` | through the web app at `http://localhost:8088/api/...` ([api/README.md](api/README.md)) |
 | Streamlit app (E, `WITH_SERVING=1`) | `market-app.serving:8501` | `kubectl -n serving port-forward svc/market-app 8501:8501`, then `http://localhost:8501` |
 | Schema Registry (`WITH_AVRO=1`) | `http://schema-registry.kafka:8080/apis/ccompat/v7` | n/a |
 | Spark images | `cryptopipe-spark:<git-sha>`, `:latest`; the streams run `:dev` (also tagged by `build-images`) | |
-| Ingest, Hive, serving images | `cryptopipe-{ingest,hive,serving}:<git-sha>` and `:latest` | |
+| Ingest, Hive, serving, Airflow, API, web images | `cryptopipe-{ingest,hive,serving,airflow,api,web}:<git-sha>` and `:latest` | |
 
 Names follow `cryptopipe.config.Settings` / [common/cryptopipe-env.yaml](common/cryptopipe-env.yaml) exactly (short form `<svc>.<namespace>`). Do not mix in
 `hdfs-namenode.storage.svc`: Hadoop treats a different authority as a different file system ("Wrong FS").
@@ -138,6 +141,13 @@ Desktop's IPv6 forwarding to kind hangs (librdkafka reports `Broker transport fa
   create topics by hand (`auto.create.topics.enable=false`).
 * **Lake folders** are generated from `contracts.LAKE_PATHS` by [hdfs/gen_lake_dirs.py](hdfs/gen_lake_dirs.py) and
   created by the `hdfs-init-lake` Job, owned by `spark`, mode 775.
+* **Lake tables:** on the cluster `CRYPTO_LAKE_FORMAT=iceberg` (ConfigMaps `cryptopipe-env` and `stream-config`): the
+  bronze, silver and gold tables of `contracts.ICEBERG_TABLES` are Iceberg tables in the catalog `lake`
+  (`conf/spark-defaults.conf`), partitioned by `date`, one atomic snapshot per write. Jobs name a table by its
+  contract path through `cryptopipe.common.lake` and do not see the format. Still plain files: `raw/archive` (CSV),
+  `quarantine/*`, checkpoints, models, `gold/ohlcv_1m` and the stream handoff. Tests, `--local` and a job run with
+  another `--lake-root` use Parquet folders. `iceberg_maintenance` (Airflow, 03:00) compacts small files and expires
+  snapshots.
 * **Spark jobs** run in namespace `spark` with ServiceAccount `spark` (created by the spark-operator chart). Copy
   [spark/examples/hdfs-check.yaml](spark/examples/) to `deploy/spark/stream-*.yaml` (C) or `batch-*.yaml` (D);
   entrypoints are `local:///opt/cryptopipe/jobs/<name>.py` (one per `cryptopipe.jobs.JOBS` entry). Cluster defaults
@@ -174,9 +184,11 @@ Desktop's IPv6 forwarding to kind hangs (librdkafka reports `Broker transport fa
   `CRYPTO_KAFKA_VALUE_FORMAT=avro` on `stream-bronze` / `stream-ohlcv` first, then on the two producers. Pollers,
   `ref.*`, `alerts` and batch jobs stay JSON; the stream decoder passes JSON already in the topics through. Back
   to JSON: `bash deploy/schema-registry/disable-avro.sh` (producers first, streams after a drain). PLAINTEXT only.
-* **Batch schedules (A4):** copy [spark/examples/batch-template.yaml](spark/examples/batch-template.yaml); start each job
-  with `cryptopipe.common.orchestration.check_inputs` (missing input = logged skip, exit 0); rerun or backfill any
-  schedule with `make batch-run JOB=<name> [ARGS="..."] [WAIT=1]`.
+* **Batch jobs (A4):** copy [spark/examples/batch-template.yaml](spark/examples/batch-template.yaml); start each job
+  with `cryptopipe.common.orchestration.check_inputs` (missing input = logged skip, exit 0). The
+  `ScheduledSparkApplication`s in `spark/batch-*.yaml` are the job definitions: with Airflow (the default) they stay
+  suspended and every DAG task submits a copy of their template, so memory and cores are changed there. Rerun any job
+  with `make batch-run JOB=<name> [ARGS="..."] [WAIT=1]`; load history with the `backfill` DAG.
 * **Persistent catalog (D):** jobs that need Hive tables (`saveAsTable`, `bucketBy`, `ANALYZE TABLE` for CBO) add
   the three sparkConf lines from [hive/README.md](hive/README.md); everything else keeps Spark's in-memory catalog.
 * **Install scripts:** `deploy/cassandra/install.sh`, `deploy/monitoring/install.sh` and `deploy/ingest/install.sh`
@@ -192,6 +204,10 @@ Desktop's IPv6 forwarding to kind hangs (librdkafka reports `Broker transport fa
 | Hadoop (HDFS) | `apache/hadoop:3.3.6` | `scripts/lib.sh`, `hdfs/base/*.yaml` |
 | Spark | 3.5.9, Scala 2.12, Java 17, Python 3.11 | `docker/spark/Dockerfile` |
 | Hive Metastore | `apache/hive:3.1.3` + PostgreSQL JDBC 42.7.4 (`cryptopipe-hive`), catalog in `postgres:16-alpine` | `docker/hive/Dockerfile`, `hive/*.yaml` |
+| Iceberg | 1.10.2 (`iceberg-spark-runtime-3.5_2.12`) | `docker/spark/jars.txt` |
+| Trino | `trinodb/trino:484` | `trino/trino.yaml` |
+| Airflow | 3.2.2 (`apache/airflow:3.2.2-python3.12`), Helm chart 1.22.0 | `docker/airflow/Dockerfile`, `scripts/lib.sh` |
+| Web API cache, web app | `redis:7.4-alpine`; Node 20 build, `nginx-unprivileged:1.28-alpine` | `api/redis.yaml`, `docker/web/Dockerfile` |
 
 ## Troubleshooting
 
@@ -215,6 +231,10 @@ Desktop's IPv6 forwarding to kind hangs (librdkafka reports `Broker transport fa
 | Multi-day `batch_silver` rebuild: executors OOMKilled (exit 137) | several dates in one write task, or 8 shuffle partitions for tens of millions of rows | `--write-partitions` and `spark.sql.shuffle.partitions` of about 8 x days (Autoscaling bullet above) |
 | `make smoke` fails "pods spark not ready" after the kind nodes were stopped and started | dead executor pods (`Unknown`/`Error`) of the stream attempts before the stop | `make vm-start` removes them (on any cluster), or `kubectl -n spark delete pod <those pods>`; the streams restart by themselves |
 | A schedule fires at once after `make deploy WITH_JOBS=1` or un-suspending it | spark-operator starts a missed run (catch-up) | expected; check free memory before re-applying schedules next to a heavy job |
+| Airflow task waits for hours, its executor `Pending` (`Insufficient memory`), the other DAGs queue behind it | the one `spark_heavy` slot is held by a job whose executor fits no node (batch-gold: 3g + 4g) | `PROFILE=k3s` moves two stream executors off crypto-vm (`K3S_EXECUTOR_HOSTS`, T9); elsewhere free memory or stop Trino for the run |
+| batch-gold executor OOMKilled (exit 137) in the indicator step | the pandas EMA/RSI step holds a symbol's whole 1m history; more history (a klines backfill) means more memory | the executor has 1 core, so one symbol at a time (T9); more history needs more `memoryOverhead` |
+| `check_silver` fails "newest trade is at most 2 hours old" | bronze is still catching up from Kafka (after a stream restart or a new checkpoint) | expected; the next hourly run passes once bronze is current |
+| Airflow task fails `failed to submit spark application`, `timeout of 10000 ms ... 10.43.0.1:443` | the spark-operator runs spark-submit with a 100m CPU request; on a CPU-saturated node the JVM starts too slowly | transient: the task's retry submits again |
 
 Sizing for the local profile (requests ~1.3 CPU, ~4 GiB; per-workload table): see
 [docs/deployment.md](../docs/deployment.md). Measured on an 8 GB / 12 CPU Docker Desktop VM:
