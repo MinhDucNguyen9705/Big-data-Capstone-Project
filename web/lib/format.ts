@@ -9,6 +9,9 @@ export const pricePrecision = (value: number) => (value >= 10 ? 2 : value >= 1 ?
 export const compact = (value: number | null | undefined, prefix = "$") =>
   value == null ? "–" : prefix + value.toLocaleString("en-US", { notation: "compact", maximumFractionDigits: 2 });
 
+export const signedUsd = (value: number) => `${value > 0 ? "+" : value < 0 ? "−" : ""}${compact(Math.abs(value))}`;
+export const count = (value: number | null | undefined) => (value == null ? "–" : Math.round(value).toLocaleString("en-US"));
+
 export const signed = (value: number, digits = 2) =>
   `${value > 0 ? "+" : value < 0 ? "−" : ""}${Math.abs(value).toFixed(digits)}`;
 

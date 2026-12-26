@@ -1,12 +1,12 @@
 "use client";
 import {
-  CandlestickSeries, ColorType, CrosshairMode, HistogramSeries, LineSeries, createChart,
+  CandlestickSeries, ColorType, CrosshairMode, HistogramSeries, LineSeries, createChart, createTextWatermark,
   type IChartApi, type ISeriesApi, type SeriesType, type UTCTimestamp,
 } from "lightweight-charts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SECONDS, get, type Bar, type Candles, type Exchange, type Interval } from "@/lib/api";
 import { applyPrice, mergeBars } from "@/lib/bars";
-import { compact, price, pricePrecision, signed, utc } from "@/lib/format";
+import { compact, count, price, pricePrecision, signed, utc } from "@/lib/format";
 import { bollinger, ema, rsi, sma, type Series } from "@/lib/indicators";
 import { live } from "@/lib/live";
 import { css, useTheme } from "@/lib/theme";
@@ -16,6 +16,7 @@ export const OVERLAYS = [
   { id: "ema50", label: "EMA 50", color: "--s2" },
   { id: "bb", label: "Bollinger 20", color: "--s3" },
   { id: "rsi", label: "RSI 14", color: "--s1" },
+  { id: "trades", label: "Trades", color: "--axis" },
 ] as const;
 export type Overlay = (typeof OVERLAYS)[number]["id"];
 
@@ -98,6 +99,8 @@ export function CandleChart({ symbol, interval, exchange, overlays }: {
       }),
       volume: c.addSeries(HistogramSeries, { priceFormat: { type: "volume" }, priceLineVisible: false, lastValueVisible: false, color: css("--axis") }, 1),
     };
+    if (want.includes("trades"))
+      s.trades = c.addSeries(HistogramSeries, { priceFormat: { type: "volume" }, priceLineVisible: false, lastValueVisible: false, color: css("--axis") }, 2);
     if (want.includes("sma20")) s.sma20 = line("--s1");
     if (want.includes("ema50")) s.ema50 = line("--s2");
     if (want.includes("bb")) {
@@ -105,11 +108,15 @@ export function CandleChart({ symbol, interval, exchange, overlays }: {
       s.lower = line("--s3");
     }
     if (want.includes("rsi")) {
-      s.rsi = line("--s1", 2, { autoscaleInfoProvider: () => ({ priceRange: { minValue: 0, maxValue: 100 } }) });
+      s.rsi = line("--s1", c.panes().length, { autoscaleInfoProvider: () => ({ priceRange: { minValue: 0, maxValue: 100 } }) });
       for (const level of [30, 70])
         s.rsi.createPriceLine({ price: level, color: css("--ink-2"), lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: "" });
     }
-    c.panes().forEach((pane, i) => pane.setStretchFactor([6, 1.3, 1.6][i] ?? 1));
+    c.panes().forEach((pane, i) => pane.setStretchFactor([6, 1.3, 1.5, 1.5][i] ?? 1));
+    const names = ["", "Volume", ...(want.includes("trades") ? ["Trades"] : []), ...(want.includes("rsi") ? ["RSI"] : [])];
+    c.panes().forEach((pane, i) => names[i] && createTextWatermark(pane, {
+      horzAlign: "left", vertAlign: "top", lines: [{ text: names[i], color: css("--ink-2"), fontSize: 11, fontFamily: "system-ui, sans-serif" }],
+    }));
     chart.current = c;
     series.current = s;
     c.subscribeCrosshairMove((e) => setHover(e.time === undefined ? null : (e.time as number)));
@@ -159,6 +166,7 @@ export function CandleChart({ symbol, interval, exchange, overlays }: {
     }
     s.candles.setData(data.map((b) => ({ time: time(b.t), open: b.o, high: b.h, low: b.l, close: b.c })));
     s.volume!.setData(data.map((b) => ({ time: time(b.t), value: b.v })));
+    s.trades?.setData(data.map((b) => ({ time: time(b.t), value: b.n })));
     plot("sma20", () => sma(closes, 20));
     plot("ema50", () => ema(closes, 50));
     if (s.upper) {
@@ -192,7 +200,7 @@ export function CandleChart({ symbol, interval, exchange, overlays }: {
             <span>{interval === "1d" ? new Date(shown.t * 1000).toISOString().slice(0, 10) : utc(shown.t)}</span>
             <span>O <b>{price(shown.o)}</b></span><span>H <b>{price(shown.h)}</b></span>
             <span>L <b>{price(shown.l)}</b></span><span>C <b>{price(shown.c)}</b></span>
-            <span><b>{signed(100 * (shown.c / shown.o - 1))}%</b></span><span>Vol <b>{compact(shown.v, "")}</b></span>
+            <span><b>{signed(100 * (shown.c / shown.o - 1))}%</b></span><span>Vol <b>{compact(shown.v, "")}</b> ({compact(shown.q)})</span><span>Trades <b>{count(shown.n)}</b></span>
             {readout.map(([label, color, value]) => <span key={label}><i className="key" style={{ borderColor: `var(${color})` }} />{label} <b>{value}</b></span>)}
           </>
         )}

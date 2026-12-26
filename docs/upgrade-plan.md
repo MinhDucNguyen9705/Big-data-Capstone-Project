@@ -160,6 +160,7 @@ tiếp từ offset cũ của nó.
 | `GET /candles/{symbol}?interval=1m..1d` | Cassandra cho hôm nay, Trino cho lịch sử | hôm nay 5 giây, quá khứ 1 giờ |
 | `GET /analytics/{correlations,spread,clusters}` | Trino | tới lần chạy gold kế tiếp |
 | `GET /signals` | Cassandra | 10 giây |
+| `GET /whales` (thêm sau) | Trino (`silver.trades`), lệnh mới nhất từ Redis | lịch sử 5 phút, lệnh mới nhất không cache |
 | `WS /live` | Kafka → Redis pub/sub | không |
 
 - Redis chỉ là cache, đặt `maxmemory` 256 MB và tự xóa key cũ, không lưu xuống đĩa.

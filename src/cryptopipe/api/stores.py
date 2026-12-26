@@ -10,6 +10,8 @@ from cryptopipe.api.candles import INTERVALS, Bar
 from cryptopipe.api.settings import ApiSettings
 from cryptopipe.config import Settings
 
+SILVER_TAIL_MS = 120_000
+
 
 def _epoch(value: datetime) -> int:
     return int((value if value.tzinfo else value.replace(tzinfo=UTC)).timestamp())
@@ -171,6 +173,36 @@ class TrinoStore:
                 GROUP BY 1 ORDER BY 1""",
             [symbol],
         )
+
+    def whales(self, symbol: str | None, since: int, min_usd: float, limit: int) -> dict[str, Any]:
+        """Trades of at least `min_usd` from `since` (epoch ms) up to `cut`: the largest and the newest `limit`, and
+        sums per hour, symbol and side."""
+        day = datetime.fromtimestamp(since / 1000, UTC).date().isoformat()
+        newest = self._query("SELECT max(event_ts) AS ts FROM silver.trades WHERE date >= CAST(? AS date)", [day])
+        if not newest or newest[0]["ts"] is None:
+            return {"cut": since, "rows": [], "hours": []}
+        # The bronze partitions of silver's last minutes may not all have arrived when it was built.
+        cut = max(since, newest[0]["ts"] - SILVER_TAIL_MS)
+        where = (
+            "date >= CAST(? AS date) AND event_ts >= ? AND event_ts < ? AND price * qty >= CAST(? AS double)"
+            + (" AND symbol = ?" if symbol else "")
+        )  # fmt: skip
+        values = [day, since, cut, str(min_usd), *([symbol] if symbol else [])]
+        rows = self._query(
+            f"""SELECT id, symbol, exchange, side, price, qty, usd, ts FROM (
+                  SELECT *, row_number() OVER (ORDER BY usd DESC, id) AS by_size,
+                         row_number() OVER (ORDER BY ts DESC, id) AS by_time
+                  FROM (SELECT exchange || ':' || symbol || ':' || trade_id AS id, symbol, exchange, side, price, qty,
+                               price * qty AS usd, event_ts AS ts FROM silver.trades WHERE {where}))
+                WHERE by_size <= {int(limit)} OR by_time <= {int(limit)}""",
+            values,
+        )
+        hours = self._query(
+            f"""SELECT event_ts / 3600000 * 3600 AS t, symbol, side, sum(price * qty) AS usd, count(*) AS n
+                FROM silver.trades WHERE {where} GROUP BY 1, 2, 3""",
+            values,
+        )
+        return {"cut": cut, "rows": rows, "hours": hours}
 
     def predictions(self) -> list[dict[str, Any]]:
         """Per symbol: the newest prediction of its newest model, and how that model did on hours already known.
