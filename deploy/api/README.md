@@ -15,6 +15,11 @@ wallets. A large order filled as many small trades is not recognised as one. Old
 newer ones from a Redis list of the last 5,000 that starts empty whenever `price-publisher` restarts. The response's
 `gap` gives any period neither source covers; the next hourly silver run fills it.
 
+`GET /api/analytics/network` returns the GraphFrames tables of `batch_graph` for the Network page: the newest
+`gold.graph_pagerank` with the market graph's edges rebuilt from each coin's degree (X/USDT on Binance, X/USD on
+Coinbase, the USD-USDT peg), the newest `gold.graph_components`, and from `gold.arbitrage_cycles` the best minute of
+each triangle on the newest day plus the best triangle per hour over 3 days. Cached 10 minutes.
+
 ```bash
 deploy/scripts/build-images.sh        # builds and loads cryptopipe-api
 bash deploy/api/install.sh            # idempotent; also run by deploy-all.sh (WITH_WEB=0 skips it)

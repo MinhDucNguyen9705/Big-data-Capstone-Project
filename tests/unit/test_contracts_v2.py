@@ -135,3 +135,10 @@ def test_generated_deploy_files_match_contracts(generator):
     root = Path(__file__).resolve().parents[2]
     result = subprocess.run([sys.executable, str(root / generator), "--check"], capture_output=True, text=True)
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_web_api_correlation_threshold_matches_the_contract():
+    # The API keeps its own copy: importing contracts would pull pyspark into the API image.
+    from cryptopipe.api import stores
+
+    assert stores.CORRELATION_EDGE_MIN == contracts.CORRELATION_EDGE_MIN

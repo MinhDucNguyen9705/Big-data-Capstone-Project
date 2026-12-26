@@ -103,6 +103,46 @@ tr.link:hover td { background: var(--wash); }
 .tip b { display: block; font-size: 13px; }
 .scatter text { font-size: 12px; fill: var(--ink); } .scatter .tick { fill: var(--ink-2); font-size: 11px; }
 .sev { display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }
+/* Network page: graphs drawn in SVG with the page's own colors */
+.net { overflow: visible; }
+.net text { fill: var(--ink); }
+.net .tick { fill: var(--ink-2); font-size: 12px; }
+.net .hub-label { font-size: 14px; font-weight: 700; }
+.net .coin-label { font-size: 12px; font-weight: 600; }
+.net .node { cursor: pointer; outline: none; }
+.net .node:focus-visible circle:nth-of-type(2) { stroke: var(--accent); stroke-width: 3; }
+.net .edge { transition: opacity 0.15s, stroke-width 0.15s; }
+.net .flow { stroke-dasharray: 7 7; animation: flow 0.9s linear infinite; }
+.net .badge { fill: var(--ink); }
+.net .badge-n { fill: var(--surface); font-size: 11px; font-weight: 700; }
+@keyframes flow { to { stroke-dashoffset: -14; } }
+@media (prefers-reduced-motion: reduce) { .net .flow { animation: none; stroke-dasharray: none; } }
+.key.dashed { border-top-style: dashed; }
+.network { grid-template-columns: repeat(auto-fit, minmax(min(460px, 100%), 1fr)); }
+.path { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.path b { font-weight: 600; } .path b.quote { color: var(--ink-2); font-weight: 500; }
+.path i { font-style: normal; color: var(--axis); margin-right: 4px; }
+tr.link { cursor: pointer; }
+tr.link.on td { background: var(--wash); }
+tr.link[aria-pressed="true"] td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.slider { margin-bottom: 4px; }
+.slider input[type="range"] { accent-color: var(--accent); width: min(220px, 40vw); }
+.legend.groups { margin-top: 4px; }
+.corr { display: grid; grid-template-columns: minmax(0, 560px) minmax(240px, 1fr); gap: 8px 28px; align-items: start; }
+.corr > svg { max-width: 560px; justify-self: center; }
+@media (max-width: 860px) { .corr { grid-template-columns: 1fr; } }
+.links { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.links li { display: grid; grid-template-columns: 92px 1fr 44px; gap: 10px; align-items: center; padding: 5px 6px; border-radius: 6px; cursor: default; font-size: 13px; }
+.links li.on { background: var(--wash); }
+.links .bar { height: 6px; border-radius: 3px; background: var(--grid); overflow: hidden; }
+.links .bar i { display: block; height: 100%; border-radius: 3px; }
+.side h3 { font-size: 13px; font-weight: 600; margin: 4px 0 8px; }
+.steps { list-style: none; margin: 4px 0 0; padding: 12px 0 0; border-top: 1px solid var(--grid); display: grid; gap: 6px; font-size: 13px; }
+.steps li { display: flex; gap: 10px; align-items: baseline; }
+.steps .n { flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--ink); color: var(--surface); font-size: 11px; font-weight: 700; display: inline-grid; place-items: center; }
+.steps .fee { margin-left: auto; color: var(--ink-2); white-space: nowrap; }
+.steps .total { border-top: 1px dashed var(--grid); padding-top: 8px; justify-content: space-between; color: var(--ink-2); }
+.steps .total b { color: var(--ink); }
 @media (max-width: 640px) {
   .top-in { gap: 8px; padding: 0 12px; } .brand span { display: none; } nav { gap: 0; } nav a { padding: 6px 7px; font-size: 13px; }
   .status-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

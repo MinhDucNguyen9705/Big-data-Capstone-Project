@@ -121,6 +121,9 @@ class Batch:
     def correlations(self):
         return {"date": "2026-12-24", "pairs": []}
 
+    def network(self):
+        return {"date": "2026-12-26", "assets": [], "edges": [], "components": {"groups": []}, "cycles": {"paths": []}}
+
     def ping(self):
         return True
 
@@ -206,6 +209,7 @@ def test_coinbase_has_no_history(world):
         ("/api/candles/BTC-USDT?limit=100000", 422),
         ("/api/analytics/spread/BTC-USDT?days=400", 422),
         ("/api/analytics/correlations", 200),
+        ("/api/analytics/network", 200),
         ("/api/signals/alerts?symbol=BTC-USDT", 200),
         ("/api/health/live", 200),
     ],
@@ -350,3 +354,35 @@ def test_json_values_are_decoded():
     from cryptopipe.api.messages import make_decoder
 
     assert make_decoder()(json.dumps({"a": 1}).encode()) == {"a": 1}
+
+
+def test_network_rebuilds_the_market_graph_edges_from_the_vertices():
+    from cryptopipe.api.stores import TrinoStore
+
+    rows = {
+        "graph_pagerank": [
+            {"date": "2026-12-26", "asset": a, "pagerank": r, "in_degree": d, "out_degree": d}
+            for a, r, d in [("USD", 2.7, 3), ("USDT", 2.7, 4), ("BTC", 0.6, 2), ("ETH", 0.6, 2), ("BNB", 0.3, 1)]
+        ],
+        "graph_components": [{"date": "2026-12-24", "component_id": 0, "symbols": ["BTC-USDT", "ETH-USDT"]}],
+        "max_by(net": [
+            {"date": "2026-12-26", "path": "USDT>USD>BTC>USDT", "exchange": "cross", "n": 3, "gross_bps": 9.0,
+             "net_bps": -61.0, "ts": "2026-12-26T00:50:00Z"},
+            {"date": "2026-12-26", "path": "USDT>BTC>USD>USDT", "exchange": "cross", "n": 2, "gross_bps": -9.0,
+             "net_bps": -79.0, "ts": "2026-12-26T01:00:00Z"},
+        ],
+        "date_trunc": [{"t": "2026-12-26T00:00:00Z", "n": 5, "gross_bps": 9.0, "net_bps": -61.0}],
+    }  # fmt: skip
+    store = TrinoStore.__new__(TrinoStore)
+    store._query = lambda sql, parameters=None: next(v for k, v in rows.items() if k in sql)
+    out = store.network()
+    assert out["date"] == "2026-12-26" and "date" not in out["assets"][0]
+    edges = {(e["src"], e["dst"], e["exchange"]) for e in out["edges"]}
+    assert edges == {
+        ("BTC", "USDT", "binance"), ("BTC", "USD", "coinbase"), ("ETH", "USDT", "binance"), ("ETH", "USD", "coinbase"),
+        ("BNB", "USDT", "binance"), ("USD", "USDT", "peg"),
+    }  # fmt: skip
+    assert out["components"] == {"date": "2026-12-24", "threshold": 0.8, "groups": [["BTC-USDT", "ETH-USDT"]]}
+    assert out["cycles"]["checked"] == 5 and out["cycles"]["date"] == "2026-12-26"
+    assert [p["path"] for p in out["cycles"]["paths"]] == ["USDT>USD>BTC>USDT", "USDT>BTC>USD>USDT"]
+    assert out["cycles"]["hours"][0]["n"] == 5

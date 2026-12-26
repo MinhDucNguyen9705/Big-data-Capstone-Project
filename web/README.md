@@ -10,6 +10,7 @@ stay in the browser.
 | `/whales` | Single trades of $100,000 or more: bought and sold per hour and per coin, largest and newest |
 | `/coin/BTC-USDT` | Candles from 1m to 1d with live updates and full history, volume, trades, SMA, EMA, Bollinger, RSI, whale trades, alerts, the model's next-hour chance |
 | `/analytics` | Correlations, the Coinbase–Binance spread, clusters |
+| `/network` | The GraphFrames results of the nightly graph job: the market graph sized by PageRank, the triangles found by motif finding with their trades and fees, the best triangle per hour before and after fees, and the correlation network with a threshold slider (groups recomputed in the browser, next to the nightly connected components) |
 | `/signals` | Alerts, top movers, predictions next to the accuracy of a simple guess |
 
 ## Develop

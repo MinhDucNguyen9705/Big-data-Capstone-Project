@@ -11,6 +11,10 @@ from cryptopipe.api.settings import ApiSettings
 from cryptopipe.config import Settings
 
 SILVER_TAIL_MS = 120_000
+# contracts.CORRELATION_EDGE_MIN, the edge threshold of batch_graph's correlation graph. Not imported: contracts needs
+# pyspark, which the API image does not have (test_network_threshold_matches_the_contract keeps them equal).
+CORRELATION_EDGE_MIN = 0.8
+QUOTES = {"USDT": "binance", "USD": "coinbase"}  # the quote asset of each exchange in batch_graph's market graph
 
 
 def _epoch(value: datetime) -> int:
@@ -203,6 +207,61 @@ class TrinoStore:
             values,
         )
         return {"cut": cut, "rows": rows, "hours": hours}
+
+    def network(self) -> dict[str, Any]:
+        """The GraphFrames results of batch_graph (gold): the market graph with PageRank, the triangles it found, and
+        the correlation groups (connected components).
+
+        The market graph has the edges batch_graph builds: X/USDT on Binance, X/USD on Coinbase, and the USD-USDT peg.
+        Its table keeps only the vertices, so the edges are rebuilt from each coin's degree (2 = on both exchanges).
+        """
+        assets = self._query(
+            "SELECT date, asset, pagerank, in_degree, out_degree FROM gold.graph_pagerank "
+            "WHERE date = (SELECT max(date) FROM gold.graph_pagerank) ORDER BY pagerank DESC, asset"
+        )
+        groups = self._query(
+            "SELECT date, component_id, array_agg(symbol ORDER BY symbol) AS symbols FROM gold.graph_components "
+            "WHERE date = (SELECT max(date) FROM gold.graph_components) "
+            "GROUP BY date, component_id ORDER BY count(*) DESC, component_id"
+        )
+        paths = self._query(
+            """SELECT date, path, exchange, count(*) AS n, max(gross_return_bps) AS gross_bps,
+                      max_by(net_return_bps, gross_return_bps) AS net_bps, max_by(ts, gross_return_bps) AS ts
+               FROM gold.arbitrage_cycles WHERE date = (SELECT max(date) FROM gold.arbitrage_cycles)
+               GROUP BY date, path, exchange ORDER BY gross_bps DESC"""
+        )
+        hours = self._query(
+            """SELECT date_trunc('hour', ts) AS t, count(*) AS n, max(gross_return_bps) AS gross_bps,
+                      max(net_return_bps) AS net_bps
+               FROM gold.arbitrage_cycles WHERE date > (SELECT max(date) FROM gold.arbitrage_cycles) - INTERVAL '3' DAY
+               GROUP BY 1 ORDER BY 1"""
+        )
+        coins = [a["asset"] for a in assets if a["asset"] not in QUOTES]
+        degree = {a["asset"]: a["in_degree"] for a in assets}
+        edges = [
+            {"src": coin, "dst": quote, "exchange": exchange}
+            for coin in coins
+            for quote, exchange in QUOTES.items()
+            if quote in degree and (exchange == "binance" or degree[coin] > 1)
+        ]
+        if {"USD", "USDT"} <= degree.keys():
+            edges.append({"src": "USD", "dst": "USDT", "exchange": "peg"})
+        return {
+            "date": assets[0].pop("date") if assets else None,
+            "assets": [_without(a, "date") for a in assets],
+            "edges": edges,
+            "components": {
+                "date": groups[0]["date"] if groups else None,
+                "threshold": CORRELATION_EDGE_MIN,
+                "groups": [g["symbols"] for g in groups],
+            },
+            "cycles": {
+                "date": paths[0]["date"] if paths else None,
+                "checked": sum(p["n"] for p in paths),
+                "paths": [_without(p, "date") for p in paths],
+                "hours": hours,
+            },
+        }
 
     def predictions(self) -> list[dict[str, Any]]:
         """Per symbol: the newest prediction of its newest model, and how that model did on hours already known.

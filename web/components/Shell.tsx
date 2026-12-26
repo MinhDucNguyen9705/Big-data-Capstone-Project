@@ -8,6 +8,7 @@ const PAGES = [
   ["/", "Market"],
   ["/whales", "Whales"],
   ["/analytics", "Analytics"],
+  ["/network", "Network"],
   ["/signals", "Signals"],
 ] as const;
 const STATUS = {
