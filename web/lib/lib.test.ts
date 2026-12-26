@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { applyPrice, mergeBars } from "./bars";
-import { ago, compact, price, signed } from "./format";
+import { ago, compact, count, price, signed, signedUsd } from "./format";
 import { bollinger, ema, rsi, sma } from "./indicators";
 
 const bar = (t: number, c: number) => ({ t, o: c, h: c, l: c, c, v: 1, q: 1, n: 1 });
@@ -45,5 +45,6 @@ describe("live bars", () => {
 test("formats", () => {
   expect([price(49881.77), price(0.1325), price(null)]).toEqual(["49,881.77", "0.1325", "–"]);
   expect([compact(1_006_296_122_150), signed(-1.234), signed(0)]).toEqual(["$1.01T", "−1.23", "0.00"]);
+  expect([signedUsd(-1_500_000), signedUsd(0), count(1234.6), count(null)]).toEqual(["−$1.5M", "$0", "1,235", "–"]);
   expect([ago(0, 59_000), ago(0, 3_600_000), ago(0, 90_000_000)]).toEqual(["59s ago", "1h ago", "1d ago"]);
 });

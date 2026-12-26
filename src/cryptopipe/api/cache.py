@@ -11,6 +11,7 @@ from typing import Any
 from redis.asyncio import Redis
 from redis.exceptions import RedisError
 
+from cryptopipe.api import whales
 from cryptopipe.common.logging import get_logger
 
 LOG = get_logger(__name__)
@@ -54,6 +55,17 @@ class Cache:
             await self.redis.set(key, json.dumps(value), px=int(ttl * 1000))
         except (RedisError, OSError) as exc:
             self._failed(exc)
+
+    async def live_whales(self) -> tuple[list[dict[str, Any]], int | None]:
+        """What the publisher collected since the returned time; None = nothing, the lake alone has to do."""
+        if not self.available:
+            return [], None
+        try:
+            since, raw = await asyncio.gather(self.redis.get(whales.SINCE), self.redis.lrange(whales.KEY, 0, -1))
+        except (RedisError, OSError) as exc:
+            self._failed(exc)
+            return [], None
+        return [json.loads(r) for r in raw], None if since is None else int(since)
 
     async def get_or_load(self, key: str, ttl: float, load: Callable[[], Awaitable[Any]]) -> Any:
         """The cached JSON value of `key`, or the result of `load` (then cached for `ttl` seconds).

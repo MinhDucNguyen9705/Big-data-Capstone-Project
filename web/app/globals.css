@@ -40,9 +40,14 @@ footer a { text-decoration: underline; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--axis); flex: none; }
 .dot.live { background: var(--up); } .dot.delayed { background: var(--warn); } .dot.offline { background: var(--critical); }
 
+.legend .box { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.bars .tick { font-size: 11px; fill: var(--ink-2); }
+.tall { max-height: 520px; overflow-y: auto; }
+.tall thead th { position: sticky; top: 0; background: var(--surface); }
+.more { font-size: 13px; text-decoration: underline; color: var(--ink-2); }
 .card { background: var(--surface); border: 1px solid var(--ring); border-radius: 10px; padding: 16px; min-width: 0; }
 .card > header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin-bottom: 12px; }
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
 .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 16px; align-items: start; }
 .tile .label { color: var(--ink-2); font-size: 13px; }
 .tile .value { font-size: 24px; font-weight: 650; margin: 2px 0; }
@@ -100,6 +105,7 @@ tr.link:hover td { background: var(--wash); }
 .sev { display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }
 @media (max-width: 640px) {
   .top-in { gap: 8px; padding: 0 12px; } .brand span { display: none; } nav { gap: 0; } nav a { padding: 6px 7px; font-size: 13px; }
-  main { padding: 12px 12px 40px; } .hide-s { display: none; } .hero { font-size: 32px; } .stats { margin-left: 0; }
+  .status-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  th, td { padding: 9px 5px; } main { padding: 12px 12px 40px; } .hide-s { display: none; } .hero { font-size: 32px; } .stats { margin-left: 0; }
   .tiles { grid-template-columns: 1fr 1fr; gap: 10px; } .tiles .card { padding: 12px; } .tile .value { font-size: 18px; }
 }

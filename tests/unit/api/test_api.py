@@ -14,9 +14,10 @@ pytest.importorskip("fastapi")
 from fastapi.testclient import TestClient  # noqa: E402
 from redis.exceptions import ConnectionError as RedisConnectionError  # noqa: E402
 
+from cryptopipe.api import whales  # noqa: E402
 from cryptopipe.api.app import create_app, cutover  # noqa: E402
 from cryptopipe.api.cache import Cache  # noqa: E402
-from cryptopipe.api.candles import roll_up  # noqa: E402
+from cryptopipe.api.candles import activity, pace, roll_up  # noqa: E402
 from cryptopipe.api.live import Broadcaster  # noqa: E402
 from cryptopipe.api.publisher import Newest  # noqa: E402
 
@@ -26,6 +27,14 @@ MIDNIGHT = int(datetime(2026, 12, 25, tzinfo=UTC).timestamp())
 
 def bar(t: int, price: float = 100.0) -> dict:
     return {"t": t, "o": price, "h": price + 1, "l": price - 1, "c": price, "v": 1.0, "q": price, "n": 2}
+
+
+CUT = (MIDNIGHT + 12 * 3600) * 1000
+
+
+def large(trade_id: str, ts: int, usd: float, side: str = "buy", symbol: str = "BTC-USDT") -> dict:
+    trade = {"exchange": "binance", "symbol": symbol, "trade_id": trade_id, "side": side}
+    return whales.as_whale({**trade, "price": 100.0, "qty": usd / 100, "event_ts": ts})
 
 
 class FakeRedis:
@@ -42,6 +51,10 @@ class FakeRedis:
         self._check()
         assert px > 0
         self.data[key] = value
+
+    async def lrange(self, key, start, end):
+        self._check()
+        return self.data.get(key, [])
 
     async def ping(self):
         self._check()
@@ -98,6 +111,13 @@ class Batch:
         # Includes a bar of the live day on purpose: it must not survive the join.
         return [bar(int(end.timestamp()) + 3600 * n, 50.0) for n in range(-3, 1)]
 
+    def whales(self, symbol, since, min_usd, limit):
+        if self.down:
+            raise TimeoutError("trino is down")
+        old = large("old", CUT - 1, 3e5, "sell")
+        hours = [{"t": (CUT - 1) // 3_600_000 * 3600, "symbol": "BTC-USDT", "side": "sell", "usd": 3e5, "n": 1}]
+        return {"cut": CUT, "rows": [old], "hours": hours}
+
     def correlations(self):
         return {"date": "2026-12-24", "pairs": []}
 
@@ -121,6 +141,7 @@ def world(request):
     speed, batch = Speed(), Batch()
     app = create_app(cache=Cache(redis), speed=speed, batch=batch, reference=Reference(), now=lambda: NOW)
     with TestClient(app) as client:
+        client.redis = redis
         yield client, speed, batch, request.param
 
 
@@ -132,6 +153,8 @@ def test_overview_is_the_same_with_and_without_redis(world):
     assert (btc["name"], btc["price"], btc["market_cap"], btc["change_hours"]) == ("Bitcoin", 110.0, 1e12, 2.0)
     assert btc["change_pct"] == pytest.approx(10)
     assert len(btc["spark"]) == 8
+    assert (btc["trades"], btc["avg_trade"], btc["vwap"], btc["usual_trades_per_min"]) == (240, 50, 100, 2)
+    assert sum(a["n"] for a in body["activity"]) == 240
     assert coins["ETH-USDT"]["price"] is None and coins["ETH-USDT"]["change_pct"] is None
     assert body["fear_greed"][0]["value"] == 40
     before = speed.calls.count("minutes")
@@ -189,6 +212,50 @@ def test_coinbase_has_no_history(world):
 )
 def test_input_is_validated(world, path, status):
     assert world[0].get(path).status_code == status
+
+
+def test_whales_join_the_lake_and_redis_without_counting_twice(world):
+    client, _, batch, mode = world
+    if mode == "redis":
+        new, overlap = large("new", CUT + 5, 5e5), large("old", CUT - 1, 3e5, "sell")
+        small, other = large("small", CUT + 6, 1.5e5), large("eth", CUT + 7, 2e5, symbol="ETH-USDT")
+        client.redis.data |= {
+            whales.KEY: [json.dumps(w) for w in (other, small, new, new, overlap)], whales.SINCE: str(CUT - 10),
+        }  # fmt: skip
+    body = client.get("/api/whales?symbol=BTC-USDT").json()
+    (btc,) = body["by_symbol"]
+    if mode == "redis":
+        assert [w["usd"] for w in body["largest"]] == [5e5, 3e5, 1.5e5]
+        assert [w["id"].split(":")[-1] for w in body["newest"]] == ["small", "new", "old"]
+        assert (btc["buy_usd"], btc["sell_usd"], btc["buys"], btc["sells"]) == (6.5e5, 3e5, 2, 1)
+        assert sum(h["buys"] + h["sells"] for h in body["by_hour"]) == 3 and body["gap"] is None
+        batch.down = True
+        alone = client.get("/api/whales?symbol=BTC-USDT&hours=2").json()
+        assert alone["missing"] == ["history"] and len(alone["largest"]) == 3
+    else:  # the lake alone, and it says from when on trades are missing
+        assert (btc["sells"], body["gap"]) == (1, {"from": CUT, "to": None})
+        batch.down = True
+        assert client.get("/api/whales?symbol=BTC-USDT").status_code == 503
+    assert client.get("/api/whales?min_usd=5").status_code == 422
+
+
+def test_only_large_trades_are_whales():
+    trade = {"exchange": "binance", "symbol": "BTC-USDT", "trade_id": "1", "price": 50000.0, "side": "buy"}
+    assert whales.as_whale({**trade, "qty": 1.99, "event_ts": 1}) is None
+    assert whales.as_whale({**trade, "qty": 2.0, "event_ts": 1})["usd"] == whales.MIN_USD
+
+
+def test_pace_ignores_minutes_that_are_still_filling():
+    bars = [{**bar(60 * i), "n": n} for i, n in enumerate([10] * 10 + [70, 70, 0, 70, 90, 1, 1])]
+    # now = 16:30: minutes 16 and 15 may be incomplete, "now" is 10..14
+    assert pace(bars, 16 * 60 + 30)["trades_per_min"] == 60
+    assert pace(bars[:12], 16 * 60 + 30)["trades_per_min"] == 28  # minutes without a bar count as zero
+
+
+def test_activity_adds_coins_and_counts_the_minutes_covered():
+    day = [bar(t) for t in range(600, 1860, 60)]
+    out = activity([day, day], 1830)
+    assert [(b["t"], b["n"], b["m"]) for b in out] == [(0, 20, 5), (900, 60, 15)]
 
 
 def test_health_reports_redis(world):

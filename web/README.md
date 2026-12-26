@@ -6,8 +6,9 @@ stay in the browser.
 
 | Page | Shows |
 |---|---|
-| `/` | Live prices, change, volume, market cap, Fear & Greed, watchlist |
-| `/coin/BTC-USDT` | Candles from 1m to 1d with live updates and full history, SMA, EMA, Bollinger, RSI, alerts, the model's next-hour chance |
+| `/` | Live prices, change, volume, trades per minute, market cap, Fear & Greed, watchlist, the largest trades of the day |
+| `/whales` | Single trades of $100,000 or more: bought and sold per hour and per coin, largest and newest |
+| `/coin/BTC-USDT` | Candles from 1m to 1d with live updates and full history, volume, trades, SMA, EMA, Bollinger, RSI, whale trades, alerts, the model's next-hour chance |
 | `/analytics` | Correlations, the Coinbase–Binance spread, clusters |
 | `/signals` | Alerts, top movers, predictions next to the accuracy of a simple guess |
 

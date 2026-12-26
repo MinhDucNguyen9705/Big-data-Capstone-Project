@@ -10,10 +10,22 @@ export type Exchange = "binance" | "coinbase";
 export type Coin = {
   symbol: string; name: string; price: number | null; price_ts: number | null; change_pct: number | null;
   change_hours: number | null; high: number | null; low: number | null; quote_volume: number | null;
+  trades: number | null; trades_per_min: number | null; usual_trades_per_min: number | null; avg_trade: number | null; vwap: number | null;
   market_cap: number | null; spark: number[];
 };
 export type FearGreed = { ts: number; value: number; classification: string };
-export type Overview = { coins: Coin[]; fear_greed: FearGreed[]; as_of: number };
+/** All coins together per 15 minutes: quote volume, trades, and the minutes that have data. */
+export type Activity = { t: number; q: number; n: number; m: number };
+export type Whale = {
+  id: string; symbol: string; exchange: Exchange; side: "buy" | "sell"; price: number; qty: number; usd: number; ts: number;
+};
+export type WhaleSums = { buy_usd: number; sell_usd: number; buys: number; sells: number };
+export type Whales = {
+  hours: number; min_usd: number; largest: Whale[]; newest: Whale[]; missing: string[];
+  by_symbol: ({ symbol: string } & WhaleSums)[]; by_hour: ({ t: number } & WhaleSums)[];
+  gap: { from: number; to: number | null } | null;
+};
+export type Overview = { activity: Activity[]; coins: Coin[]; fear_greed: FearGreed[]; as_of: number };
 export type Candles = { symbol: string; interval: Interval; exchange: Exchange; bars: Bar[]; missing: string[] };
 export type Correlations = { date: string | null; pairs: { symbol_a: string; symbol_b: string; corr: number; n_obs: number }[] };
 export type Clusters = {

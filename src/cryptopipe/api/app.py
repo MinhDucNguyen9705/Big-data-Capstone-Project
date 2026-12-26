@@ -15,8 +15,9 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 
+from cryptopipe.api import whales
 from cryptopipe.api.cache import Cache
-from cryptopipe.api.candles import join_at, roll_up
+from cryptopipe.api.candles import activity, join_at, pace, roll_up
 from cryptopipe.api.live import Broadcaster
 from cryptopipe.api.reference import ReferenceData
 from cryptopipe.api.settings import ApiSettings
@@ -103,11 +104,14 @@ def create_app(
                 "high": max(b["h"] for b in bars),
                 "low": min(b["l"] for b in bars),
                 "quote_volume": sum(b["q"] for b in bars),
+                "volume": sum(b["v"] for b in bars),
+                "trades": sum(b["n"] for b in bars),
+                **pace(bars, int(end.timestamp())),
                 # A cluster that started an hour ago must not call its change "24h".
                 "hours": round((bars[-1]["t"] + 60 - bars[0]["t"]) / HOUR, 1),
                 "spark": [b["c"] for b in roll_up(bars, "15m")],
             }
-        return out
+        return {"coins": out, "activity": activity(minutes.values(), int(end.timestamp()))}
 
     @app.get("/api/symbols")
     async def list_symbols() -> list[dict[str, Any]]:
@@ -115,14 +119,15 @@ def create_app(
 
     @app.get("/api/market/overview")
     async def overview() -> dict[str, Any]:
-        """Every coin with price, 24 h change, volume, market cap and a sparkline."""
-        prices, stats = await asyncio.gather(latest(), cached("day-stats", 30, "live data", day_stats))
+        """Every coin with price, 24 h change, volume, trades, market cap and a sparkline; `activity` is the volume and
+        the trades of all coins together per 15 minutes."""
+        prices, stats = await asyncio.gather(latest(), cached("market-day", 30, "live data", day_stats))
         by_symbol: dict[str, dict[str, Any]] = {s: {} for s in symbols}
         for p in prices:
             by_symbol[p["symbol"]][p["exchange"]] = p
         coins = []
         for symbol in symbols:
-            meta, day = reference.assets.get(symbol) or {}, stats.get(symbol)
+            meta, day = reference.assets.get(symbol) or {}, stats["coins"].get(symbol)
             quote = by_symbol[symbol].get("binance") or by_symbol[symbol].get("coinbase")
             change = 100 * (quote["price"] / day["open"] - 1) if quote and day and day["open"] else None
             coins.append(
@@ -136,11 +141,21 @@ def create_app(
                     "high": day and day["high"],
                     "low": day and day["low"],
                     "quote_volume": day and day["quote_volume"],
+                    "trades": day and day["trades"],
+                    "trades_per_min": day and day["trades_per_min"],  # now: the last complete minutes
+                    "usual_trades_per_min": day and day["usual_trades_per_min"],  # over all hours covered
+                    "avg_trade": day["quote_volume"] / day["trades"] if day and day["trades"] else None,
+                    "vwap": day["quote_volume"] / day["volume"] if day and day["volume"] else None,
                     "market_cap": meta.get("market_cap"),
                     "spark": day["spark"] if day else [],
                 }
             )
-        return {"coins": coins, "fear_greed": reference.fear_greed(), "as_of": int(time.time())}
+        return {
+            "coins": coins,
+            "activity": stats["activity"],
+            "fear_greed": reference.fear_greed(),
+            "as_of": int(time.time()),
+        }
 
     @app.get("/api/candles/{symbol}")
     async def candles(
@@ -214,6 +229,32 @@ def create_app(
     @app.get("/api/signals/movers")
     async def movers(board: Literal["5m", "1h"] = "1h") -> list[dict]:
         return await cached(f"movers:{board}", 10, "live data", speed.movers, board)
+
+    @app.get("/api/whales")
+    async def large_trades(
+        symbol: str | None = None,
+        hours: Annotated[int, Query(ge=1, le=168)] = 24,
+        min_usd: Annotated[float, Query(ge=whales.MIN_USD, le=1e9)] = whales.MIN_USD,
+        limit: Annotated[int, Query(ge=1, le=200)] = 50,
+    ) -> dict[str, Any]:
+        """Single trades of at least `min_usd`: the largest, the newest, and bought against sold per coin and hour."""
+        symbol = tracked(symbol) if symbol else None
+        since = int((now() - timedelta(hours=hours)).timestamp() * 1000)
+
+        def lake() -> dict[str, Any]:
+            return batch.whales(symbol, since, min_usd, limit) | {"since": since}
+
+        missing = []
+        try:
+            history = await cached(f"whales:{symbol or '*'}:{hours}:{min_usd:.0f}:{limit}", 300, "history", lake)
+        except HTTPException:
+            missing, history = ["history"], {"cut": since, "since": since, "rows": [], "hours": []}
+        live, live_since = await cache.live_whales()
+        if missing and live_since is None:
+            raise HTTPException(503, "history and live data are unavailable")
+        live = [w for w in live if symbol in (None, w["symbol"])]
+        found = whales.combine(history, live, live_since, since=history["since"], min_usd=min_usd, limit=limit)
+        return {"hours": hours, "min_usd": min_usd, "missing": missing, **found}
 
     @app.get("/api/signals/predictions")
     async def predictions() -> list[dict]:

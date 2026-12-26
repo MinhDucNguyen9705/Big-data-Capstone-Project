@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { price as formatPrice, signed } from "@/lib/format";
+import { count, price as formatPrice, signed } from "@/lib/format";
 import { useTick } from "@/lib/live";
 import { base } from "@/lib/symbols";
 
@@ -23,6 +23,11 @@ export function LiveChange({ symbol, price, change }: { symbol: string; price: n
   // The API's change and price give the reference price; the live price moves the change between two refreshes.
   const open = price != null && change != null ? price / (1 + change / 100) : null;
   return <Delta value={tick && open ? 100 * (tick.price / open - 1) : change} />;
+}
+
+/** Trades per minute now, and how that compares with the coin's usual pace. */
+export function Pace({ now, usual }: { now: number | null; usual: number | null }) {
+  return <>{count(now)}{now != null && !!usual && <small className="sub"> {(now / usual).toFixed(1)}×</small>}</>;
 }
 
 export const CoinLink = ({ symbol, name }: { symbol: string; name?: string }) => (

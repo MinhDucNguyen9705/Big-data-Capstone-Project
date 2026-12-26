@@ -6,6 +6,7 @@ import { useTheme } from "@/lib/theme";
 
 const PAGES = [
   ["/", "Market"],
+  ["/whales", "Whales"],
   ["/analytics", "Analytics"],
   ["/signals", "Signals"],
 ] as const;
@@ -33,7 +34,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
               </Link>
             ))}
           </nav>
-          <span className="status" role="status" title={title}><i className={`dot ${dot}`} />{label}</span>
+          <span className="status" role="status" title={title}><i className={`dot ${dot}`} /><span className="status-text">{label}</span></span>
           <button className="icon" onClick={toggle} aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}>
             {theme === "dark" ? "☀" : "☾"}
           </button>

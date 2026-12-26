@@ -1,4 +1,5 @@
-"""Kafka raw.trades -> newest price per symbol and exchange -> Redis channel, a few times per second.
+"""Kafka raw.trades -> Redis, a few times per second: the newest price per symbol and exchange on a channel, and the
+large trades (api/whales.py) in a list.
 
 Run: `python -m cryptopipe.api.publisher`. It starts at the newest offset and commits nothing: only the present
 matters, and the durable latest price is stream_ohlcv's Cassandra table.
@@ -11,6 +12,7 @@ import signal
 import time
 from typing import Any
 
+from cryptopipe.api import whales
 from cryptopipe.api.live import CHANNEL
 from cryptopipe.api.messages import make_decoder
 from cryptopipe.api.settings import ApiSettings
@@ -40,6 +42,19 @@ class Newest:
     def take(self) -> list[dict[str, Any]]:
         out, self._pending = list(self._pending.values()), {}
         return out
+
+
+def start_whales(redis: Any, now_ms: int) -> None:
+    """The trades while no publisher ran are unknown, so the old list cannot be continued."""
+    redis.pipeline().delete(whales.KEY).set(whales.SINCE, now_ms).execute()
+
+
+def add_whales(redis: Any, found: list[dict[str, Any]]) -> None:
+    pipe = redis.pipeline()  # one transaction
+    pipe.set(whales.SINCE, min(w["ts"] for w in found), nx=True)  # Redis restarted: the list starts again here
+    pipe.lpush(whales.KEY, *(json.dumps(w) for w in found))
+    pipe.ltrim(whales.KEY, 0, whales.KEEP - 1)
+    pipe.execute()
 
 
 def main() -> int:
@@ -72,6 +87,8 @@ def main() -> int:
     signal.signal(signal.SIGINT, stop)
     decode, newest = make_decoder(settings.schema_registry_url), Newest()
     period, next_send, bad = 1 / api.publish_per_second, 0.0, 0
+    large: list[dict[str, Any]] = []
+    whales_started = False
     try:
         while running:
             for message in consumer.consume(500, timeout=0.05):
@@ -79,7 +96,11 @@ def main() -> int:
                     LOG.warning("kafka_error", extra={"error": str(message.error())})
                     continue
                 try:
-                    newest.add(decode(message.value()))
+                    trade = decode(message.value())
+                    whale = whales.as_whale(trade)
+                    newest.add(trade)
+                    if whale:
+                        large.append(whale)
                 except (ValueError, KeyError, TypeError):  # malformed input is stream_ohlcv's job to quarantine
                     bad += 1
             if time.monotonic() < next_send:
@@ -87,9 +108,16 @@ def main() -> int:
             next_send = time.monotonic() + period
             if prices := newest.take():
                 try:
+                    if not whales_started:  # not before the first trade: only now does the consumer have partitions
+                        start_whales(redis, max(p["ts"] for p in prices))
+                        whales_started = True
                     redis.publish(CHANNEL, json.dumps(prices))
+                    if large:
+                        add_whales(redis, large)
+                        large = []
                 except (RedisError, OSError) as exc:
                     LOG.warning("publish_failed", extra={"error": str(exc)})
+                    large = large[-whales.KEEP :]
                     time.sleep(1)
     finally:
         consumer.close()
