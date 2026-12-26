@@ -54,14 +54,14 @@ flowchart LR
     SB[stream_bronze]
     BR[(HDFS bronze)]
     BLA[batch_load_archive]
-    BS[batch_silver hourly]
+    BS[batch_silver hourly :20]
     SI[(HDFS silver<br/>+ silver.trades_bucketed)]
     HM[Hive Metastore]
-    BG[batch_gold 00:30<br/>indicators, close matrix, joins]
+    BG[batch_gold 00:30, Airflow gold_nightly<br/>indicators, close matrix, joins]
     GO[(HDFS gold)]
-    BST[batch_stats 01:10]
-    BML[batch_ml 01:30<br/>GBT, KMeans]
-    BGR[batch_graph 01:50<br/>PageRank, arbitrage]
+    BST[batch_stats<br/>after gold]
+    BML[batch_ml after gold<br/>GBT, KMeans]
+    BGR[batch_graph after gold<br/>PageRank, arbitrage]
   end
 
   subgraph Serving

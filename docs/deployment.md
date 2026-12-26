@@ -64,9 +64,13 @@ flowchart LR
   eo -.metrics.-> graf
 ```
 
-This is the base `local` profile with the platform only. The VM's `local-ha` deployment with every component
-(Hive Metastore, the four streams and five schedules, Streamlit + HPA, Loki, metrics-server, Schema Registry) is
-drawn in [architecture.md](architecture.md) section 4; the deploy flags are in [deploy/README.md](../deploy/README.md).
+This is the base `local` profile with the platform only. Since the scheduler merge a plain `make deploy` also
+installs ns `query` (Trino, SQL over the Iceberg tables) and, in ns `serving`, the web API `crypto-api` with its
+Redis cache, the price publisher and the web app `crypto-web`; `WITH_JOBS=1` adds the four streams, the five batch
+job templates and ns `airflow` (Airflow, which suspends those schedules and runs the batch jobs as DAGs). The lake
+tables are Iceberg in the catalog `lake`, with their metadata in the Hive Metastore. The full deployment (Hive
+Metastore, streams, Airflow, Trino, web app, Streamlit + HPA, Loki, metrics-server, Schema Registry) is drawn in
+[architecture.md](architecture.md) section 4; the deploy flags are in [deploy/README.md](../deploy/README.md).
 
 **Addressing.** In-cluster clients use the contract names: `crypto-kafka-bootstrap.kafka:9092` and
 `hdfs://hdfs-namenode.storage:8020`. The NameNode Service is a normal ClusterIP Service, so its address does not
@@ -99,6 +103,18 @@ advertises `127.0.0.1:9093`, and the UIs through NodePorts mapped by kind.
 | spark | spark-history-server | 1 | 100m | 512Mi (1Gi) |
 | **total** | | | **~1.3 cores** | **~4.0 GiB** |
 
+Added by a default `make deploy` (`WITH_TRINO=0` / `WITH_WEB=0` leave them out) and by `WITH_JOBS=1` (Airflow):
+
+| Namespace | Workload | Replicas | CPU request | Memory request (limit) |
+|---|---|---|---|---|
+| query | trino (coordinator and worker in one pod) | 1 | 500m | 4Gi (4Gi) |
+| serving | crypto-api, price-publisher, redis, crypto-web | 1 each | 220m in all | ~380Mi in all |
+| airflow | scheduler, api-server, dag-processor (+ its PostgreSQL) | 1 each | 450m | ~2.1Gi (3Gi, 1.5Gi, 1Gi) |
+
+The batch jobs come on top while they run; the largest is the gold executor (3g + 4g overhead, 1 core). On the
+`k3s` profile everything above except the one-per-host Kafka broker and DataNode lands on crypto-vm, so `PROFILE=k3s`
+moves two stream executors to the small hosts (`K3S_EXECUTOR_HOSTS`, [deploy/README.md](../deploy/README.md)).
+
 # E: serving final milestone
 
 Implementation owner: **Chi / chiiipk**. These instructions cover E1–E5. Only A has VM access; A runs the cluster
@@ -108,7 +124,7 @@ The follow-up audit uses Python 3.11 / Java 17 / Spark 3.5, actual promtool 3.2.
 kubeconform 0.6.7 (including Spark Operator 2.5.2 schemas). Loki 3.7.0 and Alloy 1.9.2 also pass their native
 configuration validators. Container builds, live Cassandra/HDFS and the full VM rehearsal still require A's
 environment; these offline checks do not certify runtime deployment.
-Latest full suite (2026-12-24, branch final/T7-k3s): 400 passed, 2 skipped. Audit result (2026-12-20): 324 unit tests passed,
+Latest full suite (2026-12-26, main after T9): 431 passed, 3 skipped. Audit result (2026-12-20): 324 unit tests passed,
 9 GraphFrames tests skipped without its JAR, 3 cluster tests deselected; the E suite has 46 passing tests including actual promtool cases. Helm/kubeconform validated 105
 resources with zero invalid/errors/skips. Ruff lint/format and native Loki/Alloy configuration checks passed.
 
@@ -136,7 +152,8 @@ kubectl apply -f deploy/spark/batch-stats.yaml
 make batch-run JOB=batch-stats ARGS="--dates 2025-09-30 --write-cassandra --export-serving" WAIT=1
 ```
 
-The daily schedule is 01:10 UTC for yesterday. Missing silver input is an explicit skip; missing requested dates
+In the cluster it runs for yesterday as the `stats` task of Airflow's `gold_nightly` (00:30 UTC), after gold; with
+`WITH_AIRFLOW=0` the operator's own schedule runs it at 01:10 UTC. Missing silver input is an explicit skip; missing requested dates
 or stale existing gold raise an error. Gold keys/closes must also match the complete silver hours for output days.
 Check logs/row counts; `COMPLETED` alone may mean a skip. With no hourly
 gold yet, hourly closing returns are calculated from silver and the summary identifies the fallback. If gold
@@ -179,6 +196,10 @@ make build-images
 make deploy WITH_JOBS=1 WITH_SERVING=1 WITH_LOGGING=1     # + WITH_SCALING=1 for the HPA (1-4 replicas)
 kubectl -n serving port-forward svc/market-app 8501:8501
 ```
+
+The web app (`crypto-web`, deployed by default, `http://localhost:8088` after `make port-forward`) is the main UI: its
+API reads the Iceberg tables through Trino and today's data from Cassandra and Kafka ([deploy/api/README.md](../deploy/api/README.md)).
+Streamlit (`WITH_SERVING=1`) is the earlier UI and still reads the snapshots below.
 
 Open http://localhost:8501. The service is internal; access through SSH/kubectl forwarding. Do not expose it
 publicly without authentication. `SERVING_MODE=live` reads snapshots through WebHDFS and today's candles,

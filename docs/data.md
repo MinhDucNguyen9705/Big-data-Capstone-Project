@@ -1,7 +1,8 @@
 # Data
 
 Owner: **D (Batch and data)**. Section 3 is the first local sample run; section 4 is the checkpoint dataset as loaded
-into HDFS on the team VM (task A8); section 5 covers the gold analytics and the measured batch experiments.
+into HDFS on the team VM (task A8); section 5 covers the gold analytics and the measured batch experiments; section 6
+is what the lake on the K3s cluster holds today, and how it got there.
 
 Layout, topics and tables are frozen in [contracts.py](../src/cryptopipe/contracts.py) (summary in
 [architecture.md](architecture.md) section 6); this page describes the data that flows
@@ -70,7 +71,8 @@ suspended and the DAG `silver_hourly` runs it.
 
 Rules the batch jobs follow:
 
-* **Idempotent reruns**: dynamic partition overwrite by `date`; archive bronze takes `date` from event time,
+* **Idempotent reruns**: the written `date` partitions are replaced (Parquet: dynamic partition overwrite; Iceberg:
+  one overwrite snapshot for those dates); archive bronze takes `date` from event time,
   so loading the same files again rewrites the same partitions instead of appending.
 * **No silent data loss**: `batch_load_archive` refuses to rewrite a date partition that holds symbols not in
   the current run (load all symbols of those days together, or pass `--replace-dates`).
@@ -168,7 +170,7 @@ crypto job run batch_analytics --local --stage perf --lake-root /tmp/crypto-lake
   --dates 2025-09-01,2025-09-02 --sample-rows 100000
 ```
 
-The nightly `batch-gold` schedule (00:30 UTC, [deploy/spark/batch-gold.yaml](../deploy/spark/batch-gold.yaml)) runs
+The nightly gold step (Airflow `gold_nightly`, 00:30 UTC, after silver; job [deploy/spark/batch-gold.yaml](../deploy/spark/batch-gold.yaml)) runs
 `--stage all --write-cassandra --reference-from-kafka --join-recent-days 2`: indicators and the close matrix, then the
 joins with CoinGecko metadata and Fear & Greed read from the compacted `ref.*` topics instead of files (~12 + ~9 min
 on the VM). Measured on the cluster: indicators_1m 10,549,291 rows, close_matrix_1h 17,603 hours x 10 symbols,
@@ -185,3 +187,36 @@ cache 1.20 s uncached vs 0.90–1.16 s cached, bucketed join 17.38 s vs 18.83 s 
 8.13 s, shuffle partitions 8 / 64 / 200 -> 3.12 / 2.43 / 3.19 s and AQE 1.31 s. Multi-day silver rebuilds:
 1 / 7 / 30 days in 309 / 878 / 4,196 s (results/T1/data-scaling/summary.txt; flags in
 [deploy/README.md](../deploy/README.md)).
+
+## 6. The lake on the K3s cluster (2026-12-26)
+
+**From Parquet to Iceberg (2026-12-25).** The lake moved from Parquet folders to Iceberg with the scheduler merge.
+A one-off Spark job (not kept in the repo) copied every Parquet table of the K3s lake, and of the kind lake imported
+under `/lake/_import/kind/`, into the matching `lake.*` Iceberg table, date by date, and checked the row count of every
+date. For the four live tables (bronze and silver trades and klines) it copied only the dates before 2026-12-24;
+`stream_bronze` re-read those from Kafka into a new checkpoint. Largest tables: `bronze.archive_trades` 364.6 M
+rows, `bronze.trades` 30.9 M, `silver.trades` about 400 M, `silver.klines` and `gold.indicators_1m` about 10.6 M each.
+The Parquet folders were left in place and are no longer read.
+
+**Coverage** (10 tracked symbols):
+
+| Data | Covered | Source |
+|---|---|---|
+| 1m klines (Binance) | 2023-10-01 → 2026-11-30 complete; December from the live stream | archive (monthly and daily files), loaded with the `backfill` DAG |
+| Trades, Binance | 2025-09 and 2026-10-01 → 2026-11-29 complete; from 2026-11-30 from the live stream | archive, `backfill` DAG |
+| Trades, Coinbase | from 2026-11-30 16:00, live stream only | no bulk archive exists |
+
+**Gaps in the live data.** The live tables hold only what the stream recorded while the pipeline was up. In
+December most hours of 12-02 → 12-19 are missing (the kind cluster was mostly stopped), plus shorter gaps on
+12-01, 12-02 and 12-20 → 12-25, and 12-24 00:00 → 16:14 (between the kind cluster's last copied day and the start
+of ingestion on K3s). For Binance these hours are being filled from the archive with the `backfill` DAG (klines
+2026-12-01 → 12-25, trades 2026-11-30 → 12-25); silver dedupes the overlap with the live rows. Coinbase gaps stay, so
+`gold.spread_1m` and the cross-exchange arbitrage cycles have no rows for those hours.
+
+Check coverage per hour with Trino:
+
+```sql
+select exchange, date_trunc('hour', event_time) as hour, count(*) as trades
+from lake.silver.trades where date >= date '2026-12-01' group by 1, 2 order by 2;
+```
+

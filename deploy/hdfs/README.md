@@ -17,7 +17,7 @@ python deploy/hdfs/gen_lake_dirs.py               # regenerate base/lake-dirs.ge
 | `base/datanode.yaml` | StatefulSet `hdfs-datanode` (2 local), PVC 20 Gi each; registers as `<pod>.hdfs-datanode.storage.svc.cluster.local` |
 | `base/services.yaml` | `hdfs-namenode` (ClusterIP 8020/9870), `hdfs-namenode-hl` (headless), `hdfs-namenode-ui` (NodePort 30870), `hdfs-datanode` (headless) |
 | `base/init-lake-job.yaml` | Job `hdfs-init-lake`: lake folders from `contracts.LAKE_PATHS`, `/spark-events`, `/user/spark`; owner `spark`, mode 775 |
-| `overlays/{local,local-ha,lite,cloud}` | DataNode count and `dfs.replication` per profile: local 2 / 1, local-ha 3 / 3 (the team VM), lite 1 / 1, cloud 3 / 3 (not run yet) |
+| `overlays/{local,local-ha,lite,cloud,k3s}` | DataNode count and `dfs.replication` per profile: local 2 / 1, local-ha 3 / 3 (kind on the team VM), lite 1 / 1, cloud 3 / 3 (not run yet), k3s 3 / 3 (one DataNode per host, T7) |
 
 **Rules that keep it working across restarts:**
 
@@ -28,6 +28,13 @@ python deploy/hdfs/gen_lake_dirs.py               # regenerate base/lake-dirs.ge
    outside the cluster cannot resolve those names, so read and write the lake from pods (SparkApplications).
 4. Never format by hand. A wiped NameNode PVC with DataNode PVCs left over gives `Incompatible clusterIDs`; delete
    the DataNode PVCs too (data loss, ask first) or restore the NameNode volume.
+
+**Lake layout.** `/lake/warehouse/<namespace>.db/<table>/` holds the Iceberg tables (`bronze`, `silver`, `gold`;
+`data/` and `metadata/`), registered in the Hive Metastore as the catalog `lake`. Never delete or move files there by
+hand: a table is its metadata, and a file it still lists makes every read fail. `iceberg_maintenance` (Airflow,
+03:00) compacts and expires snapshots. The other folders are plain files: `raw/archive/<kind>/<SYMBOL>/` (Binance CSV,
+kept after a backfill), `quarantine/`, `_checkpoints/` (streaming state), `models/`, `gold/ohlcv_1m`, `_profile/`.
+Parquet folders from before the Iceberg switch (`bronze/`, `silver/`, `gold/` at the lake root) are no longer read.
 
 **Writing as another user:** folders belong to `spark` (the Spark image's user). For ad-hoc access from a pod, set
 `HADOOP_USER_NAME=spark`, or run `hdfs` commands in `hdfs-namenode-0` (superuser):

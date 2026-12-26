@@ -417,10 +417,12 @@ kubectl -n spark logs -f stream-ohlcv-driver
   finalized candles in HDFS gold.
 * `stream_market`: finalized candles → top movers (Cassandra) and 5-minute volatility.
 * `stream_alerts`: deduplicated trades → whale, volume-spike and pump alerts (Kafka `alerts` and Cassandra).
-* `batch-silver`: bronze → silver tables every hour at :20; prints "nothing to do" while bronze is empty.
-* Nightly: `batch-gold` 00:30 (indicators, close matrix, joins), `batch-stats` 01:10, `batch-ml` 01:30,
-  `batch-graph` 01:50. Each skips when its inputs are missing. Run one now with
-  `make batch-run JOB=batch-gold WAIT=1` once silver has data.
+* Airflow `silver_hourly`: bronze → silver tables every hour at :20, then the quality checks; prints "nothing to do"
+  while bronze is empty.
+* Airflow `gold_nightly` at 00:30: final silver of yesterday, checks, `batch-gold` (indicators, close matrix, joins),
+  then `batch-stats`, `batch-ml` and `batch-graph`, one after another as the single heavy-job slot frees up. Each
+  skips when its inputs are missing. Run one now with `make batch-run JOB=batch-gold WAIT=1` once silver has data.
+  (With `WITH_AIRFLOW=0` the spark-operator runs them at 00:30, 01:10, 01:30 and 01:50.)
 
 ## B6. Optional: point your laptop at the cluster
 

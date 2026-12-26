@@ -14,8 +14,8 @@ Prerequisites: `make cluster-up build-images deploy` (A), so namespace `spark`, 
 | Step | File | What it does | Output |
 |---|---|---|---|
 | 1 | `archive-download-job.yaml` | `crypto backfill download` into a staging volume, then `hdfs dfs -put` | `/lake/raw/archive/<kind>/<SYMBOL>/*.csv` |
-| 2 | `load-archive.yaml` | `batch_load_archive --kind trades` and `--kind klines` | `/lake/bronze/archive_trades`, `/lake/bronze/archive_klines` |
-| 3 | `silver-rebuild.yaml` | `batch_silver` over every bronze date | `/lake/silver/*`, `/lake/quarantine/{archive_trades,klines}`, `silver.trades_bucketed` |
+| 2 | `load-archive.yaml` | `batch_load_archive --kind trades` and `--kind klines` | Iceberg `lake.bronze.archive_trades`, `lake.bronze.archive_klines` |
+| 3 | `silver-rebuild.yaml` | `batch_silver` over every bronze date | Iceberg `lake.silver.trades`, `lake.silver.klines`; `/lake/quarantine/{archive_trades,klines}`, `silver.trades_bucketed` |
 | 4 | `profile.yaml` | `profile --detail` | driver log (Markdown for `docs/data.md`), `/lake/_profile/*` |
 
 ```bash
@@ -33,8 +33,9 @@ for app in load-archive silver-rebuild profile; do
 done
 kubectl -n spark logs batch-profile-driver          # paste the Markdown into docs/data.md
 
-# check
-kubectl -n spark exec -it <any pod with hdfs> -- hdfs dfs -ls /lake/silver/trades
+# check (Trino, read only)
+kubectl -n query exec -it deploy/trino -- trino --execute \
+  "select date, count(*) from lake.silver.trades group by 1 order by 1 desc limit 10"
 ```
 
 Notes:
@@ -49,5 +50,16 @@ Notes:
 * **Multi-day rebuilds** with more executors (how `results/T1/data-scaling` rebuilt 30 days, 364.6 M rows, in 70 min on
   4 executors x 1 core x 2 GB): add `--write-partitions <8 x days>` to the `batch_silver` arguments and set
   `spark.sql.shuffle.partitions` to about 8 x days; with the defaults, 7 days or more OOM-kill 2 GB executors.
+* **What the DAG run looks like (K3s, 2026-12-25/26).** Klines 2025-10 → 2026-11 (3 chunks of 6 months): 82 min with
+  the gold rebuild. Trades load in 3-day chunks of about 40 M rows; with `SPARK_SIZE`'s 2 executors x 6 GiB only one
+  fits next to the streams, so a chunk takes about 13-19 min to load, and Airflow runs every `load` before the
+  first `silver` (a load outranks its own silver step, which is downstream of it). Silver data therefore appears
+  only in the second half of a long run.
+* **Raw CSV stays.** The downloaded files stay under `/lake/raw/archive/<kind>/` at replication 3 (2 months of trades
+  for 10 symbols: about 37 GiB, 110 GiB on disk). Silver is rebuilt from bronze, not from the CSV, and the CSV can be
+  downloaded again, so they can be deleted once a range is loaded and checked.
+* **Gold after a big load** rebuilds indicators from the whole of `silver.klines` (the `gold` task). The pandas step
+  holds one symbol's full history; the batch-gold executor has 1 core for that reason (T9).
+* **Coverage.** Binance only: Coinbase has no bulk archive, so its history starts with the live stream.
 * **Quarantine.** `batch_silver` writes invalid archive trades to `quarantine/archive_trades` and never touches
   `quarantine/trades`, which is the streaming file sink of `stream_ohlcv` (C).
